@@ -1,0 +1,168 @@
+# Central KNX data model for SHES
+
+**Phase 2 draft** · December 21, 2026
+
+## 1. Core design decision
+
+SHES maintains a shared directory of devices, locations, and functions for each project. ETS supplies the KNX configuration. The integrator specifies what each device does, where it is mounted, and how to export the configuration. All views use stable IDs to access the same objects.
+
+“Which output switches this light, and how can I reach it on the bus?” Answering this question requires two independent links. The room function references both the physical output and its KNX signals. A temperature reading, for example, needs no switching contact. A spare output has no assigned function yet.
+
+### Worked example
+
+A push button and a switch actuator control the living room ceiling light. The same actuator also supplies the kitchen light.
+
+| View | Example |
+|---|---|
+| Mounting | Equipment room → UV01 → rail 3 → starting at module 7, 8 modules wide → device A12 |
+| KNX | A12 → participant 1.1.23 → application channel A → objects 10 and 11 |
+| Output | A12 → physical output A → living room ceiling light |
+| Control | Object 3 on push button 1.1.5 sends to 1/1/1. Actuator object 10 listens on 1/1/1 and on 0/0/1 for the central off command. |
+| Feedback | Actuator object 11 sends to 1/1/2. The push button can use this address for its LED. |
+| Function | Living room → ceiling light → switch command 1/1/1 and switch state 1/1/2, both DPT 1.001 |
+| openHAB | A Switch Item with the stable identifier `GF_LivingRoom_CeilingLight` and a linked KNX Channel |
+| Additional output | Output B on the same actuator A12 → kitchen light with its own group addresses and Item |
+
+The central address remains associated with the communication object. SHES does not automatically use it for the light’s individual command or feedback. The KNX association alone cannot establish how the light is wired.
+
+## 2. Relationships
+
+The diagram shows the core model. Each relationship with a distinct meaning has its own mapping table. The cardinalities indicate how many instances can participate in each relationship.
+
+```mermaid
+erDiagram
+    Project ||--o{ ProjectItem : contains
+    Project ||--o{ KnxInstallation : has
+    ProjectItem ||--o| Device : specializes_as
+    ProjectItem ||--o| Cabinet : specializes_as
+    Cabinet ||--o{ Rail : contains
+    Rail ||--o{ Placement : accommodates
+    Device ||--o| Placement : has
+    Device ||--o{ DevicePort : has
+    Device ||--o{ KnxParticipant : has
+    KnxInstallation ||--o{ KnxParticipant : contains
+    KnxInstallation ||--o{ KnxGroupAddress : defines
+    KnxParticipant ||--o{ KnxComObject : owns
+    KnxComObject ||--o{ KnxAssociation : participates_in
+    KnxGroupAddress ||--o{ KnxAssociation : participates_in
+    Project ||--o{ BuildingFunction : manages
+    BuildingFunction ||--o{ FunctionSignal : requires
+    FunctionSignal ||--o{ KnxSignalBinding : uses
+    KnxGroupAddress ||--o{ KnxSignalBinding : supports
+    DevicePort ||--o{ FunctionPort : participates_in
+    BuildingFunction ||--o{ FunctionPort : uses
+    BuildingFunction ||--o{ OpenHabMapping : exports_via
+```
+
+## 3. Entities and rules
+
+Use the existing `EntityBase.Id` as the local GUID for every entity that needs a persistent reference. A composite key suffices for simple mappings. Each mapping must stay within one project. A KNX object and its associated group address must also belong to the same installation. Enforce these boundaries with composite foreign keys, using alternate keys such as `(ProjectId, Id)` where necessary. Specify delete behavior explicitly for SQLite.
+
+### Projects and locations
+
+- `Project` defines the scope of each customer’s data. A project can contain multiple KNX installations. The first ETS import creates one by default.
+- `ProjectItem` remains the base of the location tree. Move `ProjectId` to this base class so queries can also find devices without a room assignment. `ParentId` is optional. Prevent cycles and references to parents in other projects.
+- `Device` represents an individual device. The manufacturer and order number identify the product. The equipment tag identifies the instance within the project, distinguishing otherwise identical actuators. A future product catalog can link to devices through `ProductId`.
+- Preserve the ETS location as a source reference. The manually confirmed mounting location determines where the device is installed. SHES shows any discrepancy. Moving or deleting a room in the project tree must never cascade into deletion of device documentation.
+
+### KNX and ETS
+
+| Entity | Key fields and rules |
+|---|---|
+| `KnxInstallation` | `ProjectId`, name, address format, and external installation reference. Compare addresses only within an installation. |
+| `KnxArea`, `KnxLine` | Areas belong to installations and lines to areas. Both have a number and a name. Store the medium on the line. Preserve segments separately when needed. |
+| `KnxParticipant` | `InstallationId`, `DeviceId`, optional `LineId`, participant number, and product and application references. Derive the individual address from the area, line, and participant number. Allow devices without an address. |
+| `KnxChannel` | Optional logical channel in the device application with a source reference and label. Do not assume a fixed relay assignment. |
+| `KnxComObject` | Object instance on a participant with an optional channel assignment, object number, name, function text, bit length, and flags for communication, read, write, transmit, update, and read on initialization. Leave unknown values unset. |
+| `KnxGroupRange` | Nested group range with a name, parent range, sort order, and optional bounds. |
+| `KnxGroupAddress` | `InstallationId`, optional group range, 16-bit numeric value stored as a SQLite integer, name, and description. Each value must be unique within its installation. Flag 0 as reserved. |
+| `KnxAssociation` | Object and group address pair, sort order, and an indicator for the sending address. Each pair must be unique. Allow at most one confirmed sending address per object. Interpret object flags and the sending address independently. |
+| `KnxDpt` | Main type and optional subtype, for example 1 and 1.001. Keep source values for the object and address separate. Use mappings to allow multiple candidates. Preserve unrecognized raw values in the import report. |
+
+**Address formats.** Calculate a three-level address as `(mainGroup << 11) | (middleGroup << 8) | subGroup`. Thus `1/1/1`, `1/257`, and `2305` represent the same value. The installation determines the format. The importer must also support free-level group structures in existing projects. The numeric address can change, so it cannot serve as a persistent identifier.
+
+**Datapoint types (DPTs).** Bit length alone leaves the meaning unresolved. Two 1-bit objects could represent switching and up/down movement respectively. SHES checks that the length, DPT, and role are compatible and displays conflicts in ETS data. Manual export decisions leave the raw ETS data intact.
+
+### Functions and signals
+
+| Entity | Purpose |
+|---|---|
+| `BuildingFunction` | A function with `ProjectId`, name, type, optional primary location, and approval status. Use `FunctionLocation` for additional rooms or zones. Central functions can exist without a room. |
+| `FunctionSignal` | A role within a function, such as `SwitchCommand`, `SwitchState`, `BrightnessCommand`, `BrightnessState`, `RelativeDim`, or `Temperature`. The combination of role and instance key must be unique within the function. |
+| `KnxSignalBinding` | Signal, group address, use as a command target or listening address, optional supporting communication object, selected DPT, and read permission. If an object is specified, the corresponding association must exist. |
+| `FunctionPort` | Links a function to a device port and specifies its role, such as output, input, or sensor. Each port can serve multiple functions, and each function can use multiple ports. |
+
+A simple switch command requires exactly one approved target. State feedback is optional. A function can listen on multiple addresses. Command and state remain separate roles even when they share an address. Scenes can later include a parameter such as the scene number.
+
+Automatic detection explains each suggestion, for example by citing a shared application channel, compatible DPTs, and matching object descriptions. The integrator confirms, corrects, or rejects each suggestion. Similar names or adjacent addresses alone are insufficient. Running detection again preserves confirmed mappings.
+
+## 4. Using the model for openHAB and cabinet layout
+
+### openHAB
+
+A future generator will use a dedicated query to read an approved project revision. It will receive the function, location, signal roles, specific DPTs, and group addresses. The export profile defines the mapping to Bridge, Thing, Channel, and Item. Neither the ETS importer nor the device catalog generates openHAB configuration text.
+
+- `OpenHabProfile` stores the target version, Bridge reference, and naming rules for each project. Keep credentials outside the data model.
+- `OpenHabMapping` stores stable Item and Channel identifiers for each combination of profile, function, and output purpose. Labels can change. Assign new identifiers only on explicit renaming. Check uniqueness within the relevant target scope.
+- In the example, the binding gets a Switch with command address `1/1/1` and state address `1/1/2`. Enable a startup read only when the address is known to be readable and the integrator has approved the read. An ETS object’s sending address alone does not determine the openHAB command target.
+- If a required signal is missing, a target is ambiguous, or the DPT is unresolved, defer the affected output and record the reason. Other functions remain eligible for export. The export report lists skipped entries and changes since the previous export.
+
+### Electrical cabinets
+
+- `DevicePort` represents a physical connection point or output with a stable key unique within the device, a label, and a type. Store terminal designations separately. A physical output can map to multiple logical application channels through `PortChannel`.
+- `Cabinet → Rail → Placement` describes where a device is mounted. The first editor supports one active placement per device. Store rail capacity, start position, and width as integer subdivisions, for example 100 units per module. Never round an unknown width or allocate zero space for it. Check for overlaps and overhangs before saving.
+- `Circuit`, `Terminal`, and `Connection` will later represent circuits, terminals, and physical connections. A KNX command alone cannot establish that a wire connects two points. Changing a group address preserves the mounting location, circuit, and wiring.
+- Network cabinets can reuse devices and ports. Rack units and patch connections require their own rules. A network cabinet editor is outside the scope of Phase 2.
+
+## 5. Repeated imports that preserve manual work
+
+### Data sources and ownership
+
+| Data | Owner | Behavior on subsequent imports |
+|---|---|---|
+| Topology, object flags, KNX addresses, ETS text | ETS | Show differences and apply changes after approval |
+| Suggested functions | SHES | Recalculate suggestions while respecting previous confirmations and rejections |
+| Display name, location of use, equipment tag, mounting, wiring | Integrator | Preserve local values and show discrepancies with the source |
+| Export identifiers and manual signal bindings | Integrator / export profile | Preserve and validate against updated ETS data |
+
+For editable ETS names, store separate values such as `SourceName` and `DisplayNameOverride`. Use the manual override when present and fall back to the source name otherwise. Users can clear individual overrides.
+
+### Import workflow
+
+1. **Read.** Parse the archive into a fresh, isolated snapshot. Leave the database untouched during parsing. Keep passwords and keys out of reports and logs.
+2. **Identify.** `ImportSource` links a user-confirmed ETS source to a SHES project. `ImportRun` records the schema, timestamp, file checksum, selected sections, and result. The checksum detects identical files. It cannot establish whether two files describe the same project.
+3. **Match.** For each source type, maintain a unique reference composed of the source, installation, object type, required parent context, and external ID. Preserve local GUIDs. If ETS regenerates or reuses IDs, present candidate matches for review. A project name, individual address, or product number alone is insufficient to confirm a match.
+4. **Compare.** Compare the last accepted source snapshot, the new import, and local decisions. Preview entries as `new`, `changed`, `unchanged`, `missing`, or `conflict`. A skipped section or parsing error must never trigger deletion.
+5. **Apply.** After approval, verify that the project revision still matches the preview before writing changes and references in a single SQLite transaction. Roll back the entire transaction on failure. Initially mark missing objects as inactive and flag affected bindings for review.
+6. **Review.** Produce an import report with counts by type, unresolved references, and affected functions. Canceling an import leaves both active data and the last accepted source snapshot unchanged.
+
+**Example of a subsequent import.** ETS changes the state address from `1/1/2` to `1/1/12` while the confirmed source identity stays the same. The local group address ID remains stable. The export comparison shows only the change in listening address. The Item name, A12, output A, and mounting location stay the same. If a replacement device uses the same individual address, the integrator must review whether to carry over the port assignments.
+
+## 6. Migrating from the current implementation
+
+1. Add the new types to `KnxHelden.SHES.Models`. Keep `Project`, `Device`, `Cabinet`, and the existing device types. Use `Channels` and `ChannelNames` only to suggest ports. A channel count cannot establish a confirmed assignment.
+2. Create additive EF migrations in `KnxHelden.SHES.Data`. Determine project membership from existing buildings and parent chains. If the migration encounters orphaned items or cycles, stop with a diagnostic message before making any field mandatory. When moving `Building.ProjectId` to `ProjectItem`, copy and verify the values first.
+3. Move existing KNX devices with unambiguous topology into one default installation per project. Leave incomplete addresses unresolved. Resolve duplicates before creating the unique index. Treat `KnxTopologyArea/Line/Address` as read-only legacy data during the transition. Remove it only after verifying the UI migration. Maintain a single editable source of addresses.
+4. Split `KnxImportService.ImportProjectAsync` into archive reading, reference resolution, comparison, and application of changes. Test the parsing and comparison logic in a new .NET 10 project, `KnxHelden.SHES.Knx`, without WinUI, EF, or localized messages. The existing service coordinates the UI and persistence.
+5. First build a view that lets users follow “Group address → communication objects → participants”. Then add suggestions for switching with optional feedback and support manual port assignment. Export and the graphical editor each have their own later phase.
+
+## 7. Acceptance criteria for the first end-to-end implementation
+
+| Test case | Expected result |
+|---|---|
+| Import the same data twice, then import another customer’s project | No duplicates or cross-project links |
+| One actuator, two rooms, two outputs | One device record, one placement, and two distinct functions |
+| One object with both a dedicated and a central group address | Both associations and the sending address assignment remain intact |
+| Change the address format | Numeric value and existing bindings remain unchanged |
+| Unknown DPT, ambiguous state feedback, or missing reference | Diagnostics identify the source, and export requires explicit approval |
+| Rename, change an address, or replace a device | Local identity remains stable for a clear source match. Uncertain reuse triggers a conflict. |
+| Partial import, cancellation, or write failure | No unintended deactivation or partially applied project changes |
+| Migrate an existing SHES project | Project tree, IDs, devices, order numbers, and mounting details remain intact |
+
+Start testing with small synthetic XML samples and in-memory SQLite databases. Before release, compare anonymized real-world ETS exports from different schema versions and two successive revisions of the same project. In particular, verify that ETS references remain stable and check whether the exports include channel information.
+
+## Technical references
+
+- [KNX Association – Group Address & Style](https://support.knx.org/hc/en-us/articles/115001825344-Group-Address-Style) describes group address formats.
+- [KNX Association – Group Object](https://support.knx.org/hc/en-us/articles/360008521939-Group-Object) documents object flags, address associations, and the sending address.
+- [openHAB – KNX Binding](https://www.openhab.org/addons/bindings/knx/) explains the primary address, additional listening addresses, read behavior, and DPT mapping.

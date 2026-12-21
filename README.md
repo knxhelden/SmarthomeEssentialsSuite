@@ -1,16 +1,18 @@
 # Smarthome Essentials Suite
 
-Windows-Desktopanwendung zur lokalen Verwaltung von Smart-Home-Projekten. Der ETS-Import verarbeitet Teile der Gebäudestruktur und Geräte. openHAB-Export und grafische Schrankplanung sind noch in Entwicklung bzw. Planung.
+Smarthome Essentials Suite is a Windows desktop application for managing smart home projects locally. The ETS importer supports devices and parts of the building structure. openHAB export is under development, and a graphical cabinet layout editor is planned.
 
-## Entwicklung unter Windows
+Project documentation is written in English. See the [KNX data model](docs/knx-data-model.md) for the Phase 2 design.
 
-- .NET 10 SDK gemäß `global.json` (getestet mit 10.0.401 und 10.0.405)
-- Visual Studio mit WinUI- und MSIX-Werkzeugen zum Starten der verpackten App
-- NuGet-Zugriff für die erste Wiederherstellung der Pakete
+## Development on Windows
 
-Mit `dotnet --list-sdks` prüfen, ob ein SDK der Reihe 10.0 verfügbar ist. Bei einer portablen Installation in PowerShell für die aktuelle Sitzung zuerst `$env:DOTNET_ROOT` auf das entpackte SDK-Verzeichnis setzen und `$env:PATH = "$env:DOTNET_ROOT;$env:PATH"` ausführen.
+- .NET 10 SDK as specified in `global.json` (tested with 10.0.401 and 10.0.405)
+- Visual Studio with WinUI and MSIX tools to run the packaged app
+- NuGet access for the initial package restore
 
-In PowerShell im Stammverzeichnis ausführen. Für Release werden zusätzliche ReadyToRun-Pakete benötigt. Daher bei einem Konfigurationswechsel mit der jeweiligen Konfiguration wiederherstellen.
+Run `dotnet --list-sdks` to check that a 10.0 SDK is available. If you use a portable installation, first set `$env:DOTNET_ROOT` to the extracted SDK directory in your current PowerShell session and run `$env:PATH = "$env:DOTNET_ROOT;$env:PATH"`.
+
+Run the following commands in PowerShell from the repository root. Release builds require additional ReadyToRun packages, so restore packages for the target configuration whenever you switch configurations.
 
 ```powershell
 dotnet tool restore
@@ -21,30 +23,30 @@ dotnet restore KnxHelden.SHES.sln -p:Platform=x64 -p:Configuration=Release
 dotnet build KnxHelden.SHES.sln -m:1 -p:Platform=x64 -c Release --no-restore
 ```
 
-In Visual Studio die Solution öffnen, `KnxHelden.SHES.App` als Startprojekt auswählen und mit dem Profil **KnxHelden.SHES.App (Package)** in Debug x64 starten. Die Anwendung nutzt WinUI 3 und die lokalen Windows-Paketeinstellungen. Ein Build allein installiert die App nicht.
+Open the solution in Visual Studio, set `KnxHelden.SHES.App` as the startup project, and select Debug x64. Launch the app with the **KnxHelden.SHES.App (Package)** profile. The app uses WinUI 3 and local Windows package settings. Building the app alone does not install it.
 
-## Datenbank
+## Database
 
-Beim Start legt die App im Windows-Dokumenteordner unter `SHES\shes.db` eine lokale SQLite-Datenbank an oder wendet ausstehende EF-Core-Migrationen an. Vor dem ersten Start mit bestehenden Projekten die Anwendung schließen und den vollständigen SHES-Ordner sichern. Das Upgrade setzt bei bestehenden Datenbanken die EF-Migrationshistorie voraus. Bei einem Fehler die Datenbank erhalten und die Fehlermeldung prüfen.
+At startup, the app creates a local SQLite database at `SHES\shes.db` in the Windows Documents folder or applies pending EF Core migrations. If you have existing projects, close the app and back up the entire SHES folder before the first launch. Upgrading an existing database requires its EF migration history. If the upgrade fails, keep the database and review the error message.
 
-Die automatisierten Tests verwenden jeweils eine eigene SQLite-Datenbank im Arbeitsspeicher. Sie prüfen Ersteinrichtung, Upgrade vom ursprünglichen Schema, Schreibfehler, Projektverwaltung und die Gerätesicht im Projektbaum.
+Each automated test uses its own in-memory SQLite database. The tests cover initial setup, upgrades from the original schema, write failures, project management, and the device view in the project tree.
 
-Nach einer Modelländerung eine neue Migration erzeugen und prüfen. `MeineAenderung` durch einen sprechenden Namen ersetzen.
+After changing the model, generate and review a new migration. Replace `MyChange` with a descriptive name.
 
 ```powershell
 dotnet build KnxHelden.SHES.Data -m:1
-dotnet ef migrations add MeineAenderung --project KnxHelden.SHES.Data --no-build
+dotnet ef migrations add MyChange --project KnxHelden.SHES.Data --no-build
 dotnet test KnxHelden.SHES.Tests -m:1
 ```
 
-Die Design-Time-Factory verwendet eine flüchtige Datenbank. Die produktive Datenbank wird ausschließlich beim App-Start migriert.
+The design-time factory uses a temporary database. The app migrates the production database only at startup.
 
-## Projektstruktur
+## Project structure
 
-| Projekt | Aufgabe |
+| Project | Responsibilities |
 | --- | --- |
-| App, Controls | WinUI-Oberfläche, ViewModels und Formulare |
-| Services | Geschäftslogik, ETS-Import und Windows-Einstellungen |
-| Data | EF Core 10, SQLite, Repositories und Migrationen |
-| Models, Shared | Datenmodell, Validierungen und Hilfsfunktionen ohne WinUI |
-| Tests | MSTest-Integrationstests für die Datenhaltung |
+| App, Controls | WinUI interface, view models, and forms |
+| Services | Business logic, ETS import, and Windows settings |
+| Data | EF Core 10, SQLite, repositories, and migrations |
+| Models, Shared | Data model, validation, and utilities with no WinUI dependency |
+| Tests | MSTest integration tests for the persistence layer |
