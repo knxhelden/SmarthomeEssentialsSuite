@@ -8,8 +8,5 @@ namespace KnxHelden.SHES.Models.Entities
 
     public class Building : ProjectItem
     {
-        public Guid? ProjectId { get; set; }
-
-        public virtual Project Project { get; set; }
     }
 }

@@ -2,6 +2,37 @@
 
 **Phase 2 draft** · December 21, 2026
 
+## Implementation status for phases 2.1 and 2.2
+
+The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The existing importer creates participants from device references. It does not import communication objects or group addresses yet.
+
+### Upgrading an existing database
+
+Close SHES and back up the entire SHES data directory before launching the upgraded app. The startup migrations rebuild the SQLite project tree and seed six common datapoint types. Restore the backup to return to the earlier schema. Downgrading the KNX core would discard associations and is blocked.
+
+- `Project.Items` contains all project items. Filter by `ParentId == null` for roots or use `OfType<Building>()` for buildings. Existing item IDs and parent links are preserved.
+- The migration derives ownership from root buildings. Orphans, cycles, conflicting building assignments or broken foreign keys stop the upgrade. Repair the source hierarchy before retrying. Do not assign items based on customer names.
+- One installation is created per existing project. Only devices with `BusType.Knx` become participants. Unresolved devices keep their original, read-only topology fields. If several devices claim the same address within an installation, none is assigned that participant number. The same address can be used in different installations.
+- When importing a new project, a duplicate physical address stops the import. The legacy migration retains conflicting rows so existing device documentation survives.
+- Use `Database.MigrateAsync()` for SQLite setup. The migration installs cycle prevention triggers for both trees. Recreate these triggers if a later migration rebuilds either table.
+
+Run this read-only query on an upgraded database to review address issues. The numeric codes mean incomplete (1), invalid (2) or duplicate (3).
+
+```sql
+SELECT p.Name AS Project, i.Name AS Device, k.DeviceId, k.AddressIssue,
+       d.KnxTopologyArea, d.KnxTopologyLine, d.KnxTopologyAddress
+FROM KnxParticipants AS k
+JOIN Projects AS p ON p.Id = k.ProjectId
+JOIN ProjectItems AS i ON i.Id = k.DeviceId
+JOIN Devices AS d ON d.Id = k.DeviceId
+WHERE k.AddressIssue <> 0
+ORDER BY p.Name, i.Name;
+```
+
+### Data types
+
+`KnxIndividualAddress` handles physical addresses. `KnxGroupAddressValue` stores a nonzero numeric address independently of its display format. `KnxDptId` accepts bare main numbers, dotted codes and ETS identifiers such as `DPT-1` and `DPST-1-1`. The catalog is extensible. Resolve existing entries by main number and optional subtype before adding new ones. A missing subtype is distinct from zero.
+
 ## 1. Core design decision
 
 SHES maintains a shared directory of devices, locations, and functions for each project. ETS supplies the KNX configuration. The integrator specifies what each device does, where it is mounted, and how to export the configuration. All views use stable IDs to access the same objects.

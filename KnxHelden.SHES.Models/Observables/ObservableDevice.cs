@@ -2,7 +2,6 @@
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Models.Strings;
-using KnxHelden.SHES.Models.Validations;
 using KnxHelden.SHES.Shared.Extensions;
 using System;
 using System.Collections.Generic;
@@ -51,32 +50,8 @@ namespace KnxHelden.SHES.Models.Observables
             }
         }
 
-        [KnxPhysicalAddress(ErrorMessage = "Ungültige KNX-Adresse.")]
-        public string PhysicalAddress
-        {
-            get => string.Format("{0}.{1}.{2}", entity.KnxTopologyArea, entity.KnxTopologyLine, entity.KnxTopologyAddress);
-            set
-            {
-                // Must be explicitly validated here, since there is no 1-to-1 mapping with a property
-                this.ValidateProperty(value, nameof(PhysicalAddress));
-
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    var parts = value.Split('.');
-                    if (parts.Length == 3 &&
-                        int.TryParse(parts[0], out int area) &&
-                        int.TryParse(parts[1], out int line) &&
-                        int.TryParse(parts[2], out int address))
-                    {
-                        var device = entity;
-
-                        SetProperty(device.KnxTopologyArea, area, device, (d, v) => d.KnxTopologyArea = v);
-                        SetProperty(device.KnxTopologyLine, line, device, (d, v) => d.KnxTopologyLine = v);
-                        SetProperty(device.KnxTopologyAddress, address, device, (d, v) => d.KnxTopologyAddress = v);
-                    }
-                }
-            }
-        }
+        public string PhysicalAddress => string.Join(", ", entity.KnxParticipants
+            .Select(p => p.Address).Where(a => a.HasValue));
 
         public bool IsRailMounted
         {
@@ -101,7 +76,7 @@ namespace KnxHelden.SHES.Models.Observables
 
         public string Location
         {
-            get => ProjectItem.Parent.Name;
+            get => entity.Parent?.Name ?? string.Empty;
         }
 
         public List<DeviceType> DeviceTypes

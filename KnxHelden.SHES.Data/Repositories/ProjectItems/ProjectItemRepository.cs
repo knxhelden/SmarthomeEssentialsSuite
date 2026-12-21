@@ -42,8 +42,11 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 
         private IEnumerable<ProjectItem> LoadProjectItemChildren(Guid projectId, bool includeDevices)
         {
-            IQueryable<ProjectItem> projectItems = this._dbContext.Buildings
-                .Where(b => b.Project.Id == projectId);
+            IQueryable<ProjectItem> projectItems = this._dbContext.ProjectItems
+                .Where(item => item.ProjectId == projectId && item.ParentId == null);
+
+            if (!includeDevices)
+                projectItems = projectItems.Where(item => !(item is Device));
 
             foreach (ProjectItem entity in projectItems)
             {
@@ -57,7 +60,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         private IEnumerable<ProjectItem> LoadProjectItemGrandchildren(ProjectItem parent, bool includeDevices)
         {
             List<ProjectItem> children = this._dbContext.ProjectItems
-                .Where(pi => pi.Parent != null && pi.Parent.Id == parent.Id)
+                .Where(pi => pi.ParentId == parent.Id)
                 .ToList();
 
             if (!includeDevices)

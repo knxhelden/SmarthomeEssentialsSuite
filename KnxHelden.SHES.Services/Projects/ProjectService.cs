@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Models.Entities.Knx;
 ﻿using KnxHelden.SHES.Data.Repositories;
 using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Models.Entities;
@@ -58,8 +59,11 @@ namespace KnxHelden.SHES.Services.Projects
                 }
 
                 // Add default building
-                if (project.Buildings.Count == 0)
-                    project.Buildings.Add(new Building { Name = project.Name });
+                if (project.Items.Count == 0)
+                    project.Items.Add(new Building { Name = project.Name });
+
+                if (project.KnxInstallations.Count == 0)
+                    project.KnxInstallations.Add(new KnxInstallation { Name = "KNX", ProjectId = project.Id });
 
                 // Insert new project
                 await this._projectRepository.CreateAsync(project);

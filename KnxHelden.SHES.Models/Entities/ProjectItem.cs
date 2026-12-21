@@ -7,6 +7,9 @@ namespace KnxHelden.SHES.Models.Entities
 {
     public class ProjectItem : EntityBase
     {
+        public Guid ProjectId { get; set; }
+        public virtual Project Project { get; set; }
+
         [Required]
         public string Name { get; set; }
 

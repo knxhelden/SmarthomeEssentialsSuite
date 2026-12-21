@@ -1,3 +1,5 @@
+using KnxHelden.SHES.Models.Entities.Knx;
+using System.Collections.Generic;
 ﻿using KnxHelden.SHES.Models.Attributes;
 using KnxHelden.SHES.Models.Enumerations;
 using System;
@@ -15,11 +17,14 @@ namespace KnxHelden.SHES.Models.Entities
 
         public BusType BusType { get; set; }
 
-        public int? KnxTopologyArea { get; set; }
+        public virtual ICollection<KnxParticipant> KnxParticipants { get; set; } = [];
 
-        public int? KnxTopologyLine { get; set; }
+        // Read-only legacy evidence for unresolved addresses.
+        public int? KnxTopologyArea { get; private set; }
 
-        public int? KnxTopologyAddress { get; set; }
+        public int? KnxTopologyLine { get; private set; }
+
+        public int? KnxTopologyAddress { get; private set; }
 
         public bool IsRailMounted { get; set; }
 

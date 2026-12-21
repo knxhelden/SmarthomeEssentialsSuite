@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Models.Entities.Knx;
 ﻿using ICSharpCode.SharpZipLib.Zip;
 using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Models.Entities;
@@ -29,6 +30,7 @@ namespace KnxHelden.SHES.Services.Knx
         private KnxImportOptions _options;
         private KnxImportResult _result;
         private Project _project;
+        private KnxInstallation _installation;
         private List<ProjectItem> _projectItems;
 
         private int _schemaVersion;
@@ -88,6 +90,8 @@ namespace KnxHelden.SHES.Services.Knx
         public async Task<KnxImportResult> ImportProjectAsync(string path, KnxImportOptions options, string password = "")
         {
             this._project = new Project();
+            _installation = new KnxInstallation { Name = "KNX", ProjectId = _project.Id };
+            _project.KnxInstallations.Add(_installation);
             this._schemaVersion = 0;
             this._options = options;
             this._result = new KnxImportResult();
@@ -280,7 +284,7 @@ namespace KnxHelden.SHES.Services.Knx
                 var spaces = this._locationsXml.Elements(XName.Get("Space", _schemaNamespace)) ?? Enumerable.Empty<XElement>();
                 this._projectItems = this.ReadProjectItems(spaces);
 
-                this._project.Buildings.AddRange(this._projectItems.Cast<Building>());
+                this._project.Items.AddRange(this._projectItems);
             }
         }
 
@@ -308,6 +312,7 @@ namespace KnxHelden.SHES.Services.Knx
                 }
 
                 ProjectItem entity = (ProjectItem)Activator.CreateInstance(type);
+                entity.ProjectId = _project.Id;
                 var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                                      .ToDictionary(p => p.Name); // Dictionary für schnelleren Zugriff
 
@@ -347,16 +352,24 @@ namespace KnxHelden.SHES.Services.Knx
                 var productRefId = deviceInstance.Attribute("ProductRefId")?.Value;
                 var product = _result.Data.Products.FirstOrDefault(p => p.Id == productRefId);
 
-                return new Device
+                var device = new Device
                 {
                     BusType = BusType.Knx,
                     Name = string.IsNullOrEmpty(deviceInstance.Attribute("Name")?.Value) ? product?.Name : deviceInstance.Attribute("Name")?.Value,
                     Comment = deviceInstance.Attribute("Comment")?.Value,
                     Description = deviceInstance.Attribute("Description")?.Value,
-                    KnxTopologyArea = TryParseInt(deviceInstance.Parent?.Parent?.Parent?.Attribute("Address")?.Value),
-                    KnxTopologyLine = TryParseInt(deviceInstance.Parent?.Parent?.Attribute("Address")?.Value),
-                    KnxTopologyAddress = TryParseInt(deviceInstance.Attribute("Address")?.Value)
+                    OrderNumber = product?.OrderNumber,
+                    ProjectId = _project.Id
                 };
+                var area = deviceInstance.Ancestors(XName.Get("Area", _schemaNamespace)).FirstOrDefault();
+                var line = deviceInstance.Ancestors(XName.Get("Line", _schemaNamespace)).FirstOrDefault();
+                var participant = _installation.AddParticipant(device,
+                    TryParseInt(area?.Attribute("Address")?.Value),
+                    TryParseInt(line?.Attribute("Address")?.Value),
+                    TryParseInt(deviceInstance.Attribute("Address")?.Value));
+                participant.ExternalId = refId;
+                participant.ProductRefId = productRefId;
+                return device;
             }).Where(device => device != null).ToList();
         }
 

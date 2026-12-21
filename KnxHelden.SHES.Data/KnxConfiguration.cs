@@ -1,0 +1,101 @@
+using System;
+using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Entities.Knx;
+using Microsoft.EntityFrameworkCore;
+
+namespace KnxHelden.SHES.Data;
+
+internal static class KnxConfiguration
+{
+    internal static void ConfigureKnx(this ModelBuilder model)
+    {
+        var installation = model.Entity<KnxInstallation>();
+        installation.HasOne(x => x.Project).WithMany(x => x.KnxInstallations)
+            .HasForeignKey(x => x.ProjectId);
+        installation.ToTable(t => t.HasCheckConstraint("CK_AddressStyle", "AddressStyle BETWEEN 0 AND 2"));
+
+        var area = model.Entity<KnxArea>();
+        area.HasIndex(x => new { x.InstallationId, x.Number }).IsUnique();
+        area.ToTable(t => t.HasCheckConstraint("CK_AreaNumber", "Number BETWEEN 0 AND 15"));
+
+        var line = model.Entity<KnxLine>();
+        line.HasIndex(x => new { x.AreaId, x.Number }).IsUnique();
+        line.HasOne(x => x.Area).WithMany(x => x.Lines)
+            .HasForeignKey(x => new { x.InstallationId, x.AreaId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        line.ToTable(t => t.HasCheckConstraint("CK_LineNumber", "Number BETWEEN 0 AND 15"));
+
+        var participant = model.Entity<KnxParticipant>();
+        participant.HasOne(x => x.Installation).WithMany(x => x.Participants)
+            .HasForeignKey(x => new { x.ProjectId, x.InstallationId })
+            .HasPrincipalKey(x => new { x.ProjectId, x.Id });
+        // TPT stores the project key on ProjectItems and the device type on Devices.
+        participant.HasOne<ProjectItem>().WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.DeviceId })
+            .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        participant.HasOne(x => x.Device).WithMany(x => x.KnxParticipants)
+            .HasForeignKey(x => x.DeviceId);
+        participant.HasOne(x => x.Line).WithMany()
+            .HasForeignKey(x => new { x.InstallationId, x.LineId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        participant.HasIndex(x => new { x.LineId, x.Number }).IsUnique();
+        participant.ToTable(t => t.HasCheckConstraint("CK_ParticipantNumber",
+            "Number IS NULL OR (LineId IS NOT NULL AND Number BETWEEN 0 AND 255 AND AddressIssue = 0)"));
+
+        model.Entity<KnxChannel>().HasOne(x => x.Participant).WithMany(x => x.Channels)
+            .HasForeignKey(x => new { x.InstallationId, x.ParticipantId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+
+        var obj = model.Entity<KnxComObject>();
+        obj.HasOne(x => x.Participant).WithMany(x => x.Objects)
+            .HasForeignKey(x => new { x.InstallationId, x.ParticipantId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        obj.HasOne(x => x.Channel).WithMany()
+            .HasForeignKey(x => new { x.ParticipantId, x.ChannelId })
+            .HasPrincipalKey(x => new { x.ParticipantId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        obj.HasIndex(x => new { x.ParticipantId, x.Number }).IsUnique();
+        obj.HasMany(x => x.DatapointTypes).WithMany().UsingEntity("KnxObjectDpts");
+        obj.ToTable(t => t.HasCheckConstraint("CK_Object", "Number >= 0 AND BitLength > 0"));
+
+        var range = model.Entity<KnxGroupRange>();
+        range.HasOne(x => x.Parent).WithMany(x => x.Children)
+            .HasForeignKey(x => new { x.InstallationId, x.ParentId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        range.ToTable(t => t.HasCheckConstraint("CK_Range",
+            "ParentId <> Id AND Start BETWEEN 0 AND 65535 AND End BETWEEN 0 AND 65535 AND Start <= End"));
+
+        var address = model.Entity<KnxGroupAddress>();
+        address.HasOne(x => x.Range).WithMany()
+            .HasForeignKey(x => new { x.InstallationId, x.RangeId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        address.Property(x => x.Address).HasConversion(x => x.Value, x => new KnxGroupAddressValue(x));
+        address.HasIndex(x => new { x.InstallationId, x.Address }).IsUnique();
+        address.HasMany(x => x.DatapointTypes).WithMany().UsingEntity("KnxAddressDpts");
+        address.ToTable(t => t.HasCheckConstraint("CK_GroupAddress", "Address BETWEEN 1 AND 65535"));
+
+        var link = model.Entity<KnxAssociation>();
+        link.HasKey(x => new { x.ComObjectId, x.GroupAddressId });
+        link.HasOne(x => x.ComObject).WithMany(x => x.Associations)
+            .HasForeignKey(x => new { x.InstallationId, x.ComObjectId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        link.HasOne(x => x.GroupAddress).WithMany(x => x.Associations)
+            .HasForeignKey(x => new { x.InstallationId, x.GroupAddressId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        link.HasIndex(x => x.ComObjectId).IsUnique().HasFilter("IsSending = 1");
+
+        var dpt = model.Entity<KnxDpt>();
+        // Initial catalog for switching, blinds, brightness and temperature.
+        // The numeric code, not the label, is the lookup key for future imports.
+        dpt.HasData(
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000010001"), Main = 1, Sub = 1, Name = "Schalten", BitLength = 1 },
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000010007"), Main = 1, Sub = 7, Name = "Schritt", BitLength = 1 },
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000010008"), Main = 1, Sub = 8, Name = "Auf/Ab", BitLength = 1 },
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000030007"), Main = 3, Sub = 7, Name = "Relatives Dimmen", BitLength = 4 },
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000050001"), Main = 5, Sub = 1, Name = "Prozentwert", BitLength = 8 },
+            new { Id = new Guid("9065741d-b0be-4b11-bb4d-000000090001"), Main = 9, Sub = 1, Name = "Temperatur", BitLength = 16 });
+        dpt.HasIndex(x => new { x.Main, x.Sub }).IsUnique();
+        dpt.HasIndex(x => x.Main).IsUnique().HasFilter("Sub IS NULL");
+        dpt.ToTable(t => t.HasCheckConstraint("CK_Dpt",
+            "Main BETWEEN 1 AND 65535 AND Sub BETWEEN 0 AND 65535 AND BitLength > 0"));
+    }
+}

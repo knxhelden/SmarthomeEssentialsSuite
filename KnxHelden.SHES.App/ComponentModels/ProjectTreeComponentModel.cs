@@ -152,6 +152,7 @@ namespace KnxHelden.SHES.App.ComponentModels
         {
             if (SelectedProjectItem is not { } parent || NewProjectItemType is null) return;
             ObservableProjectItem item = new ObservableProjectItem(ReflectionHelper.GetInstance<ProjectItem>(this.NewProjectItemType.FullName));
+            item.entity.ProjectId = parent.entity.ProjectId;
             item.entity.ParentId = parent.Id;
             item.Name = this.NewProjectItemName;
 
@@ -163,6 +164,7 @@ namespace KnxHelden.SHES.App.ComponentModels
 
             // Add new project item to project tree
             parent.Children.Add(item);
+            DeleteProjectItemCommand.NotifyCanExecuteChanged();
 
             // Causes the DataGrid to be reloaded with the new item
             WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(this.SelectedProjectItem));
@@ -188,7 +190,7 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         private bool CanDeleteProjectItem()
         {
-            return SelectedProjectItem?.entity.ParentId != null;
+            return SelectedProjectItem?.entity.ParentId != null && SelectedProjectItem.Children.Count == 0;
         }
 
         #endregion

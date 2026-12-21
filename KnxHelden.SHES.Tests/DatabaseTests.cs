@@ -18,7 +18,7 @@ namespace KnxHelden.SHES.Tests;
 [TestClass]
 public sealed class DatabaseTests
 {
-    private static async Task<ShesDbContext> OpenDatabaseAsync()
+    internal static async Task<ShesDbContext> OpenDatabaseAsync()
     {
         var options = new DbContextOptionsBuilder<ShesDbContext>();
         ShesDbContext.Configure(options, "Data Source=:memory:");
@@ -44,8 +44,13 @@ public sealed class DatabaseTests
     {
         await using var db = await OpenDatabaseAsync();
         await db.GetService<IMigrator>().MigrateAsync("20250403123540_Initial");
+        var project = Guid.NewGuid();
+        var building = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync($"INSERT INTO Projects (Id, Name, Number, State) VALUES ({project}, 'Test', '1', 0)");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO ProjectItems (Id, Name) VALUES ({building}, 'Haus')");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO Buildings (Id, ProjectId) VALUES ({building}, {project})");
         var id = Guid.NewGuid();
-        await db.Database.ExecuteSqlAsync($"INSERT INTO ProjectItems (Id, Name) VALUES ({id}, 'UV01')");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO ProjectItems (Id, Name, ParentId) VALUES ({id}, 'UV01', {building})");
         await db.Database.ExecuteSqlAsync($"INSERT INTO Cabinets (Id) VALUES ({id})");
 
         await db.Database.MigrateAsync();
@@ -81,14 +86,16 @@ public sealed class DatabaseTests
         var project = new Project { Name = "Test", Number = "01" };
         var building = new Building { Name = "House" };
         building.Children.Add(new Device { Name = "Switch" });
-        project.Buildings.Add(building);
+        project.Items.Add(building);
+        project.Items.Add(new Device { Name = "Unassigned" });
         db.Projects.Add(project);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         var full = await repository.GetProjectItemTreeAsync(project.Id, true);
-        Assert.AreEqual("Switch", full.Single().Children.Single().Name);
+        Assert.HasCount(2, full);
+        Assert.AreEqual("Switch", full.OfType<Building>().Single().Children.Single().Name);
         var filtered = await repository.GetProjectItemTreeAsync(project.Id, false);
         Assert.IsEmpty(filtered.Single().Children);
     }

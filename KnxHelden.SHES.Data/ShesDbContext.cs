@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Models.Entities.Knx;
 ﻿using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -10,6 +11,17 @@ namespace KnxHelden.SHES.Data
             options.UseSqlite(connectionString)
                 .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
                 .UseLazyLoadingProxies();
+
+        public DbSet<KnxInstallation> KnxInstallations { get; set; }
+        public DbSet<KnxArea> KnxAreas { get; set; }
+        public DbSet<KnxLine> KnxLines { get; set; }
+        public DbSet<KnxParticipant> KnxParticipants { get; set; }
+        public DbSet<KnxChannel> KnxChannels { get; set; }
+        public DbSet<KnxComObject> KnxComObjects { get; set; }
+        public DbSet<KnxGroupRange> KnxGroupRanges { get; set; }
+        public DbSet<KnxGroupAddress> KnxGroupAddresses { get; set; }
+        public DbSet<KnxAssociation> KnxAssociations { get; set; }
+        public DbSet<KnxDpt> KnxDpts { get; set; }
 
         public DbSet<Project> Projects { get; set; }
 
@@ -69,9 +81,9 @@ namespace KnxHelden.SHES.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Project>().ToTable("Projects")
-                .HasMany(project => project.Buildings)
-                .WithOne(building => building.Project)
-                .HasForeignKey(building => building.ProjectId)
+                .HasMany(project => project.Items)
+                .WithOne(item => item.Project)
+                .HasForeignKey(item => item.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Manufacturer>().ToTable("Manufacturers")
@@ -83,8 +95,11 @@ namespace KnxHelden.SHES.Data
             modelBuilder.Entity<ProjectItem>().ToTable("ProjectItems")
                 .HasMany(projectItem => projectItem.Children)
                 .WithOne(projectItem => projectItem.Parent)
-                .HasForeignKey(projectItem => projectItem.ParentId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .HasForeignKey(x => new { x.ProjectId, x.ParentId })
+                .HasPrincipalKey(x => new { x.ProjectId, x.Id })
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.ConfigureKnx();
 
             modelBuilder.Entity<Building>().ToTable("Buildings");
 

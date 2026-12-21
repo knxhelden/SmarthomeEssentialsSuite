@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Models.Entities.Knx;
 ﻿using KnxHelden.SHES.Models.Enumerations;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -32,7 +33,8 @@ namespace KnxHelden.SHES.Models.Entities
 
         public ItemState State { get; set; }
 
-        public virtual ICollection<Building> Buildings { get; set; } = new Collection<Building>();
+        public virtual ICollection<ProjectItem> Items { get; set; } = [];
+        public virtual ICollection<KnxInstallation> KnxInstallations { get; set; } = [];
 
         public Project()
         {
