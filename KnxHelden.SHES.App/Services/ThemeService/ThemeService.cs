@@ -52,7 +52,7 @@ namespace KnxHelden.SHES.App.Services.ThemeService
 
         private async Task SetRequestedThemeAsync()
         {
-            if (App.MainWindow.Content is FrameworkElement rootElement)
+            if (App.MainWindow?.Content is FrameworkElement rootElement)
             {
                 rootElement.RequestedTheme = Theme;
             }

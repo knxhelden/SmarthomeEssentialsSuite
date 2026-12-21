@@ -1,20 +1,16 @@
-﻿using CsvHelper;
-using CsvHelper.Configuration;
-using KnxHelden.SHES.Models.Entities;
+﻿using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Formats.Asn1;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Reflection.Emit;
-using Windows.Devices.Usb;
 
 namespace KnxHelden.SHES.Data
 {
     public class ShesDbContext : DbContext
     {
+        public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
+            options.UseSqlite(connectionString)
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+                .UseLazyLoadingProxies();
+
         public DbSet<Project> Projects { get; set; }
 
         public DbSet<Manufacturer> Manufacturers { get; set; }
@@ -49,52 +45,7 @@ namespace KnxHelden.SHES.Data
 
         public DbSet<SwitchingActuator> SwitchingActuators { get; set; }
 
-        /// <summary>Initializes a new instance of the <see cref="ShesDbContext" /> class.</summary>
-        /// <remarks>See <a href="https://aka.ms/efcore-docs-dbcontext">DbContext lifetime, configuration, and initialization</a>
-        /// for more information.</remarks>
-        public ShesDbContext()
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="ShesDbContext" /> class.</summary>
-        /// <param name="options">The options for this context.</param>
-        /// <remarks>
-        /// See <a href="https://aka.ms/efcore-docs-dbcontext">DbContext lifetime, configuration, and initialization</a> and
-        /// <a href="https://aka.ms/efcore-docs-dbcontext-options">Using DbContextOptions</a> for more information.
-        /// </remarks>
-        public ShesDbContext(DbContextOptions options)
-            : base(options)
-        {
-        }
-
-        /// <summary>
-        ///   <para>
-        /// Override this method to configure the database (and other options) to be used for this context.
-        /// This method is called for each instance of the context that is created.
-        /// The base implementation does nothing.
-        /// </para>
-        ///   <para>
-        /// In situations where an instance of <see cref="T:Microsoft.EntityFrameworkCore.DbContextOptions">DbContextOptions</see> may or may not have been passed
-        /// to the constructor, you can use <see cref="P:Microsoft.EntityFrameworkCore.DbContextOptionsBuilder.IsConfigured">IsConfigured</see> to determine if
-        /// the options have already been set, and skip some or all of the logic in
-        /// <see cref="M:Microsoft.EntityFrameworkCore.DbContext.OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder)">OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder)</see>.
-        /// </para>
-        /// </summary>
-        /// <param name="optionsBuilder">
-        /// A builder used to create or modify options for this context. Databases (and other extensions)
-        /// typically define extension methods on this object that allow you to configure the context.
-        /// </param>
-        /// <remarks>See <a href="https://aka.ms/efcore-docs-dbcontext">DbContext lifetime, configuration, and initialization</a>
-        /// for more information.</remarks>
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            // Create database directory
-            string userDocumentPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            string shesDatabasePath = Path.Combine(userDocumentPath, "SHES");
-            Directory.CreateDirectory(shesDatabasePath);
-
-            optionsBuilder.UseSqlite($"Data Source={Path.Combine(shesDatabasePath, "shes.db")};");
-        }
+        public ShesDbContext(DbContextOptions<ShesDbContext> options) : base(options) { }
 
         /// <summary>
         /// Override this method to further configure the model that was discovered by convention from the entity types

@@ -16,7 +16,7 @@ namespace KnxHelden.SHES.App.Views
 
         public StructureView()
         {
-            ViewModel = App.Services.GetService<StructureViewModel>();
+            ViewModel = App.Services.GetRequiredService<StructureViewModel>();
             this.InitializeComponent();
         }
     }

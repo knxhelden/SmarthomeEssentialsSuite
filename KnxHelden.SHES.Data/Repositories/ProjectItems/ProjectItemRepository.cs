@@ -62,7 +62,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 
             if (!includeDevices)
             {
-                children = children.Where(c => c.GetType() != typeof(Device)).ToList();
+                children = children.Where(c => c is not Device).ToList();
             }
 
             foreach (ProjectItem entity in children)

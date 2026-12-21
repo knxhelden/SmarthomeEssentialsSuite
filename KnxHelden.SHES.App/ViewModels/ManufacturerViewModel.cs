@@ -14,8 +14,8 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public ObservableCollection<ObservableManufacturer> Manufacturers { get; set; } = [];
 
-        private ObservableManufacturer selectedManufacturer;
-        public ObservableManufacturer SelectedManufacturer
+        private ObservableManufacturer? selectedManufacturer;
+        public ObservableManufacturer? SelectedManufacturer
         {
             get => selectedManufacturer;
             set
@@ -38,14 +38,15 @@ namespace KnxHelden.SHES.App.ViewModels
 
         #region --- Events ---
 
-        public async Task Page_Loaded(object sender, RoutedEventArgs e)
+        public async void Page_Loaded(object sender, RoutedEventArgs e)
         {
             await LoadManufacturersAsync();
         }
 
         public async void InputField_LostFocus(object sender, object e)
         {
-            await _manufacturerService.UpdateAsync(SelectedManufacturer);
+            if (SelectedManufacturer is { } manufacturer)
+                await _manufacturerService.UpdateAsync(manufacturer);
         }
 
         #endregion

@@ -21,8 +21,8 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         public ObservableCollection<ObservableDevice> Devices { get; private set; } = new ObservableCollection<ObservableDevice>();
 
-        private ObservableProjectItem _currentProjectItem;
-        public ObservableProjectItem CurrentProjectItem
+        private ObservableProjectItem? _currentProjectItem;
+        public ObservableProjectItem? CurrentProjectItem
         {
             get => _currentProjectItem;
             private set
@@ -54,7 +54,9 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         private async void LoadDevicesForProjectItemAsync()
         {
-            var devices = await this._deviceService.GetDevicesForLocationAsync(this.CurrentProjectItem);
+            if (CurrentProjectItem is not { } item) return;
+            var devices = await this._deviceService.GetDevicesForLocationAsync(item);
+            if (item != CurrentProjectItem) return;
             this.Devices = new ObservableCollection<ObservableDevice>(devices);
             this.OnPropertyChanged(nameof(this.Devices));
 

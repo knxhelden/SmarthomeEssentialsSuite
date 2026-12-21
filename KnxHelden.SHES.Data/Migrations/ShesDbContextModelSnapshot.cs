@@ -15,7 +15,7 @@ namespace KnxHelden.SHES.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.2");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Manufacturer", b =>
                 {
@@ -137,6 +137,9 @@ namespace KnxHelden.SHES.Data.Migrations
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Cabinet", b =>
                 {
                     b.HasBaseType("KnxHelden.SHES.Models.Entities.ProjectItem");
+
+                    b.Property<string>("OrderNumber")
+                        .HasColumnType("TEXT");
 
                     b.ToTable("Cabinets", (string)null);
                 });

@@ -7,8 +7,8 @@ namespace KnxHelden.SHES.App.ViewModels
     {
         private bool _isOpen;
         private InfoBarSeverity _severity = InfoBarSeverity.Informational;
-        private string _title;
-        private string _message;
+        private string _title = string.Empty;
+        private string _message = string.Empty;
 
         public bool IsOpen
         {

@@ -41,8 +41,8 @@ namespace KnxHelden.SHES.App.ViewModels
             set => SetProperty(ref newProject, value);
         }
 
-        private ObservableProject _selectedProject;
-        public ObservableProject SelectedProject
+        private ObservableProject? _selectedProject;
+        public ObservableProject? SelectedProject
         {
             get => _selectedProject;
             set
@@ -75,8 +75,8 @@ namespace KnxHelden.SHES.App.ViewModels
 
         #region --- Properties: Knx Import ---
 
-        private StorageFile _knxProject;
-        public StorageFile KnxProject
+        private StorageFile? _knxProject;
+        public StorageFile? KnxProject
         {
             get => _knxProject;
             private set
@@ -96,7 +96,7 @@ namespace KnxHelden.SHES.App.ViewModels
             }
         }
 
-        private string _knxProjectPassword;
+        private string _knxProjectPassword = string.Empty;
         public string KnxProjectPassword
         {
             get => _knxProjectPassword;
@@ -141,13 +141,13 @@ namespace KnxHelden.SHES.App.ViewModels
             _knxImportService = knxImportService;
 
             // Commands
-            OpenAddProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(async (dialog) => await OpenAddProjectDialog(dialog));
-            AddProjectCommand = new AsyncRelayCommand<ContentDialog>(async (dialog) => await AddProject(dialog));
+            OpenAddProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(dialog => OpenAddProjectDialog(dialog ?? throw new ArgumentNullException(nameof(dialog))));
+            AddProjectCommand = new AsyncRelayCommand(AddProject);
             OpenProjectCommand = new RelayCommand(OpenProject, CanOpenProject);
             EnableProjectEditingCommand = new RelayCommand(EnableProjectEditing, CanEnableProjectEditing);
             UpdateProjectCommand = new AsyncRelayCommand(UpdateProject);
-            DeleteProjectCommand = new AsyncRelayCommand(async (dialog) => await DeleteProject(), CanDeleteProject);
-            ImportKnxProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(async (dialog) => await this.ImportKnxProjectDialog(dialog));
+            DeleteProjectCommand = new AsyncRelayCommand(DeleteProject, CanDeleteProject);
+            ImportKnxProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(dialog => ImportKnxProjectDialog(dialog ?? throw new ArgumentNullException(nameof(dialog))));
             ImportKnxProjectCommand = new AsyncRelayCommand(ImportKnxProject);
         }
 
@@ -166,7 +166,12 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public async Task UpdateProject()
         {
-            await _projectService.UpdateAsync(SelectedProject);
+            if (SelectedProject is not { } project) return;
+            if (!await _projectService.UpdateAsync(project))
+            {
+                ShowPersistenceError();
+                return;
+            }
             IsProjectEditable = false;
         }
 
@@ -176,10 +181,14 @@ namespace KnxHelden.SHES.App.ViewModels
             await dialog.ShowAsync();
         }
 
-        private async Task AddProject(ContentDialog dialog)
+        private async Task AddProject()
         {
             // Add project
-            await _projectService.CreateAsync(NewProject);
+            if (!await _projectService.CreateAsync(NewProject))
+            {
+                ShowPersistenceError();
+                return;
+            }
             ProjectList.Add(NewProject);
 
             WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
@@ -188,6 +197,17 @@ namespace KnxHelden.SHES.App.ViewModels
                 Severity = InfoBarSeverity.Success,
                 Title = _resourceLoader.GetString("MainView_AppBar_Success"),
                 Message = _resourceLoader.GetString("ProjectView_AppBar_ProjectAdded")
+            }));
+        }
+
+        private void ShowPersistenceError()
+        {
+            WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
+            {
+                IsOpen = true,
+                Severity = InfoBarSeverity.Error,
+                Title = _resourceLoader.GetString("MainView_AppBar_Error"),
+                Message = _resourceLoader.GetString("ProjectView_AppBar_WriteFailed")
             }));
         }
 
@@ -219,11 +239,16 @@ namespace KnxHelden.SHES.App.ViewModels
 
         private async Task DeleteProject()
         {
+            if (SelectedProject is not { } project) return;
+            if (!await _projectService.DeleteAsync(project))
+            {
+                ShowPersistenceError();
+                return;
+            }
             SelectedProject = null;
             IsProjectEditable = false;
 
-            await _projectService.DeleteAsync(SelectedProject);
-            ProjectList.Remove(SelectedProject);
+            ProjectList.Remove(project);
             WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(null));
 
             WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
@@ -260,6 +285,7 @@ namespace KnxHelden.SHES.App.ViewModels
 
         private async Task ImportKnxProject()
         {
+            if (KnxProject is null) return;
             var options = new KnxImportOptions {
                 ImportStructure = ImportKnxStructure,
                 ImportDevices = ImportKnxDevices
@@ -277,7 +303,7 @@ namespace KnxHelden.SHES.App.ViewModels
                 {
                     IsOpen = true,
                     Severity = InfoBarSeverity.Error,
-                    Title = this._resourceLoader.GetString("Shell_AppInfoBar_Error"),
+                    Title = this._resourceLoader.GetString("MainView_AppBar_Error"),
                     Message = result.ErrorMessage
                 }));
             }

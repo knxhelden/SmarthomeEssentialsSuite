@@ -30,7 +30,7 @@ namespace KnxHelden.SHES.App.Views
         public ManufacturerView()
         {
             this.InitializeComponent();
-            ViewModel = App.Services.GetService<ManufacturerViewModel>();
+            ViewModel = App.Services.GetRequiredService<ManufacturerViewModel>();
         }
     }
 }

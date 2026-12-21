@@ -27,7 +27,7 @@ namespace KnxHelden.SHES.App.Components
 
         public ProjectItemDevicesComponent()
         {
-            ViewModel = App.Services.GetService<ProjectItemDevicesComponentModel>();
+            ViewModel = App.Services.GetRequiredService<ProjectItemDevicesComponentModel>();
             this.InitializeComponent();
         }
     }

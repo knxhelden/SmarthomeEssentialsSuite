@@ -19,7 +19,7 @@ namespace KnxHelden.SHES.App.Views
 
         public MasterDataView()
         {
-            ViewModel = App.Services.GetService<MasterDataViewModel>();
+            ViewModel = App.Services.GetRequiredService<MasterDataViewModel>();
             this.InitializeComponent();
         }
 

@@ -29,7 +29,7 @@ namespace KnxHelden.SHES.App.Views
 
         public SettingsView()
         {
-            ViewModel = App.Services.GetService<SettingsViewModel>();
+            ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
             this.InitializeComponent();
         }
     }

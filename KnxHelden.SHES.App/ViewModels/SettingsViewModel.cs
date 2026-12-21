@@ -38,12 +38,12 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public string AppName
         {
-            get => "AppDisplayName".GetLocalized();
+            get => "AppDisplayName".GetLocalized() ?? string.Empty;
         }
 
         public string AppCopyright
         {
-            get => "AppCopyright".GetLocalized();
+            get => "AppCopyright".GetLocalized() ?? string.Empty;
         }
 
         public string AppVersion

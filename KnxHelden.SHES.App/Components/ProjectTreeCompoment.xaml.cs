@@ -26,7 +26,7 @@ namespace KnxHelden.SHES.App.Components
 
         public ProjectTreeCompoment()
         {
-            ViewModel = App.Services.GetService<ProjectTreeComponentModel>();
+            ViewModel = App.Services.GetRequiredService<ProjectTreeComponentModel>();
             this.InitializeComponent();
         }
 

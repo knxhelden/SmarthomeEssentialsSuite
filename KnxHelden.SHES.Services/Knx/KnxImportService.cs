@@ -28,7 +28,7 @@ namespace KnxHelden.SHES.Services.Knx
 
         private KnxImportOptions _options;
         private KnxImportResult _result;
-        private Project _project = new();
+        private Project _project;
         private List<ProjectItem> _projectItems;
 
         private int _schemaVersion;
@@ -87,6 +87,8 @@ namespace KnxHelden.SHES.Services.Knx
         /// <returns>Result of the import operation containing project data.</returns>
         public async Task<KnxImportResult> ImportProjectAsync(string path, KnxImportOptions options, string password = "")
         {
+            this._project = new Project();
+            this._schemaVersion = 0;
             this._options = options;
             this._result = new KnxImportResult();
 
@@ -104,7 +106,7 @@ namespace KnxHelden.SHES.Services.Knx
                 }
                 else
                 {
-                    this._result.ErrorMessage = $"A project with name '{this._result.Data.Project.Name}' already exists. Please delete the existing project in SHES.";
+                    this._result.ErrorMessage = $"A project with name '{this._project.Name}' already exists. Please delete the existing project in SHES.";
                     this._result.Successful = false;
                 }
             }
@@ -368,11 +370,8 @@ namespace KnxHelden.SHES.Services.Knx
             int iterations = 65536;
             byte[] salt = Encoding.ASCII.GetBytes("21.project.ets.knx.org");
 
-            using (var deriveBytes = new Rfc2898DeriveBytes(Encoding.Unicode.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256))
-            {
-                byte[] bytes = deriveBytes.GetBytes(32);
-                return Convert.ToBase64String(bytes);
-            }
+            byte[] bytes = Rfc2898DeriveBytes.Pbkdf2(Encoding.Unicode.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, 32);
+            return Convert.ToBase64String(bytes);
         }
 
         private int? TryParseInt(string value)

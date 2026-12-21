@@ -1,0 +1,113 @@
+using System;
+using System.Threading.Tasks;
+using System.Linq;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
+using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Data.Repositories;
+using KnxHelden.SHES.Models.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]
+
+namespace KnxHelden.SHES.Tests;
+
+[TestClass]
+public sealed class DatabaseTests
+{
+    private static async Task<ShesDbContext> OpenDatabaseAsync()
+    {
+        var options = new DbContextOptionsBuilder<ShesDbContext>();
+        ShesDbContext.Configure(options, "Data Source=:memory:");
+        var db = new ShesDbContext(options.Options);
+        await db.Database.OpenConnectionAsync();
+        return db;
+    }
+
+    [TestMethod]
+    public async Task FreshDatabaseCanBeMigratedTwice()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync();
+
+        Assert.IsFalse(db.Database.HasPendingModelChanges());
+        Assert.IsEmpty(await db.Database.GetPendingMigrationsAsync());
+        Assert.AreEqual(2, await db.Manufacturers.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task MigrationPreservesExistingCabinetAndAllowsOrderNumber()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20250403123540_Initial");
+        var id = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync($"INSERT INTO ProjectItems (Id, Name) VALUES ({id}, 'UV01')");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO Cabinets (Id) VALUES ({id})");
+
+        await db.Database.MigrateAsync();
+        var cabinet = await db.Cabinets.SingleAsync();
+        Assert.AreEqual(id, cabinet.Id);
+        Assert.AreEqual("UV01", cabinet.Name);
+        Assert.IsNull(cabinet.OrderNumber);
+
+        cabinet.OrderNumber = "1234";
+        db.Update(cabinet);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        Assert.AreEqual("1234", (await db.Cabinets.SingleAsync()).OrderNumber);
+    }
+
+    [TestMethod]
+    public async Task FailedWriteDoesNotAffectNextProject()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var projects = new Repository<Project>(NullLogger<Repository<Project>>.Instance, db);
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() =>
+            projects.CreateAsync(new Project { Name = "Missing number" }));
+        await projects.CreateAsync(new Project { Name = "Valid", Number = "01" });
+        Assert.AreEqual("Valid", (await db.Projects.SingleAsync()).Name);
+    }
+
+    [TestMethod]
+    public async Task ProjectTreeCanExcludeDeviceProxies()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var project = new Project { Name = "Test", Number = "01" };
+        var building = new Building { Name = "House" };
+        building.Children.Add(new Device { Name = "Switch" });
+        project.Buildings.Add(building);
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var full = await repository.GetProjectItemTreeAsync(project.Id, true);
+        Assert.AreEqual("Switch", full.Single().Children.Single().Name);
+        var filtered = await repository.GetProjectItemTreeAsync(project.Id, false);
+        Assert.IsEmpty(filtered.Single().Children);
+    }
+
+    [TestMethod]
+    public async Task RepositorySortsProjectsAndDeletesOnlySelectedProject()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var projects = new Repository<Project>(NullLogger<Repository<Project>>.Instance, db);
+        var first = new Project { Name = "B", Number = "01" };
+        var second = new Project { Name = "A", Number = "02" };
+        await projects.CreateAsync(first);
+        await projects.CreateAsync(second);
+        db.ChangeTracker.Clear();
+
+        var sorted = await projects.GetAllAsync(nameof(Project.Name));
+        Assert.AreEqual(second.Id, sorted[0].Id);
+        await projects.DeleteAsync(sorted[0]);
+        Assert.AreEqual(first.Id, (await db.Projects.SingleAsync()).Id);
+    }
+}

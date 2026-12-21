@@ -9,7 +9,6 @@ using KnxHelden.SHES.Data.Repositories.Devices;
 using KnxHelden.SHES.Data.Repositories.Manufacturers;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Data.Repositories.Projects;
-using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Services.Devices;
 using KnxHelden.SHES.Services.Knx;
 using KnxHelden.SHES.Services.Manufacturers;
@@ -23,7 +22,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.Windows.ApplicationModel.Resources;
 using System;
 using System.IO;
-using System.Linq;
+using Microsoft.Data.Sqlite;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -35,7 +34,10 @@ namespace KnxHelden.SHES.App
     /// </summary>
     public partial class App : Application
     {
-        public static IServiceProvider Services { get; private set; }
+        private readonly ServiceProvider _provider;
+        private readonly IServiceScope _windowScope;
+
+        public static IServiceProvider Services => ((App)Current)._windowScope.ServiceProvider;
 
         public static Window? MainWindow { get; private set; }
 
@@ -46,7 +48,8 @@ namespace KnxHelden.SHES.App
         public App()
         {
             this.InitializeComponent();
-            Services = ConfigureServices();
+            _provider = ConfigureServices();
+            _windowScope = _provider.CreateScope();
         }
 
         /// <summary>
@@ -55,15 +58,45 @@ namespace KnxHelden.SHES.App
         /// <param name="args">Details about the launch request and process.</param>
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            try
+            {
+                using var scope = _provider.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<ShesDbContext>().Database.MigrateAsync();
+            }
+            catch (Exception ex)
+            {
+                MainWindow = new Window
+                {
+                    Title = "SHES",
+                    Content = new Microsoft.UI.Xaml.Controls.TextBlock
+                    {
+                        Margin = new Thickness(24),
+                        TextWrapping = TextWrapping.Wrap,
+                        Text = $"Die Projektdatenbank konnte nicht geöffnet werden.\n{ex.Message}"
+                    }
+                };
+                MainWindow.Closed += OnWindowClosed;
+                MainWindow.Activate();
+                return;
+            }
+
             MainWindow = new MainView() { Title = "AppDisplayName".GetLocalized() };
             MainWindow.Activate();
 
+            MainWindow.Closed += OnWindowClosed;
+
             // Load current theme from settings
-            var themeService = App.Services.GetService<IThemeService>();
+            var themeService = App.Services.GetRequiredService<IThemeService>();
             await themeService.GetThemeAsync();
         }
 
-        private static IServiceProvider ConfigureServices()
+        private void OnWindowClosed(object sender, WindowEventArgs args)
+        {
+            _windowScope.Dispose();
+            _provider.Dispose();
+        }
+
+        private static ServiceProvider ConfigureServices()
         {
             var services = new ServiceCollection();
 
@@ -81,24 +114,25 @@ namespace KnxHelden.SHES.App
                 string shesDatabasePath = System.IO.Path.Combine(userDocumentPath, "SHES");
                 Directory.CreateDirectory(shesDatabasePath);
 
-                options.UseSqlite($"Data Source={System.IO.Path.Combine(shesDatabasePath, "shes.db")};");
-                options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
-                options.UseLazyLoadingProxies();
-            });
+                ShesDbContext.Configure(options, new SqliteConnectionStringBuilder
+                {
+                    DataSource = Path.Combine(shesDatabasePath, "shes.db")
+                }.ToString());
+            }, contextLifetime: ServiceLifetime.Transient);
 
             // Repositories
-            RegisterGeneralRepositories(services);
-            services.AddSingleton<IManufacturerRepository, ManufacturerRepository>();
-            services.AddSingleton<IProjectRepository, ProjectRepository>();
-            services.AddSingleton<IProjectItemRepository, ProjectItemRepository>();
-            services.AddSingleton<IDeviceRepository, DeviceRepository>();
+            services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+            services.AddScoped<IManufacturerRepository, ManufacturerRepository>();
+            services.AddScoped<IProjectRepository, ProjectRepository>();
+            services.AddScoped<IProjectItemRepository, ProjectItemRepository>();
+            services.AddScoped<IDeviceRepository, DeviceRepository>();
 
             // Services
-            services.AddSingleton<IManufacturerService, ManufacturerService>();
-            services.AddSingleton<IProjectService, ProjectService>();
-            services.AddSingleton<IProjectItemService, ProjectItemService>();
-            services.AddSingleton<IDeviceService, DeviceService>();
-            services.AddSingleton<IKnxImportService, KnxImportService>();
+            services.AddScoped<IManufacturerService, ManufacturerService>();
+            services.AddScoped<IProjectService, ProjectService>();
+            services.AddScoped<IProjectItemService, ProjectItemService>();
+            services.AddScoped<IDeviceService, DeviceService>();
+            services.AddTransient<IKnxImportService, KnxImportService>();
 
             // View Models
             services.AddTransient<MainViewModel>();
@@ -119,26 +153,11 @@ namespace KnxHelden.SHES.App
             services.AddSingleton<IThemeService, ThemeService>();
             services.AddSingleton<IFormFieldService, FormFieldService>();
 
-            return services.BuildServiceProvider();
-        }
-
-        private static void RegisterGeneralRepositories(ServiceCollection services)
-        {
-            var repositoryInterface = typeof(IRepository<>);
-
-            // Get all non-abstract types that inherit from EntityBase.
-            var types = typeof(EntityBase).Assembly
-                .GetTypes()
-                .Where(t => t.IsSubclassOf(typeof(EntityBase)) && !t.IsAbstract)
-                .ToList();
-
-            // Register each repository type for the corresponding entity type.
-            foreach (var type in types)
+            return services.BuildServiceProvider(new ServiceProviderOptions
             {
-                var repositoryType = typeof(IRepository<>).MakeGenericType(type);
-                var concreteType = typeof(Repository<>).MakeGenericType(type);
-                services.AddSingleton(repositoryType, concreteType);
-            }
+                ValidateScopes = true,
+                ValidateOnBuild = true
+            });
         }
     }
 }

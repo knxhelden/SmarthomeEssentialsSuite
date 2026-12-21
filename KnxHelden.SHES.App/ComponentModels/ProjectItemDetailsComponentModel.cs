@@ -8,7 +8,6 @@ using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Services.Devices;
-using KnxHelden.SHES.Services.Manufacturers;
 using KnxHelden.SHES.Shared.Helpers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
@@ -22,14 +21,13 @@ namespace KnxHelden.SHES.App.ComponentModels
     public sealed class ProjectItemDetailsComponentModel : ObservableRecipient
     {
         private readonly ResourceLoader _resourceLoader;
-        private readonly IManufacturerService _manufacturerService;
         private readonly IDeviceService _deviceService;
         private readonly IFormFieldService _formFieldService;
 
         #region --- Properties ---
 
-        private ObservableDevice _currentDevice;
-        public ObservableDevice CurrentDevice
+        private ObservableDevice? _currentDevice;
+        public ObservableDevice? CurrentDevice
         {
             get => _currentDevice;
             private set
@@ -50,20 +48,16 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         #region --- Constructor ---
 
-        public ProjectItemDetailsComponentModel(ResourceLoader resourceLoader, IManufacturerService manufacturerService, IDeviceService deviceService, IFormFieldService formFieldService)
+        public ProjectItemDetailsComponentModel(ResourceLoader resourceLoader, IDeviceService deviceService, IFormFieldService formFieldService)
         {
             _resourceLoader = resourceLoader;
-            _manufacturerService = manufacturerService;
             _deviceService = deviceService;
             _formFieldService = formFieldService;
 
             // Messages
             WeakReferenceMessenger.Default.Register<ProjectItemDetailsComponentModel, CurrentProjectItemSenderMessage>(this, (r, m) =>
             {
-                if (m.Value.entity is Device device)
-                {
-                    CurrentDevice = _deviceService.GetByIdAsync(m.Value.Id).Result;
-                }
+                r.CurrentDevice = m.Value?.entity is Device device ? new ObservableDevice(device) : null;
             });
 
             // Commands
@@ -74,11 +68,10 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         #region --- Methods ---
 
-        private async void GenerateFormFields()
+        private void GenerateFormFields()
         {
-            var manufacturers = await _manufacturerService.GetAllAsync();
-
             FormFields.Clear();
+            if (CurrentDevice is null) return;
 
             var configName = new FormFieldConfig
             {
@@ -145,7 +138,8 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         private async Task UpdateProjectItem()
         {
-            await _deviceService.UpdateAsync(CurrentDevice);
+            if (CurrentDevice is { } device)
+                await _deviceService.UpdateAsync(device);
         }
 
         #endregion

@@ -20,8 +20,8 @@ namespace KnxHelden.SHES.App.ViewModels
     {
         #region --- Properties ---
 
-        private ObservableProjectItem _currentProjectItem;
-        public ObservableProjectItem CurrentProjectItem
+        private ObservableProjectItem? _currentProjectItem;
+        public ObservableProjectItem? CurrentProjectItem
         {
             get => _currentProjectItem;
             private set

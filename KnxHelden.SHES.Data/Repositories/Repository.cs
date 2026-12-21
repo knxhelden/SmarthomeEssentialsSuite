@@ -50,7 +50,7 @@ namespace KnxHelden.SHES.Data.Repositories
                     query = query.OrderBy(orderBy);
                 }
 
-                return await this._dbContext.Set<TEntity>().ToListAsync();
+                return await query.ToListAsync();
             }
             catch (Exception ex)
             {
@@ -115,7 +115,7 @@ namespace KnxHelden.SHES.Data.Repositories
             try
             {
                 await this._dbContext.AddAsync(entity);
-                await this._dbContext.SaveChangesAsync();
+                await SaveAndDetachAsync();
                 this._logger.LogInformation($"A new entity (Id: {entity.Id}) was added.");
             }
             catch (Exception ex)
@@ -141,7 +141,7 @@ namespace KnxHelden.SHES.Data.Repositories
 
                 // set Modified flag in your entry
                 this._dbContext.Entry(entity).State = EntityState.Modified;
-                await this._dbContext.SaveChangesAsync();
+                await SaveAndDetachAsync();
                 this._logger.LogInformation($"An existing entity (Id: {entity.Id}) was updated.");
             }
             catch (Exception ex)
@@ -159,8 +159,7 @@ namespace KnxHelden.SHES.Data.Repositories
             {
                 DetachEntity(entity);
                 this._dbContext.Remove(entity);
-                await this._dbContext.SaveChangesAsync();
-                this._dbContext.ChangeTracker.Clear();
+                await SaveAndDetachAsync();
 
                 this._logger.LogInformation($"An existing entity (Id: {entity.Id}) was deleted.");
             }
@@ -173,8 +172,19 @@ namespace KnxHelden.SHES.Data.Repositories
 
         #endregion
 
-        /// <summary>Detaches an entity.</summary>
-        /// <param name="entity">The entity.</param>
+        private async Task SaveAndDetachAsync()
+        {
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+            }
+            finally
+            {
+                // A failed write must never be retried by a later command.
+                _dbContext.ChangeTracker.Clear();
+            }
+        }
+
         private void DetachEntity(TEntity entity)
         {
             var localEntity = this._dbContext.Set<TEntity>().Local.FirstOrDefault(entry => entry.Id.Equals(entity.Id));

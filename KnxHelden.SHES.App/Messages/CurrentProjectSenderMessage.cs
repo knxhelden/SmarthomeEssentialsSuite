@@ -3,9 +3,9 @@ using KnxHelden.SHES.Models.Observables;
 
 namespace KnxHelden.SHES.App.Messages
 {
-    public sealed class CurrentProjectSenderMessage : ValueChangedMessage<ObservableProject>
+    public sealed class CurrentProjectSenderMessage : ValueChangedMessage<ObservableProject?>
     {
-        public CurrentProjectSenderMessage(ObservableProject project)
+        public CurrentProjectSenderMessage(ObservableProject? project)
             : base(project)
         {
         }

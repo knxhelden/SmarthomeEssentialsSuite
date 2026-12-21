@@ -26,7 +26,7 @@ namespace KnxHelden.SHES.App.Components
 
         public ProjectItemCabinetComponent()
         {
-            ViewModel = App.Services.GetService<ProjectItemCabinetComponentModel>();
+            ViewModel = App.Services.GetRequiredService<ProjectItemCabinetComponentModel>();
             this.InitializeComponent();
         }
     }

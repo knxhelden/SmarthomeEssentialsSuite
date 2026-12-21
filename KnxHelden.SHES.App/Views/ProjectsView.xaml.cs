@@ -16,7 +16,7 @@ namespace KnxHelden.SHES.App.Views
 
         public ProjectsView()
         {
-            ViewModel = App.Services.GetService<ProjectsViewModel>();
+            ViewModel = App.Services.GetRequiredService<ProjectsViewModel>();
             this.InitializeComponent();
         }
     }

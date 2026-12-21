@@ -26,8 +26,8 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         #region --- Properties ---
 
-        private ObservableProject _currentProject;
-        public ObservableProject CurrentProject
+        private ObservableProject? _currentProject;
+        public ObservableProject? CurrentProject
         {
             get => _currentProject;
             private set
@@ -40,8 +40,8 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         public ObservableCollection<ProjectItemTypeInfo> RestrictedProjectItemInfos { get; } = new ObservableCollection<ProjectItemTypeInfo>();
 
-        private ObservableProjectItem _selectedProjectItem;
-        public ObservableProjectItem SelectedProjectItem
+        private ObservableProjectItem? _selectedProjectItem;
+        public ObservableProjectItem? SelectedProjectItem
         {
             get => _selectedProjectItem;
             set
@@ -57,8 +57,8 @@ namespace KnxHelden.SHES.App.ComponentModels
             }
         }
 
-        private ProjectItemTypeInfo _newProjectItemType;
-        public ProjectItemTypeInfo NewProjectItemType
+        private ProjectItemTypeInfo? _newProjectItemType;
+        public ProjectItemTypeInfo? NewProjectItemType
         {
             get => _newProjectItemType;
             set
@@ -68,7 +68,7 @@ namespace KnxHelden.SHES.App.ComponentModels
             }
         }
 
-        private string _newProjectItemName;
+        private string _newProjectItemName = string.Empty;
         public string NewProjectItemName
         {
             get => _newProjectItemName;
@@ -104,7 +104,7 @@ namespace KnxHelden.SHES.App.ComponentModels
             this._projectItemService = projectItemService;
 
             // Commands
-            AddProjectItemDialogCommand = new AsyncRelayCommand<ContentDialog>(async (dialog) => await AddProjectItemDialog(dialog), CanAddProjectItemDialog);
+            AddProjectItemDialogCommand = new AsyncRelayCommand<ContentDialog>(AddProjectItemDialog, CanAddProjectItemDialog);
             AddProjectItemCommand = new AsyncRelayCommand(AddProjectItem);
             DeleteProjectItemCommand = new AsyncRelayCommand(async () => await DeleteProjectItem(), CanDeleteProjectItem);
 
@@ -118,6 +118,11 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         public async void OnLoaded(object sender, RoutedEventArgs e)
         {
+            if (CurrentProject is null)
+            {
+                IsTreeLoading = false;
+                return;
+            }
             var projectItems = await this._projectItemService.GetItemsForProjectAsync(this.CurrentProject, true);
             this.ProjectItems.AddRange(projectItems);
             this.SelectedProjectItem = projectItems.FirstOrDefault();
@@ -130,12 +135,12 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         /// <summary>Opens the dialog to add a project item.</summary>
         /// <param name="dialog">The dialog.</param>
-        private async Task AddProjectItemDialog(ContentDialog dialog)
+        private async Task AddProjectItemDialog(ContentDialog? dialog)
         {
-            await dialog.ShowAsync();
+            if (dialog != null) await dialog.ShowAsync();
         }
 
-        private bool CanAddProjectItemDialog(ContentDialog dialog)
+        private bool CanAddProjectItemDialog(ContentDialog? dialog)
         {
             return this.RestrictedProjectItemInfos.Count > 0;
         }
@@ -145,18 +150,19 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// </summary>
         private async Task AddProjectItem()
         {
+            if (SelectedProjectItem is not { } parent || NewProjectItemType is null) return;
             ObservableProjectItem item = new ObservableProjectItem(ReflectionHelper.GetInstance<ProjectItem>(this.NewProjectItemType.FullName));
-            item.entity.ParentId = this.SelectedProjectItem.Id;
+            item.entity.ParentId = parent.Id;
             item.Name = this.NewProjectItemName;
 
             // Insert new project item
-            await this._projectItemService.CreateAsync(item);
+            if (!await _projectItemService.CreateAsync(item)) return;
 
             // Loads the item again from the database to ensure that all properties are filled correctly
             item = await this._projectItemService.GetByIdAsync(item.Id);
 
             // Add new project item to project tree
-            this.SelectedProjectItem.Children.Add(item);
+            parent.Children.Add(item);
 
             // Causes the DataGrid to be reloaded with the new item
             WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(this.SelectedProjectItem));
@@ -171,17 +177,18 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// </summary>
         private async Task DeleteProjectItem()
         {
-            ObservableProjectItem parent = this.ProjectItems.Traverse(pi => pi.Children)
-                .FirstOrDefault(pi => pi.Id == this.SelectedProjectItem.Parent.Id);
+            if (SelectedProjectItem is not { } selected || selected.entity.ParentId is not { } parentId) return;
+            var parent = ProjectItems.Traverse(pi => pi.Children).FirstOrDefault(pi => pi.Id == parentId);
+            if (parent is null) return;
 
-            await this._projectItemService.DeleteAsync(this.SelectedProjectItem);
-            parent.Children.Remove(this.SelectedProjectItem);
-            this.SelectedProjectItem = parent;
+            await _projectItemService.DeleteAsync(selected);
+            parent.Children.Remove(selected);
+            SelectedProjectItem = parent;
         }
 
         private bool CanDeleteProjectItem()
         {
-            return this.SelectedProjectItem != null && this.SelectedProjectItem.Id != this.ProjectItems.First().Id;
+            return SelectedProjectItem?.entity.ParentId != null;
         }
 
         #endregion

@@ -6,7 +6,6 @@ using KnxHelden.SHES.Services.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Windows.ApplicationModel.Resources;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.Services.Projects
@@ -41,18 +40,14 @@ namespace KnxHelden.SHES.Services.Projects
         /// <returns>
         /// A task representing the asynchronous operation. The result indicates success (<c>true</c>) or failure (<c>false</c>).
         /// </returns>
-        public new async Task<bool> CreateAsync(ObservableProject observableProject)
+        public override async Task<bool> CreateAsync(ObservableProject observableProject)
         {
             if (string.IsNullOrWhiteSpace(observableProject.Name))
             {
                 throw new ArgumentNullException();
             }
 
-            var project = new Project
-            {
-                Name = observableProject.Name,
-                Number = observableProject.Number,
-            };
+            var project = observableProject.entity;
 
             try
             {
@@ -63,10 +58,8 @@ namespace KnxHelden.SHES.Services.Projects
                 }
 
                 // Add default building
-                project.Buildings = new List<Building>(new[]
-                {
-                    new Building { Name = observableProject.Name }
-                });
+                if (project.Buildings.Count == 0)
+                    project.Buildings.Add(new Building { Name = project.Name });
 
                 // Insert new project
                 await this._projectRepository.CreateAsync(project);

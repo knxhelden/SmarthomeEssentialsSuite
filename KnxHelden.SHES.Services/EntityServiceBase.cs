@@ -96,7 +96,7 @@ namespace KnxHelden.SHES.Services
         /// </summary>
         /// <param name="observable">The observable model to create.</param>
         /// <returns>A task representing the asynchronous operation. The result indicates success or failure.</returns>
-        public async Task<bool> CreateAsync(TObservable observable)
+        public virtual async Task<bool> CreateAsync(TObservable observable)
         {
             if (observable == null)
             {

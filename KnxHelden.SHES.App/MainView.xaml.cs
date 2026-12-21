@@ -22,8 +22,8 @@ namespace KnxHelden.SHES.App
 
         public MainView()
         {
-            ViewModel = App.Services.GetService<MainViewModel>();
-            _resourceLoader = App.Services.GetService<ResourceLoader>();
+            ViewModel = App.Services.GetRequiredService<MainViewModel>();
+            _resourceLoader = App.Services.GetRequiredService<ResourceLoader>();
             this.InitializeComponent();
 
             AppNavigation.SelectedItem = AppNavigation.MenuItems[0]; // Standardauswahl setzen
@@ -41,7 +41,7 @@ namespace KnxHelden.SHES.App
             }
             else if (args.SelectedItem is NavigationViewItem selectedItem)
             {
-                string pageName = selectedItem.Tag.ToString();
+                string? pageName = selectedItem.Tag?.ToString();
                 AppNavigation.Header = selectedItem.Content?.ToString();
 
                 pageType = pageName switch

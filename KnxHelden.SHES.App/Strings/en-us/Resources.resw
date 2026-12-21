@@ -357,4 +357,7 @@
   <data name="ManufacturerView_Manufacturer_ModificationDate.Text" xml:space="preserve">
     <value>Last Modification</value>
   </data>
+  <data name="ProjectView_AppBar_WriteFailed" xml:space="preserve">
+    <value>The project change could not be saved.</value>
+  </data>
 </root>
