@@ -1,3 +1,4 @@
+using System.Linq;
 ﻿using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,31 @@ namespace KnxHelden.SHES.Data.Repositories.Projects
         #endregion
 
         #region --- IProjectRepository ---
+
+        public override async Task CreateAsync(Project project)
+        {
+            ArgumentNullException.ThrowIfNull(project);
+            var collections = project.KnxInstallations.SelectMany(site =>
+                site.GroupAddresses.Select(a => a.DatapointTypes).Concat(
+                    site.Participants.SelectMany(p => p.Objects).Select(o => o.DatapointTypes)))
+                .Where(types => types.Count != 0).ToList();
+            if (collections.Count > 0)
+            {
+                // Both join tables reference the same catalog, including pre-seeded rows.
+                var catalog = await _dbContext.KnxDpts.AsTracking().ToDictionaryAsync(d => d.Code);
+                foreach (var types in collections)
+                {
+                    var candidates = types.ToArray();
+                    types.Clear();
+                    foreach (var type in candidates)
+                    {
+                        catalog.TryAdd(type.Code, type);
+                        types.Add(catalog[type.Code]);
+                    }
+                }
+            }
+            await base.CreateAsync(project);
+        }
 
         /// <summary>Check if a project exists asynchronous.</summary>
         /// <param name="project">The project.</param>

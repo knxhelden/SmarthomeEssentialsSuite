@@ -373,7 +373,7 @@
     <value>Unsupported KNX XML schema.</value>
   </data>
   <data name="KnxImport_MultipleProjects" xml:space="preserve">
-    <value>Select a single project with one installation.</value>
+    <value>Select one project with distinct installation identifiers.</value>
   </data>
   <data name="KnxImport_PasswordRequired" xml:space="preserve">
     <value>This project requires a password.</value>
@@ -410,5 +410,29 @@
   </data>
   <data name="KnxImport_InvalidAddress" xml:space="preserve">
     <value>Invalid addresses</value>
+  </data>
+  <data name="KnxImport_MissingManufacturer" xml:space="preserve">
+    <value>Missing manufacturer information</value>
+  </data>
+  <data name="KnxImport_MissingApplication" xml:space="preserve">
+    <value>Missing application programs</value>
+  </data>
+  <data name="KnxImport_MissingHardwareProgram" xml:space="preserve">
+    <value>Unresolved hardware programs</value>
+  </data>
+  <data name="KnxImport_InvalidValue" xml:space="preserve">
+    <value>Invalid product or device values</value>
+  </data>
+  <data name="KnxImport_UnknownMedium" xml:space="preserve">
+    <value>Unknown bus media</value>
+  </data>
+  <data name="KnxImport_MissingObject" xml:space="preserve">
+    <value>Unresolved communication objects</value>
+  </data>
+  <data name="KnxImport_MissingGroupAddress" xml:space="preserve">
+    <value>Missing group addresses</value>
+  </data>
+  <data name="KnxImport_InvalidDatapointType" xml:space="preserve">
+    <value>Invalid datapoint types</value>
   </data>
 </root>

@@ -36,6 +36,9 @@ namespace KnxHelden.SHES.Models.Entities
         public virtual ICollection<ProjectItem> Items { get; set; } = [];
         public virtual ICollection<KnxInstallation> KnxInstallations { get; set; } = [];
 
+        public virtual ICollection<KnxProductInfo> KnxProducts { get; set; } = [];
+        public virtual ICollection<KnxApplication> KnxApplications { get; set; } = [];
+
         public Project()
         {
             this.State = ItemState.Planning;

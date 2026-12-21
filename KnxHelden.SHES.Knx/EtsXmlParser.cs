@@ -2,10 +2,10 @@ using System.Xml.Linq;
 
 namespace KnxHelden.SHES.Knx;
 
-internal sealed class EtsXmlParser(XNamespace ns, int version, EtsImportOptions options, CancellationToken cancellation)
+internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImportOptions options, CancellationToken cancellation)
 {
     private XElement? metadata;
-    private XElement? structure;
+    private readonly SortedDictionary<string, XElement> structures = new();
     private string? folder;
     private readonly Dictionary<string, EtsProduct> products = new();
     private readonly Dictionary<string, EtsDevice> devices = new();
@@ -28,23 +28,8 @@ internal sealed class EtsXmlParser(XNamespace ns, int version, EtsImportOptions 
         }
         else
         {
-            if (structure != null) throw new EtsImportException(EtsError.MultipleProjects);
-            structure = root;
-        }
-    }
-
-    internal void ReadProducts(XElement root)
-    {
-        if (root.Name != ns + "KNX") throw new EtsImportException(EtsError.UnsupportedSchema);
-        foreach (var hardware in root.Descendants(ns + "Hardware"))
-        {
-            cancellation.ThrowIfCancellationRequested();
-            foreach (var product in hardware.Elements(ns + "Products").Elements(ns + "Product"))
-            {
-                var id = Required(product, "Id");
-                products[id] = new(id, Text(product, "Text") ?? Text(product, "Name") ?? Text(hardware, "Name"),
-                    Text(product, "OrderNumber"));
-            }
+            if (!structures.TryAdd(Path.GetFileNameWithoutExtension(parts[^1]), root))
+                throw new EtsImportException(EtsError.MultipleProjects);
         }
     }
 
@@ -55,59 +40,59 @@ internal sealed class EtsXmlParser(XNamespace ns, int version, EtsImportOptions 
             throw new EtsImportException(projects?.Length > 1 ? EtsError.MultipleProjects : EtsError.InvalidProject);
         var id = Required(projects[0], "Id");
         var name = Required(projects[0].Element(ns + "ProjectInformation"), "Name");
-        if (structure == null && (options.ImportDevices || options.ImportStructure))
+        ResolveCatalog();
+        var installations = new List<EtsInstallation>();
+        var keys = new HashSet<string>();
+        var anonymousSites = new HashSet<XNode>(XNode.EqualityComparer);
+        if (structures.Count == 0 && (options.ImportDevices || options.ImportStructure))
             throw new EtsImportException(EtsError.InvalidProject);
-
-        var spaces = new List<EtsSpace>();
-        if (structure != null)
+        foreach (var (file, root) in structures)
         {
-            if (structure.Elements(ns + "Project").Skip(1).Any())
+            var owner = root.Element(ns + "Project");
+            if (root.Elements(ns + "Project").Skip(1).Any() ||
+                (Text(owner, "Id") is string source && source != id))
                 throw new EtsImportException(EtsError.MultipleProjects);
-            var owner = structure.Element(ns + "Project");
-            if (owner == null && !structure.Descendants(ns + "Topology").Any() &&
-                !structure.Descendants(ns + "Locations").Any())
-                throw new EtsImportException(EtsError.InvalidProject);
-            if (Text(owner, "Id") is string source && source != id)
-                throw new EtsImportException(EtsError.MultipleProjects);
-            if (structure.Descendants(ns + "Installation").Skip(1).Any())
-                throw new EtsImportException(EtsError.MultipleProjects);
-
-            if (options.ImportDevices) ReadDevices(structure);
-            if (options.ImportStructure)
-                foreach (var space in structure.Descendants(ns + "Locations").Elements(ns + "Space"))
-                    spaces.Add(ReadSpace(space, 1));
+            var nodes = root.Descendants(ns + "Installation").ToList();
+            if (nodes.Count == 0)
+            {
+                if (!root.Descendants(ns + "Topology").Any() && !root.Descendants(ns + "Locations").Any())
+                    throw new EtsImportException(EtsError.InvalidProject);
+                nodes.Add(root);
+            }
+            foreach (var node in nodes)
+            {
+                // InstallationId is an optional KNXnet/IP setting. Numbered documents
+                // can represent separate installations even if that setting is absent.
+                var key = Text(node, "Id") ?? (nodes.Count == 1 ? file : Text(node, "InstallationId"));
+                if (key == null || !keys.Add(key)) throw new EtsImportException(EtsError.MultipleProjects);
+                if (structures.Count > 1 && Text(node, "Id") == null && Text(node, "InstallationId") == null &&
+                    !anonymousSites.Add(node))
+                    throw new EtsImportException(EtsError.MultipleProjects);
+                devices.Clear();
+                located.Clear();
+                var groups = options.ImportDevices ? ReadGroups(node) : new Groups();
+                currentGroups = groups;
+                var areas = options.ImportDevices ? ReadTopology(node) : [];
+                var spaces = new List<EtsSpace>();
+                if (options.ImportStructure)
+                    foreach (var space in node.Descendants(ns + "Locations").Elements(ns + "Space"))
+                        spaces.Add(ReadSpace(space, 1));
+                installations.Add(new(key, Text(node, "Name"), Text(node, "DefaultLine"),
+                    areas, devices.Values.ToList().AsReadOnly(), spaces.AsReadOnly())
+                {
+                    GroupRanges = groups.Ranges.AsReadOnly(), GroupAddresses = groups.Addresses.AsReadOnly()
+                });
+            }
         }
         cancellation.ThrowIfCancellationRequested();
-        return new(id, name, version, spaces.AsReadOnly(), devices.Values.ToList().AsReadOnly(),
-            products.Values.ToList().AsReadOnly(), warnings.AsReadOnly());
-    }
-
-    private void ReadDevices(XElement root)
-    {
-        var addresses = new HashSet<(int, int, int)>();
-        foreach (var node in root.Descendants(ns + "Topology").Descendants(ns + "DeviceInstance"))
+        return new(id, name, version, installations.SelectMany(i => i.Spaces).ToList().AsReadOnly(),
+            installations.SelectMany(i => i.Devices).ToList().AsReadOnly(),
+            products.Values.ToList().AsReadOnly(), warnings.AsReadOnly())
         {
-            cancellation.ThrowIfCancellationRequested();
-            var id = Required(node, "Id");
-            var productId = Text(node, "ProductRefId");
-            products.TryGetValue(productId ?? "", out var product);
-            if (productId != null && product == null) warnings.Add(new(EtsWarningCode.MissingProduct, productId));
-
-            var area = Number(node.Ancestors(ns + "Area").FirstOrDefault());
-            var line = Number(node.Ancestors(ns + "Line").FirstOrDefault());
-            var number = Number(node);
-            if (area is < 0 or > 15 || line is < 0 or > 15 || number is < 0 or > 255)
-                warnings.Add(new(EtsWarningCode.InvalidAddress, id));
-            else if (area == null || line == null || number == null)
-                warnings.Add(new(EtsWarningCode.IncompleteAddress, id));
-            else if (!addresses.Add((area.Value, line.Value, number.Value)))
-                throw new EtsImportException(EtsError.DuplicateAddress);
-
-            if (!devices.TryAdd(id, new(id, Text(node, "Name") ?? product?.Name ?? id,
-                Text(node, "Comment"), Text(node, "Description"), productId, product?.OrderNumber,
-                area, line, number)))
-                throw new EtsImportException(EtsError.InvalidProject);
-        }
+            GroupAddressStyle = Text(projects[0].Element(ns + "ProjectInformation"), "GroupAddressStyle"),
+            Installations = installations.AsReadOnly(),
+            Applications = applications.Values.ToList().AsReadOnly()
+        };
     }
 
     private EtsSpace ReadSpace(XElement space, int depth)

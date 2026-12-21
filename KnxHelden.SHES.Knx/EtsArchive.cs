@@ -19,6 +19,9 @@ internal sealed class EtsArchive(CancellationToken cancellation)
     private static readonly Regex ProjectFile = new(@"^(?:P-\w{4}/)?(project|[0-9]+)\.xml$", RegexOptions.IgnoreCase);
     private static readonly Regex Hardware = new(@"^M-\w{4}/Hardware\.xml$", RegexOptions.IgnoreCase);
 
+    private static readonly Regex Catalog = new(@"^M-\w{4}/Catalog\.xml$", RegexOptions.IgnoreCase);
+    private static readonly Regex Application = new(@"^M-\w{4}/M-\w{4}_A-[^/]+\.xml$", RegexOptions.IgnoreCase);
+
     internal static bool IsProtected(ZipFile zip) =>
         zip.Cast<ZipEntry>().Any(e => e.IsFile && (Nested.IsMatch(e.Name) ||
             (ProjectFile.IsMatch(e.Name) && e.IsCrypted)));
@@ -26,13 +29,15 @@ internal sealed class EtsArchive(CancellationToken cancellation)
     internal EtsProject Read(ZipFile zip, EtsImportOptions options, string? password)
     {
         var master = zip.GetEntry("knx_master.xml") ?? throw new EtsImportException(EtsError.InvalidProject);
-        var ns = Xml(zip, master).Name.Namespace;
+        var masterData = Xml(zip, master);
+        var ns = masterData.Name.Namespace;
         const string prefix = "http://knx.org/xml/project/";
         if (!ns.NamespaceName.StartsWith(prefix, StringComparison.Ordinal) ||
             !int.TryParse(ns.NamespaceName[prefix.Length..], out int version) || version <= 0)
             throw new EtsImportException(EtsError.UnsupportedSchema);
 
         var parser = new EtsXmlParser(ns, version, options, cancellation);
+        if (options.ImportDevices) parser.ReadMaster(masterData);
         ZipEntry? nested = null;
         if (IsProtected(zip))
         {
@@ -50,7 +55,15 @@ internal sealed class EtsArchive(CancellationToken cancellation)
                 nested = entry;
             }
             else if (options.ImportDevices && Hardware.IsMatch(entry.Name))
-                parser.ReadProducts(Xml(zip, entry));
+                parser.ReadProducts(Xml(zip, entry), entry.Name.Split('/')[0]);
+            else if (options.ImportDevices && Catalog.IsMatch(entry.Name))
+                parser.ReadCatalog(Xml(zip, entry));
+            else if (options.ImportDevices && Application.IsMatch(entry.Name))
+            {
+                using var data = Extract(zip, entry);
+                using var reader = XmlReader.Create(data, ReaderSettings());
+                parser.ReadApplications(reader);
+            }
             else if (ProjectFile.IsMatch(entry.Name))
                 ReadDocument(zip, entry);
         }
@@ -73,9 +86,7 @@ internal sealed class EtsArchive(CancellationToken cancellation)
         void ReadDocument(ZipFile archive, ZipEntry entry)
         {
             var name = ProjectFile.Match(entry.Name).Groups[1].Value;
-            if (name != "0" && !name.Equals("project", StringComparison.OrdinalIgnoreCase))
-                throw new EtsImportException(EtsError.MultipleProjects);
-            if (name == "0" && !options.ImportStructure && !options.ImportDevices) return;
+            if (!name.Equals("project", StringComparison.OrdinalIgnoreCase) && !options.ImportStructure && !options.ImportDevices) return;
             parser.ReadDocument(entry.Name, Xml(archive, entry));
         }
     }
@@ -87,15 +98,17 @@ internal sealed class EtsArchive(CancellationToken cancellation)
         return Convert.ToBase64String(bytes);
     }
 
+    private static XmlReaderSettings ReaderSettings() => new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        MaxCharactersInDocument = MaxEntrySize
+    };
+
     private XElement Xml(ZipFile archive, ZipEntry entry)
     {
         using var data = Extract(archive, entry);
-        using var reader = XmlReader.Create(data, new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = MaxEntrySize
-        });
+        using var reader = XmlReader.Create(data, ReaderSettings());
         var document = XDocument.Load(reader);
         return document.Root ?? throw new EtsImportException(EtsError.InvalidXml);
     }

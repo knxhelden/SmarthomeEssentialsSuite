@@ -1,6 +1,6 @@
 # Smarthome Essentials Suite
 
-Smarthome Essentials Suite is a Windows desktop application for managing smart home projects locally. The ETS importer supports devices and parts of the building structure. openHAB export is under development, and a graphical cabinet layout editor is planned.
+Smarthome Essentials Suite is a Windows desktop application for managing smart home projects locally. The ETS importer reads topology, devices, product and application metadata, the building structure, group addresses, communication objects, their links and datapoint types. openHAB export is under development, and a graphical cabinet layout editor is planned.
 
 Project documentation is written in English. See the [KNX data model](docs/knx-data-model.md) for the Phase 2 design.
 

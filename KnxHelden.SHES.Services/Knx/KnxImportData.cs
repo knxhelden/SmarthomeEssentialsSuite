@@ -6,6 +6,8 @@ namespace KnxHelden.SHES.Services.Knx
 {
     public class KnxImportData
     {
+        public EtsProject Source { get; set; }
+
         public ObservableProject Project { get; set; }
 
         public IReadOnlyList<EtsWarning> Warnings { get; set; } = [];

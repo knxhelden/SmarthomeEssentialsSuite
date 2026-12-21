@@ -12,6 +12,10 @@ namespace KnxHelden.SHES.Data
                 .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
                 .UseLazyLoadingProxies();
 
+        public DbSet<KnxSegment> KnxSegments { get; set; }
+        public DbSet<KnxAdditionalAddress> KnxAdditionalAddresses { get; set; }
+        public DbSet<KnxProductInfo> KnxProducts { get; set; }
+        public DbSet<KnxApplication> KnxApplications { get; set; }
         public DbSet<KnxInstallation> KnxInstallations { get; set; }
         public DbSet<KnxArea> KnxAreas { get; set; }
         public DbSet<KnxLine> KnxLines { get; set; }

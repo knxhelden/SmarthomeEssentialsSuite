@@ -12,6 +12,7 @@ public class KnxInstallation : EntityBase
     public virtual Project Project { get; set; }
     [Required] public string Name { get; set; }
     public string ExternalId { get; set; }
+    public string DefaultLineRefId { get; set; }
     public GroupAddressStyle AddressStyle { get; set; }
     public virtual ICollection<KnxArea> Areas { get; set; } = [];
     public virtual ICollection<KnxParticipant> Participants { get; set; } = [];
@@ -61,6 +62,10 @@ public class KnxInstallation : EntityBase
 
 public class KnxArea : EntityBase
 {
+    public string ExternalId { get; set; }
+    public string Puid { get; set; }
+    public string Description { get; set; }
+    public string Comment { get; set; }
     public Guid InstallationId { get; set; }
     public virtual KnxInstallation Installation { get; set; }
     public int Number { get; set; }
@@ -70,6 +75,13 @@ public class KnxArea : EntityBase
 
 public class KnxLine : EntityBase
 {
+    public string ExternalId { get; set; }
+    public string Puid { get; set; }
+    public string Description { get; set; }
+    public string Comment { get; set; }
+    public string MediumRefId { get; set; }
+    public string DomainAddress { get; set; }
+    public virtual ICollection<KnxSegment> Segments { get; set; } = [];
     public Guid InstallationId { get; set; }
     public Guid AreaId { get; set; }
     public virtual KnxArea Area { get; set; }
@@ -93,6 +105,23 @@ public class KnxParticipant : EntityBase
     public KnxAddressIssue AddressIssue { get; set; }
     public string ExternalId { get; set; }
     public string ProductRefId { get; set; }
+    public Guid? SegmentId { get; set; }
+    public virtual KnxSegment Segment { get; set; }
+    public Guid? ProductId { get; set; }
+    public virtual KnxProductInfo Product { get; set; }
+    public string Puid { get; set; }
+    public string SerialNumber { get; set; }
+    public string UniqueId { get; set; }
+    public string HardwareProgramRefId { get; set; }
+    public List<string> ApplicationRefIds { get; set; } = [];
+    public string InstallationHints { get; set; }
+    public string CompletionStatus { get; set; }
+    public string LastModified { get; set; }
+    public string LastDownload { get; set; }
+    public bool? IndividualAddressLoaded { get; set; }
+    public bool? ApplicationProgramLoaded { get; set; }
+    public bool? ParametersLoaded { get; set; }
+    public virtual ICollection<KnxAdditionalAddress> AdditionalAddresses { get; set; } = [];
     public string ApplicationRefId { get; set; }
     public virtual ICollection<KnxChannel> Channels { get; set; } = [];
     public virtual ICollection<KnxComObject> Objects { get; set; } = [];
@@ -104,6 +133,7 @@ public class KnxParticipant : EntityBase
 
 public class KnxChannel : EntityBase
 {
+    public string Number { get; set; }
     public Guid InstallationId { get; set; }
     public Guid ParticipantId { get; set; }
     public virtual KnxParticipant Participant { get; set; }

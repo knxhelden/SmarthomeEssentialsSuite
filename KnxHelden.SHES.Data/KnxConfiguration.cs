@@ -9,6 +9,7 @@ internal static class KnxConfiguration
 {
     internal static void ConfigureKnx(this ModelBuilder model)
     {
+        model.Entity<Manufacturer>().HasIndex(x => x.KnxRefId).IsUnique();
         var installation = model.Entity<KnxInstallation>();
         installation.HasOne(x => x.Project).WithMany(x => x.KnxInstallations)
             .HasForeignKey(x => x.ProjectId);
@@ -25,7 +26,24 @@ internal static class KnxConfiguration
             .HasPrincipalKey(x => new { x.InstallationId, x.Id });
         line.ToTable(t => t.HasCheckConstraint("CK_LineNumber", "Number BETWEEN 0 AND 15"));
 
+        var segment = model.Entity<KnxSegment>();
+        segment.HasIndex(x => new { x.LineId, x.Number }).IsUnique();
+        segment.ToTable(t => t.HasCheckConstraint("CK_SegmentNumber", "Number BETWEEN 0 AND 127"));
+        var product = model.Entity<KnxProductInfo>();
+        product.HasIndex(x => new { x.ProjectId, x.ExternalId }).IsUnique();
+        model.Entity<KnxApplication>().HasIndex(x => new { x.ProjectId, x.ExternalId }).IsUnique();
+        model.Entity<KnxAdditionalAddress>().ToTable(t =>
+            t.HasCheckConstraint("CK_AdditionalAddress", "Number BETWEEN 0 AND 255"));
+
         var participant = model.Entity<KnxParticipant>();
+        participant.HasOne(x => x.Product).WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.ProductId })
+            .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        participant.HasOne(x => x.Segment).WithMany()
+            .HasForeignKey(x => new { x.LineId, x.SegmentId })
+            .HasPrincipalKey(x => new { x.LineId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        participant.ToTable(t => t.HasCheckConstraint("CK_ParticipantSegment", "SegmentId IS NULL OR LineId IS NOT NULL"));
+        participant.Property(x => x.ApplicationRefIds).HasDefaultValueSql("'[]'");
         participant.HasOne(x => x.Installation).WithMany(x => x.Participants)
             .HasForeignKey(x => new { x.ProjectId, x.InstallationId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id });

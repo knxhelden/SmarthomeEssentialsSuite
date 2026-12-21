@@ -2,9 +2,11 @@
 
 **Phase 2 draft** · December 21, 2026
 
-## Implementation status for phases 2.1 through 2.3
+## Implementation status for phases 2.1 through 2.5
 
-The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. It does not import communication objects or group addresses yet.
+The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
+
+The reader resolves short and full group address IDs within each installation. It preserves link order and treats the first Links entry as the sending address. Legacy Send and Receive elements carry the direction explicitly. Object and address DPT lists are independent. Missing types remain unset. The project repository reuses the shared DPT catalog by main number and optional subtype when saving a new project.
 
 ### Standalone ETS reader
 
@@ -25,12 +27,34 @@ static async Task<EtsProject> ReadProjectAsync(string path, string? password, Ca
 - Read `EtsProject.Warnings` for issue codes and source references. An unknown space stays in the tree. The first valid location reference wins. Devices without a location stay at the project root. With structure disabled, all imported devices stay at that root.
 - `EtsImportException.Error` distinguishes malformed archives, incompatible XML, missing project data, duplicate addresses, password issues and import limits. File system errors and cancellation propagate separately. Do not log passwords or archive contents.
 - The [mapper](../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs) creates the SHES entity graph. The [service](../KnxHelden.SHES.Services/Knx/KnxImportService.cs) checks for an existing project name and writes the graph in one repository call. The app displays localized error messages and warning counts.
-- This version handles a single project and installation, with `knx_master.xml`, `project.xml`, `0.xml` and optional manufacturer hardware files. Metadata-only mode skips `0.xml`. One nested project ZIP is supported. Extraction is limited to 128 MiB per entry, 512 MiB total including the inner ZIP, and 128 levels of spaces. XML document type declarations are rejected.
-- The [reader tests](../KnxHelden.SHES.Tests/EtsProjectReaderTests.cs) construct synthetic archives, including encrypted schema 20 and 21 fixtures. Compatibility with real exports still needs verification. No customer archives or credentials belong in the repository.
+- The reader handles one project with numbered installation documents, optional manufacturer files, and project metadata. Metadata-only mode skips the numbered documents. One nested project ZIP is supported. Extraction is limited to 128 MiB per entry, 512 MiB total including the inner ZIP, and 128 levels of spaces. XML document type declarations are rejected.
+- The [reader tests](../KnxHelden.SHES.Tests/EtsProjectReaderTests.cs) construct synthetic archives, including encrypted schema 20 and 21 fixtures. No customer archives or credentials belong in the repository.
+
+### Topology, devices and product data
+
+The [topology reader](../KnxHelden.SHES.Knx/EtsTopologyParser.cs) reads areas, lines and segments even when they have no devices. The [KNX project schema](https://support.knx.org/hc/en-us/article_attachments/17389755651474#page=40) describes the segment and device layouts. Older devices can sit directly under a line. Each segment retains its own medium, domain address and ETS identifiers. If the line has no explicit medium, the mapper uses segment 0 for the line summary.
+
+Use `project.Installations` when resolving references. The flat `Devices` and `Spaces` collections are convenient for counts, but device IDs and addresses can repeat across installations. Each numbered document normally identifies one installation. For several installations in one document, SHES requires distinct identifiers. A device in `UnassignedDevices` can still belong to a room. A device on a line can exist without a room.
+
+| Input | Result |
+|---|---|
+| `knx_master.xml` | Manufacturer names and medium names indexed by ETS reference |
+| `Hardware.xml` | Hardware revision, hardware serial number, bus current, capabilities, products, order numbers, rail mounting, width in millimetres, product translations and hardware-to-program links |
+| `Catalog.xml` | Catalog variants grouped by product reference |
+| Manufacturer application XML | Application ID, name, number, version, program type and mask version. The reader streams the XML and indexes communication object definitions, references and numeric module arguments. |
+| Device instance | Device serial number, name, comments, description, identifiers, installation hints, download state, channel references, additional addresses and selected hardware program |
+
+The [mapper](../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs) persists a product and application snapshot per project. Devices sharing a product reference share a product record. The selected hardware program determines which application IDs are linked to a participant. If the reference is absent and only one variant exists, SHES uses that variant. Ambiguous choices and missing references produce warnings. Hardware serial numbers remain separate from individual device serial numbers. Width is preserved in millimetres. SHES does not guess rail units, actuator classes, or physical wiring from product text.
+
+Manufacturers are shared across projects. The mapper reuses an existing KNX manufacturer ID first, then an unambiguous exact name match ignoring case for legacy manufacturers without a KNX ID. Source names remain on the project product snapshot. Unresolved devices retain their source references.
+
+Each installation has its own address space. A duplicate primary or assigned additional address on the same line stops the import, including collisions across segments. An additional address with no number is retained as parked. Security keys, device images and programming payloads are outside the import model.
+
+The [topology tests](../KnxHelden.SHES.Tests/EtsTopologyTests.cs) cover the SQLite round trip and upgrade from the previous schema. A separate local compatibility check read five unprotected [XKNX fixtures](https://github.com/XKNX/xknxproject/tree/main/test/resources) covering schema versions 11, 20 and 22. The two schema 22 samples had empty lines. Synthetic fixtures cover devices on segments. No external files or network access are required for the test suite.
 
 ### Upgrading an existing database
 
-Close SHES and back up the entire SHES data directory before launching the upgraded app. The startup migrations rebuild the SQLite project tree and seed six common datapoint types. Restore the backup to return to the earlier schema. Downgrading the KNX core would discard associations and is blocked.
+Close SHES and back up the entire SHES data directory before launching the upgraded app. The topology upgrade adds segments, auxiliary addresses, catalog tables and application references. Existing projects keep their devices and links. Source information missing from old imports cannot be reconstructed by this migration. The initial KNX migrations rebuild the SQLite project tree and seed six common datapoint types. Restore the backup to return to the earlier schema. Downgrading the KNX core would discard associations and is blocked.
 
 - `Project.Items` contains all project items. Filter by `ParentId == null` for roots or use `OfType<Building>()` for buildings. Existing item IDs and parent links are preserved.
 - The migration derives ownership from root buildings. Orphans, cycles, conflicting building assignments or broken foreign keys stop the upgrade. Repair the source hierarchy before retrying. Do not assign items based on customer names.

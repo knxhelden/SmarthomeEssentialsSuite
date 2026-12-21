@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Data.Repositories.Manufacturers;
 using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Models.Observables;
@@ -10,7 +11,7 @@ using System.Threading.Tasks;
 namespace KnxHelden.SHES.Services.Knx;
 
 public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImportService> logger,
-    IProjectRepository projects, EtsProjectReader reader)
+    IProjectRepository projects, IManufacturerRepository manufacturers, EtsProjectReader reader)
     : ServiceBase(resources, logger), IKnxImportService
 {
     public Task<bool> ProtectionCheckAsync(string path) => reader.IsProtectedAsync(path);
@@ -24,11 +25,13 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
             if (await projects.ExistsAsync(source.Name))
                 return Error("AlreadyExists");
 
-            var project = await Task.Run(() => KnxProjectMapper.Map(source));
+            var existing = await manufacturers.GetAllAsync();
+            var project = await Task.Run(() => KnxProjectMapper.Map(source, existing));
             var data = new KnxImportData
             {
                 Project = new ObservableProject(project),
                 Warnings = source.Warnings,
+                Source = source,
                 Products = source.Products.Select(p => new KnxProduct
                 {
                     Id = p.Id, Name = p.Name, OrderNumber = p.OrderNumber

@@ -16,7 +16,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace KnxHelden.SHES.Tests;
 
 [TestClass]
-public sealed class EtsProjectReaderTests
+public sealed partial class EtsProjectReaderTests
 {
     private const string Structure = """
         <Project Id="P-0001"><Installations><Installation>

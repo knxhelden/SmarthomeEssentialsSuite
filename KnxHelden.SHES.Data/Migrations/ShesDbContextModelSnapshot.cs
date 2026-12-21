@@ -32,10 +32,86 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.ToTable("KnxAddressDpts");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxAdditionalAddress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.ToTable("KnxAdditionalAddresses", t =>
+                        {
+                            t.HasCheckConstraint("CK_AdditionalAddress", "Number BETWEEN 0 AND 255");
+                        });
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MaskVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProgramType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Version")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("KnxApplications");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxArea", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("InstallationId")
@@ -46,6 +122,9 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Puid")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -101,6 +180,9 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Number")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ParticipantId")
@@ -342,6 +424,9 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("AddressStyle")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DefaultLineRefId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExternalId")
                         .HasColumnType("TEXT");
 
@@ -369,10 +454,25 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<Guid>("AreaId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Comment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DomainAddress")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Medium")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MediumRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -380,6 +480,9 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Puid")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -403,7 +506,18 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("AddressIssue")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("ApplicationProgramLoaded")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ApplicationRefId")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("ApplicationRefIds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'[]'");
+
+                    b.Property<string>("CompletionStatus")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("DeviceId")
@@ -412,7 +526,22 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("ExternalId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("HardwareProgramRefId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("IndividualAddressLoaded")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("InstallationHints")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("InstallationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastDownload")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastModified")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("LineId")
@@ -421,10 +550,28 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int?>("Number")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("ParametersLoaded")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ProductRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Puid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SegmentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SerialNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UniqueId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -436,13 +583,141 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.HasIndex("LineId", "Number")
                         .IsUnique();
 
+                    b.HasIndex("LineId", "SegmentId");
+
                     b.HasIndex("ProjectId", "DeviceId");
 
                     b.HasIndex("ProjectId", "InstallationId");
 
+                    b.HasIndex("ProjectId", "ProductId");
+
                     b.ToTable("KnxParticipants", t =>
                         {
                             t.HasCheckConstraint("CK_ParticipantNumber", "Number IS NULL OR (LineId IS NOT NULL AND Number BETWEEN 0 AND 255 AND AddressIssue = 0)");
+
+                            t.HasCheckConstraint("CK_ParticipantSegment", "SegmentId IS NULL OR LineId IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxProductInfo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("BusCurrent")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("CatalogItemsJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DefaultLanguage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HardwareName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HardwareProgramsJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HardwareRefId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HardwareSerialNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HardwareVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("IsAccessory")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("IsCoupler")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("IsPowerSupply")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("IsRailMounted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ManufacturerName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ManufacturerRefId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrderNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranslationsJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("WidthInMillimeter")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("KnxProducts");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxSegment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DomainAddress")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Medium")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MediumRefId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Puid")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("KnxSegments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SegmentNumber", "Number BETWEEN 0 AND 127");
                         });
                 });
 
@@ -452,11 +727,17 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("KnxRefId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KnxRefId")
+                        .IsUnique();
 
                     b.ToTable("Manufacturers", (string)null);
 
@@ -743,6 +1024,28 @@ namespace KnxHelden.SHES.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxAdditionalAddress", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxParticipant", "Participant")
+                        .WithMany("AdditionalAddresses")
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Participant");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxApplication", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Project", "Project")
+                        .WithMany("KnxApplications")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxArea", b =>
                 {
                     b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxInstallation", "Installation")
@@ -882,6 +1185,12 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasPrincipalKey("InstallationId", "Id")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxSegment", "Segment")
+                        .WithMany()
+                        .HasForeignKey("LineId", "SegmentId")
+                        .HasPrincipalKey("LineId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("KnxHelden.SHES.Models.Entities.ProjectItem", null)
                         .WithMany()
                         .HasForeignKey("ProjectId", "DeviceId")
@@ -896,9 +1205,41 @@ namespace KnxHelden.SHES.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxProductInfo", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "ProductId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Device");
 
                     b.Navigation("Installation");
+
+                    b.Navigation("Line");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Segment");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxProductInfo", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Project", "Project")
+                        .WithMany("KnxProducts")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxSegment", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxLine", "Line")
+                        .WithMany("Segments")
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Line");
                 });
@@ -1100,8 +1441,15 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Navigation("Participants");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxLine", b =>
+                {
+                    b.Navigation("Segments");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxParticipant", b =>
                 {
+                    b.Navigation("AdditionalAddresses");
+
                     b.Navigation("Channels");
 
                     b.Navigation("Objects");
@@ -1116,7 +1464,11 @@ namespace KnxHelden.SHES.Data.Migrations
                 {
                     b.Navigation("Items");
 
+                    b.Navigation("KnxApplications");
+
                     b.Navigation("KnxInstallations");
+
+                    b.Navigation("KnxProducts");
                 });
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.ProjectItem", b =>
