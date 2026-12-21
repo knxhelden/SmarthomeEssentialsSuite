@@ -360,4 +360,55 @@
   <data name="ProjectView_AppBar_WriteFailed" xml:space="preserve">
     <value>The project change could not be saved.</value>
   </data>
+  <data name="KnxImport_InvalidArchive" xml:space="preserve">
+    <value>The ETS archive is damaged or unreadable.</value>
+  </data>
+  <data name="KnxImport_InvalidXml" xml:space="preserve">
+    <value>The ETS archive contains invalid XML.</value>
+  </data>
+  <data name="KnxImport_InvalidProject" xml:space="preserve">
+    <value>Project data is missing or ambiguous.</value>
+  </data>
+  <data name="KnxImport_UnsupportedSchema" xml:space="preserve">
+    <value>Unsupported KNX XML schema.</value>
+  </data>
+  <data name="KnxImport_MultipleProjects" xml:space="preserve">
+    <value>Select a single project with one installation.</value>
+  </data>
+  <data name="KnxImport_PasswordRequired" xml:space="preserve">
+    <value>This project requires a password.</value>
+  </data>
+  <data name="KnxImport_ProtectedArchive" xml:space="preserve">
+    <value>Incorrect password or damaged protected archive.</value>
+  </data>
+  <data name="KnxImport_DuplicateAddress" xml:space="preserve">
+    <value>Multiple devices share an individual address. Check the ETS project.</value>
+  </data>
+  <data name="KnxImport_LimitExceeded" xml:space="preserve">
+    <value>Archive size or structure depth exceeds the import limit.</value>
+  </data>
+  <data name="KnxImport_AlreadyExists" xml:space="preserve">
+    <value>A project with this name already exists.</value>
+  </data>
+  <data name="KnxImport_Failed" xml:space="preserve">
+    <value>The project could not be read or saved.</value>
+  </data>
+  <data name="KnxImport_UnknownSpace" xml:space="preserve">
+    <value>Unknown spaces kept as generic items</value>
+  </data>
+  <data name="KnxImport_MissingDevice" xml:space="preserve">
+    <value>Unresolved device references</value>
+  </data>
+  <data name="KnxImport_MultipleLocations" xml:space="preserve">
+    <value>Devices with multiple locations assigned to the first location</value>
+  </data>
+  <data name="KnxImport_MissingProduct" xml:space="preserve">
+    <value>Missing product information</value>
+  </data>
+  <data name="KnxImport_IncompleteAddress" xml:space="preserve">
+    <value>Incomplete addresses</value>
+  </data>
+  <data name="KnxImport_InvalidAddress" xml:space="preserve">
+    <value>Invalid addresses</value>
+  </data>
 </root>

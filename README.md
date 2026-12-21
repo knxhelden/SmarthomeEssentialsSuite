@@ -46,7 +46,8 @@ The design-time factory uses a temporary database. The app migrates the producti
 | Project | Responsibilities |
 | --- | --- |
 | App, Controls | WinUI interface, view models, and forms |
-| Services | Business logic, ETS import, and Windows settings |
+| Knx | [Standalone ETS archive reader and XML parser](docs/knx-data-model.md#standalone-ets-reader) |
+| Services | Business logic, ETS mapping, persistence coordination, and Windows settings |
 | Data | EF Core 10, SQLite, repositories, and migrations |
 | Models, Shared | Data model, validation, and utilities with no WinUI dependency |
-| Tests | MSTest integration tests for the persistence layer |
+| Tests | MSTest coverage for the ETS reader, mapping and persistence |

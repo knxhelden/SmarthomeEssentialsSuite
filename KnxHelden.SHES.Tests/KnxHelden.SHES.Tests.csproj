@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <ProjectReference Include="../KnxHelden.SHES.Knx/KnxHelden.SHES.Knx.csproj" />
     <ProjectReference Include="../KnxHelden.SHES.Data/KnxHelden.SHES.Data.csproj" />
+    <!-- Exercise the exact mapper without loading the Windows-only service assembly. -->
+    <Compile Include="../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs" Link="Adapters/KnxProjectMapper.cs" />
   </ItemGroup>
 </Project>

@@ -132,6 +132,7 @@ namespace KnxHelden.SHES.App
             services.AddScoped<IProjectService, ProjectService>();
             services.AddScoped<IProjectItemService, ProjectItemService>();
             services.AddScoped<IDeviceService, DeviceService>();
+            services.AddSingleton<KnxHelden.SHES.Knx.EtsProjectReader>();
             services.AddTransient<IKnxImportService, KnxImportService>();
 
             // View Models

@@ -9,9 +9,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
-    <PackageReference Include="SharpZipLib" Version="1.4.2" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../KnxHelden.SHES.Knx/KnxHelden.SHES.Knx.csproj" />
     <ProjectReference Include="..\KnxHelden.SHES.Data\KnxHelden.SHES.Data.csproj" />
     <ProjectReference Include="..\KnxHelden.SHES.Models\KnxHelden.SHES.Models.csproj" />
     <ProjectReference Include="..\KnxHelden.SHES.Shared\KnxHelden.SHES.Shared.csproj" />

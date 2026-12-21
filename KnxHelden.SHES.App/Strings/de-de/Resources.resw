@@ -360,4 +360,55 @@
   <data name="ProjectView_AppBar_WriteFailed" xml:space="preserve">
     <value>Die Projektänderung konnte nicht gespeichert werden.</value>
   </data>
+  <data name="KnxImport_InvalidArchive" xml:space="preserve">
+    <value>Die ETS-Datei ist beschädigt oder nicht lesbar.</value>
+  </data>
+  <data name="KnxImport_InvalidXml" xml:space="preserve">
+    <value>Die ETS-Datei enthält ungültiges XML.</value>
+  </data>
+  <data name="KnxImport_InvalidProject" xml:space="preserve">
+    <value>Projektdaten fehlen oder sind nicht eindeutig.</value>
+  </data>
+  <data name="KnxImport_UnsupportedSchema" xml:space="preserve">
+    <value>Das KNX-XML-Schema wird nicht unterstützt.</value>
+  </data>
+  <data name="KnxImport_MultipleProjects" xml:space="preserve">
+    <value>Bitte eine Datei mit genau einem Projekt und einer Installation wählen.</value>
+  </data>
+  <data name="KnxImport_PasswordRequired" xml:space="preserve">
+    <value>Für dieses Projekt ist ein Passwort erforderlich.</value>
+  </data>
+  <data name="KnxImport_ProtectedArchive" xml:space="preserve">
+    <value>Passwort falsch oder geschütztes Archiv beschädigt.</value>
+  </data>
+  <data name="KnxImport_DuplicateAddress" xml:space="preserve">
+    <value>Mehrere Geräte verwenden dieselbe physikalische Adresse. Bitte in ETS prüfen.</value>
+  </data>
+  <data name="KnxImport_LimitExceeded" xml:space="preserve">
+    <value>Die Archivgröße oder Strukturtiefe überschreitet das Importlimit.</value>
+  </data>
+  <data name="KnxImport_AlreadyExists" xml:space="preserve">
+    <value>Ein Projekt mit diesem Namen existiert bereits.</value>
+  </data>
+  <data name="KnxImport_Failed" xml:space="preserve">
+    <value>Das Projekt konnte nicht gelesen oder gespeichert werden.</value>
+  </data>
+  <data name="KnxImport_UnknownSpace" xml:space="preserve">
+    <value>Unbekannte Raumtypen als allgemeine Elemente übernommen</value>
+  </data>
+  <data name="KnxImport_MissingDevice" xml:space="preserve">
+    <value>Nicht aufgelöste Geräteverweise</value>
+  </data>
+  <data name="KnxImport_MultipleLocations" xml:space="preserve">
+    <value>Geräte mit mehreren Orten dem ersten Ort zugeordnet</value>
+  </data>
+  <data name="KnxImport_MissingProduct" xml:space="preserve">
+    <value>Fehlende Produktinformationen</value>
+  </data>
+  <data name="KnxImport_IncompleteAddress" xml:space="preserve">
+    <value>Unvollständige Adressen</value>
+  </data>
+  <data name="KnxImport_InvalidAddress" xml:space="preserve">
+    <value>Ungültige Adressen</value>
+  </data>
 </root>

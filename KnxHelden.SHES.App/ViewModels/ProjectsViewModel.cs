@@ -122,7 +122,6 @@ namespace KnxHelden.SHES.App.ViewModels
         }
 
         public IAsyncRelayCommand ImportKnxProjectDialogCommand { get; }
-        public IAsyncRelayCommand ImportKnxProjectCommand { get; }
 
         public bool ImportProjectDialogHasErrors
         {
@@ -148,7 +147,6 @@ namespace KnxHelden.SHES.App.ViewModels
             UpdateProjectCommand = new AsyncRelayCommand(UpdateProject);
             DeleteProjectCommand = new AsyncRelayCommand(DeleteProject, CanDeleteProject);
             ImportKnxProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(dialog => ImportKnxProjectDialog(dialog ?? throw new ArgumentNullException(nameof(dialog))));
-            ImportKnxProjectCommand = new AsyncRelayCommand(ImportKnxProject);
         }
 
         #endregion
@@ -278,8 +276,25 @@ namespace KnxHelden.SHES.App.ViewModels
 
             if (this.KnxProject != null)
             {
-                this.IsKnxProjectProtected = await this._knxImportService.ProtectionCheckAsync(this.KnxProject.Path);
-                await dialog.ShowAsync();
+                KnxProjectPassword = string.Empty;
+                try
+                {
+                    IsKnxProjectProtected = await _knxImportService.ProtectionCheckAsync(KnxProject.Path);
+                }
+                catch (Exception)
+                {
+                    ShowImportMessage(InfoBarSeverity.Error, _resourceLoader.GetString("KnxImport_InvalidArchive"));
+                    return;
+                }
+                try
+                {
+                    if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                        await ImportKnxProject();
+                }
+                finally
+                {
+                    KnxProjectPassword = string.Empty;
+                }
             }
         }
 
@@ -295,18 +310,30 @@ namespace KnxHelden.SHES.App.ViewModels
 
             if (result.Successful)
             {
-                this.ProjectList.Add(result.Data.Project);
+                ProjectList.Add(result.Data.Project);
+                if (result.Data.Warnings.Count > 0)
+                {
+                    var summary = result.Data.Warnings.GroupBy(w => w.Code)
+                        .Select(group => $"{_resourceLoader.GetString("KnxImport_" + group.Key)} ({group.Count()})");
+                    ShowImportMessage(InfoBarSeverity.Warning, string.Join(", ", summary));
+                }
             }
             else
             {
-                WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
-                {
-                    IsOpen = true,
-                    Severity = InfoBarSeverity.Error,
-                    Title = this._resourceLoader.GetString("MainView_AppBar_Error"),
-                    Message = result.ErrorMessage
-                }));
+                ShowImportMessage(InfoBarSeverity.Error, result.ErrorMessage);
             }
+        }
+
+        private void ShowImportMessage(InfoBarSeverity severity, string message)
+        {
+            WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
+            {
+                IsOpen = true,
+                Severity = severity,
+                Title = _resourceLoader.GetString(severity == InfoBarSeverity.Warning
+                    ? "MainView_AppBar_Warning" : "MainView_AppBar_Error"),
+                Message = message
+            }));
         }
 
         #endregion

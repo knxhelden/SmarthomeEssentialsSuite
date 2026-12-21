@@ -1,12 +1,14 @@
 ﻿using KnxHelden.SHES.Models.Observables;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using KnxHelden.SHES.Knx;
 
 namespace KnxHelden.SHES.Services.Knx
 {
     public class KnxImportData
     {
         public ObservableProject Project { get; set; }
+
+        public IReadOnlyList<EtsWarning> Warnings { get; set; } = [];
 
         public List<KnxProduct> Products { get; set; } = new List<KnxProduct>();
     }

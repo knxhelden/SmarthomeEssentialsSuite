@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KnxHelden.SHES.Controls", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KnxHelden.SHES.Tests", "KnxHelden.SHES.Tests\KnxHelden.SHES.Tests.csproj", "{3B9F7558-EE40-4E65-9F46-B1A1E5B5DFC5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KnxHelden.SHES.Knx", "KnxHelden.SHES.Knx\KnxHelden.SHES.Knx.csproj", "{D6A2472E-2E3C-4045-BB75-7DA508039291}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -117,6 +119,18 @@ Global
 		{3B9F7558-EE40-4E65-9F46-B1A1E5B5DFC5}.Release|x64.Build.0 = Release|Any CPU
 		{3B9F7558-EE40-4E65-9F46-B1A1E5B5DFC5}.Release|x86.ActiveCfg = Release|Any CPU
 		{3B9F7558-EE40-4E65-9F46-B1A1E5B5DFC5}.Release|x86.Build.0 = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|x64.Build.0 = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Debug|x86.Build.0 = Debug|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|ARM64.Build.0 = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|x64.ActiveCfg = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|x64.Build.0 = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|x86.ActiveCfg = Release|Any CPU
+		{D6A2472E-2E3C-4045-BB75-7DA508039291}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

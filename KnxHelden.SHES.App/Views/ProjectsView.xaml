@@ -203,7 +203,6 @@
         <!-- KNX PROJECT IMPORT DIALOG -->
         <ContentDialog x:Uid="ProjectView_KnxImportDialog"
                x:Name="ImportKnxProjectDialog"
-               PrimaryButtonCommand="{x:Bind ViewModel.ImportKnxProjectCommand}"
                IsPrimaryButtonEnabled="{x:Bind ViewModel.ImportProjectDialogHasErrors, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
                DefaultButton="Primary">
             <StackPanel Margin="0 0 20 0">

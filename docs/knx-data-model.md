@@ -2,9 +2,31 @@
 
 **Phase 2 draft** · December 21, 2026
 
-## Implementation status for phases 2.1 and 2.2
+## Implementation status for phases 2.1 through 2.3
 
-The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The existing importer creates participants from device references. It does not import communication objects or group addresses yet.
+The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. It does not import communication objects or group addresses yet.
+
+### Standalone ETS reader
+
+[KnxHelden.SHES.Knx](../KnxHelden.SHES.Knx/) targets .NET 10 and only references SharpZipLib. It has no project references. The same reader can process independent archives concurrently. Each read builds its own product and device indexes and returns an in-memory snapshot. No project data is written to disk by the reader.
+
+```csharp
+using KnxHelden.SHES.Knx;
+
+static async Task<EtsProject> ReadProjectAsync(string path, string? password, CancellationToken token)
+{
+    var reader = new EtsProjectReader();
+    var options = new EtsImportOptions(ImportStructure: true, ImportDevices: true);
+    return await reader.ReadAsync(path, options, password, token);
+}
+```
+
+- Call `IsProtectedAsync(path, token)` before prompting for a password. For a seekable stream, use `Read(stream, options, password, token)`. The caller owns the stream.
+- Read `EtsProject.Warnings` for issue codes and source references. An unknown space stays in the tree. The first valid location reference wins. Devices without a location stay at the project root. With structure disabled, all imported devices stay at that root.
+- `EtsImportException.Error` distinguishes malformed archives, incompatible XML, missing project data, duplicate addresses, password issues and import limits. File system errors and cancellation propagate separately. Do not log passwords or archive contents.
+- The [mapper](../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs) creates the SHES entity graph. The [service](../KnxHelden.SHES.Services/Knx/KnxImportService.cs) checks for an existing project name and writes the graph in one repository call. The app displays localized error messages and warning counts.
+- This version handles a single project and installation, with `knx_master.xml`, `project.xml`, `0.xml` and optional manufacturer hardware files. Metadata-only mode skips `0.xml`. One nested project ZIP is supported. Extraction is limited to 128 MiB per entry, 512 MiB total including the inner ZIP, and 128 levels of spaces. XML document type declarations are rejected.
+- The [reader tests](../KnxHelden.SHES.Tests/EtsProjectReaderTests.cs) construct synthetic archives, including encrypted schema 20 and 21 fixtures. Compatibility with real exports still needs verification. No customer archives or credentials belong in the repository.
 
 ### Upgrading an existing database
 
