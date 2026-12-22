@@ -960,8 +960,14 @@
   <data name="Cabinet_Title.Text" xml:space="preserve">
     <value>Schaltschrank</value>
   </data>
-  <data name="Details_Submit.Content" xml:space="preserve">
-    <value>Speichern</value>
+  <data name="Details_Retry.Content" xml:space="preserve">
+    <value>Erneut speichern</value>
+  </data>
+  <data name="StructureView_UnsavedItems.Title" xml:space="preserve">
+    <value>Nicht gespeichert. Zur Korrektur erneut auswählen.</value>
+  </data>
+  <data name="StructureView_InvalidName.Message" xml:space="preserve">
+    <value>Bitte einen Namen eingeben.</value>
   </data>
   <data name="StructureView_Properties.Text" xml:space="preserve">
     <value>Eigenschaften</value>

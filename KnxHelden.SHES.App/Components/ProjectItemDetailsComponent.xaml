@@ -5,15 +5,24 @@
     <ScrollViewer>
         <StackPanel Spacing="12" Margin="4" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
             <TextBlock x:Uid="StructureView_Properties" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+            <InfoBar x:Uid="StructureView_UnsavedItems" Severity="Warning" IsClosable="False"
+                     Message="{x:Bind ViewModel.UnsavedItems, Mode=OneWay}"
+                     IsOpen="{x:Bind ViewModel.HasUnsavedItems, Mode=OneWay}" />
             <TextBox x:Uid="StructureView_ProjectItemMetadata_Name"
-                     Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                     LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
+                     Text="{x:Bind ViewModel.Editor.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBox x:Uid="StructureView_ProjectItemMetadata_Description"
-                     Text="{x:Bind ViewModel.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
+                     Text="{x:Bind ViewModel.Editor.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
-            <Button x:Uid="Details_Submit" HorizontalAlignment="Stretch" Margin="0,8,0,8"
-                    Command="{x:Bind ViewModel.SaveCommand}" />
+            <InfoBar x:Uid="StructureView_InvalidName" Severity="Error" IsClosable="False"
+                     IsOpen="{x:Bind ViewModel.Editor.InvalidName, Mode=OneWay}" />
             <InfoBar x:Uid="StructureView_SaveError" Severity="Error" IsClosable="False"
-                     IsOpen="{x:Bind ViewModel.SaveFailed, Mode=OneWay}" />
+                     IsOpen="{x:Bind ViewModel.Editor.SaveFailed, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button x:Uid="Details_Retry" Click="Commit" />
+                </InfoBar.ActionButton>
+            </InfoBar>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
