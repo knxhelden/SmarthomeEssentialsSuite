@@ -1,0 +1,111 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="DetailBrush" Color="#58595B" />
+            <SolidColorBrush x:Key="BrandIndicatorBrush" Color="#805000" />
+            <SolidColorBrush x:Key="BrandInkBrush" Color="#231F20" />
+            <SolidColorBrush x:Key="BrandActionBrush" Color="#FBAC18" />
+            <SolidColorBrush x:Key="BrandSelectionBrush" Color="#20FBAC18" />
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="BrandActionBrush" />
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackground" ResourceKey="BrandActionBrush" />
+            <StaticResource x:Key="SplitButtonForeground" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="HyperlinkButtonForeground" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="BrandActionPointerOverBrush" Color="#FFBF47" />
+            <SolidColorBrush x:Key="BrandSelectionPointerOverBrush" Color="#34FBAC18" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="BrandActionPointerOverBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="BrandActionPointerOverBrush" />
+            <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorPointerOverBrush" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#633C00" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="BrandActionPressedBrush" Color="#E69A10" />
+            <SolidColorBrush x:Key="BrandSelectionPressedBrush" Color="#48FBAC18" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="BrandActionPressedBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="BrandActionPressedBrush" />
+            <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorPressedBrush" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#482900" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForeground" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BrandIndicatorBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="DetailBrush" Color="#D6D6D6" />
+            <SolidColorBrush x:Key="BrandIndicatorBrush" Color="#FBAC18" />
+            <SolidColorBrush x:Key="BrandInkBrush" Color="#231F20" />
+            <SolidColorBrush x:Key="BrandActionBrush" Color="#FBAC18" />
+            <SolidColorBrush x:Key="BrandSelectionBrush" Color="#20FBAC18" />
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="BrandActionBrush" />
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackground" ResourceKey="BrandActionBrush" />
+            <StaticResource x:Key="SplitButtonForeground" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="BrandSelectionBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="HyperlinkButtonForeground" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="BrandActionPointerOverBrush" Color="#FFBF47" />
+            <SolidColorBrush x:Key="BrandSelectionPointerOverBrush" Color="#34FBAC18" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="BrandActionPointerOverBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="BrandActionPointerOverBrush" />
+            <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="BrandSelectionPointerOverBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorPointerOverBrush" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#FFCA66" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPointerOver" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="BrandActionPressedBrush" Color="#E69A10" />
+            <SolidColorBrush x:Key="BrandSelectionPressedBrush" Color="#48FBAC18" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="BrandActionPressedBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="BrandActionPressedBrush" />
+            <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="BrandInkBrush" />
+            <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="TreeViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="BrandSelectionPressedBrush" />
+            <StaticResource x:Key="ListViewItemSelectionIndicatorPressedBrush" ResourceKey="BrandIndicatorBrush" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#F09810" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForegroundPressed" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="TreeViewItemSelectionIndicatorForeground" ResourceKey="BrandIndicatorBrush" />
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BrandIndicatorBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <!-- WinUI supplies all control state brushes in contrast themes. -->
+            <SolidColorBrush x:Key="DetailBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style x:Key="SectionHeadingStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}" />
+    <Style x:Key="DetailCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource DetailBrush}" />
+    </Style>
+</ResourceDictionary>

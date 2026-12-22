@@ -80,7 +80,7 @@
                     <BitmapIcon ShowAsMonochrome="False" UriSource="/Assets/Tiles/BadgeLogo.png" />
                 </toolkit:SettingsExpander.HeaderIcon>
                 <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Foreground="{ThemeResource DetailBrush}"
                             IsTextSelectionEnabled="True"
                             Text="{x:Bind ViewModel.AppVersion}" />
                 <toolkit:SettingsExpander.Items>
@@ -91,7 +91,7 @@
                         <TextBlock
                                     x:Name="gitCloneTextBlock"
                                     FontFamily="Consolas"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Foreground="{ThemeResource DetailBrush}"
                                     IsTextSelectionEnabled="True"
                                     Text="git clone https://github.com/knxhelden/SmarthomeEssentialsSuite" />
                         <toolkit:SettingsCard.ActionIcon>

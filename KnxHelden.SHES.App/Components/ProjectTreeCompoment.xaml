@@ -30,21 +30,22 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled">
             <StackPanel>
                 <TreeView ItemsSource="{x:Bind ViewModel.ProjectItems, Mode=OneWay}"
+                          SelectionMode="Single"
                           SelectedItem="{x:Bind ViewModel.SelectedProjectItem, Mode=TwoWay}">
                     <TreeView.ItemTemplate>
                         <DataTemplate x:DataType="observables:ObservableProjectItem">
                             <TreeViewItem ItemsSource="{x:Bind Children, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal">
-                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 5 0" />
+                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 4 0" />
                                     <TextBlock Text="{x:Bind Name, Mode=OneWay}" />
-                                    <TextBlock Margin="6,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
+                                    <TextBlock Style="{ThemeResource DetailCaptionStyle}" Margin="8,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
                                 </StackPanel>
                             </TreeViewItem>
                         </DataTemplate>
                     </TreeView.ItemTemplate>
                 </TreeView>
                 
-                <ProgressRing IsActive="{x:Bind ViewModel.IsTreeLoading, Mode=OneWay}" VerticalAlignment="Top" Background="LightGray" />
+                <ProgressRing IsActive="{x:Bind ViewModel.IsTreeLoading, Mode=OneWay}" VerticalAlignment="Top" Background="{ThemeResource ControlFillColorSecondaryBrush}" />
             </StackPanel>
         </ScrollViewer>
 
@@ -61,7 +62,7 @@
                   SelectedItem="{x:Bind ViewModel.NewProjectItemType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                   DisplayMemberPath="DisplayName"
                   Width="300"
-                  Margin="0 0 0 10" />
+                  Margin="0 0 0 12" />
 
                 <TextBox x:Uid="StructureView_ProjectTree_AddDialog_Name"
                  HeaderTemplate="{StaticResource RequiredHeaderTemplate}"

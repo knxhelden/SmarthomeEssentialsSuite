@@ -26,7 +26,7 @@
                              Grid.Column="1" MaxLength="12" LostFocus="SaveOnLeave" />
                 </Grid>
                 <TextBlock x:Uid="ProjectView_Project_BuildingOwner" Margin="0,8,0,0"
-                           Style="{StaticResource SubtitleTextBlockStyle}" />
+                           Style="{ThemeResource SectionHeadingStyle}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <TextBox x:Uid="ProjectView_Project_FirstName" x:Name="EditClientFirstName"
                              MaxLength="50" LostFocus="SaveOnLeave" />
@@ -40,7 +40,7 @@
                              Grid.Column="1" LostFocus="SaveOnLeave" />
                 </Grid>
                 <TextBlock x:Uid="ProjectView_Project_ConstructionSite" Margin="0,8,0,0"
-                           Style="{StaticResource SubtitleTextBlockStyle}" />
+                           Style="{ThemeResource SectionHeadingStyle}" />
                 <TextBox x:Uid="ProjectView_Project_Street" x:Name="EditConstructionStreet"
                          MaxLength="50" LostFocus="SaveOnLeave" />
                 <Grid ColumnDefinitions="*,2*" ColumnSpacing="16">

@@ -25,7 +25,7 @@
                              CommandParameter="{Binding ElementName=AddProjectDialog}"
                              Margin="0,0,8,0">
                     <StackPanel Orientation="Horizontal">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE710;" Margin="0 0 5 0" FontSize="13" />
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE710;" Margin="0 0 4 0" FontSize="13" />
                         <TextBlock x:Uid="ProjectView_NewButton" />
                     </StackPanel>
                     <SplitButton.Flyout>
@@ -62,22 +62,21 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <FontIcon Grid.RowSpan="2" FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF07D2;" Foreground="DimGray" FontSize="30" />
+                            <FontIcon Grid.RowSpan="2" FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF07D2;" Foreground="{ThemeResource DetailBrush}" FontSize="30" />
                             <TextBlock Grid.Column="1"
                                        Text="{x:Bind Name, Mode=OneWay}"
-                                       Style="{ThemeResource BaseTextBlockStyle}"
-                                       FontWeight="Bold"
-                                       Margin="12,6,0,0" />
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                       Margin="12,4,0,0" />
                             <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal">
                                 <TextBlock x:Uid="ProjectList_Number"
                                            Style="{ThemeResource BodyTextBlockStyle}"
-                                           Margin="12,0,0,6" />
+                                           Margin="12,0,0,4" />
                                 <TextBlock Text="{x:Bind Number, Mode=OneWay}"
                                            Style="{ThemeResource BodyTextBlockStyle}"
-                                           Margin="6,0,0,6" />
+                                           Margin="4,0,0,4" />
                             </StackPanel>
-                            <Border Grid.Column="2" Grid.RowSpan="2" Background="Gray" CornerRadius="8" Padding="4,4,4,2" Margin="12,12,0,12">
-                                <TextBlock Text="{x:Bind State, Mode=OneWay}" Foreground="White" FontSize="12" />
+                            <Border Grid.Column="2" Grid.RowSpan="2" Background="{ThemeResource ControlFillColorTertiaryBrush}" CornerRadius="8" Padding="8,4" Margin="12,12,0,12">
+                                <TextBlock Text="{x:Bind State, Mode=OneWay}" Style="{ThemeResource DetailCaptionStyle}" />
                             </Border>
                             <Button Grid.Column="3" Grid.RowSpan="2" Margin="8,0,0,0"
                                     x:Uid="ProjectActionsButton" Style="{StaticResource SubtleButtonStyle}"
@@ -140,11 +139,11 @@
                     <PasswordBox x:Uid="ProjectView_KnxImportDialog_Password"
                          Password="{x:Bind ViewModel.KnxProjectPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          HeaderTemplate="{StaticResource RequiredHeaderTemplate}"
-                         Margin="0 10 0 0" />
+                         Margin="0 12 0 0" />
                 </StackPanel>
 
                 <TextBlock Text="{x:Bind ViewModel.KnxProject.Name, Mode=OneWay}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                <TextBlock x:Uid="ProjectView_KnxImportDialog_All" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock x:Uid="ProjectView_KnxImportDialog_All" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </StackPanel>
         </ContentDialog>
     </Grid>

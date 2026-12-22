@@ -9,8 +9,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="Resources/Brand.xaml" />
                 <ResourceDictionary Source="Resources/ControlDataTemplates.xaml" />
-                <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
 
             <converters:EnumDisplayNameConverter x:Key="EnumDisplayNameConverter" />

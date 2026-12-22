@@ -15,7 +15,7 @@
         IsSettingsVisible="True"
         ExpandedModeThresholdWidth="1280"
         PaneDisplayMode="{x:Bind ViewModel.NavigationViewPaneDisplayMode, Mode=TwoWay}"
-        Background="{ThemeResource SystemControlBackgroundAltHighBrush}">
+        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
         <NavigationView.Header />
         <NavigationView.MenuItems>
             <NavigationViewItem x:Name="ProjectsNavigation" x:Uid="AppNavigation_Projects" Tag="ProjectsView">
@@ -52,19 +52,19 @@
             <Grid Margin="36,12,36,0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <TextBlock x:Name="PageTitle" Style="{ThemeResource TitleTextBlockStyle}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                             Visibility="{x:Bind ProjectVisibility(ViewModel.IsCurrentProject), Mode=OneWay}">
                     <Button x:Name="ProjectDetails" Click="EditCurrentProject" MaxWidth="320"
-                            Style="{ThemeResource SubtleButtonStyle}" Padding="12,5"
+                            Style="{ThemeResource SubtleButtonStyle}" Padding="12,4"
                             ToolTipService.ToolTip="{x:Bind ViewModel.CurrentProject.Name, Mode=OneWay}">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <FontIcon Glyph="&#xE838;" FontSize="18"/>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="{x:Bind ViewModel.CurrentProject.Name, Mode=OneWay}"
                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{x:Bind ViewModel.CurrentProject.Number, Mode=OneWay}"
                                            Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource DetailBrush}"/>
                             </StackPanel>
                         </Grid>
                     </Button>
@@ -86,15 +86,15 @@
                      Margin="36,8,36,12"/>
         </Grid>
     </NavigationView>
-    <Grid x:Name="ImportOverlay" Visibility="Collapsed" Background="#85000000">
+    <Grid x:Name="ImportOverlay" Visibility="Collapsed" Background="{ThemeResource ContentDialogSmokeFill}">
         <Border Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="16"
-                HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,30" MinWidth="320">
+                HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,32" MinWidth="320">
             <StackPanel Spacing="16">
                 <Grid Width="112" Height="112">
                     <ProgressRing x:Name="ImportRing" IsIndeterminate="False" IsActive="True"
                                   Minimum="0" Maximum="100" Width="112" Height="112"/>
                     <TextBlock x:Name="Percent" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                               Style="{ThemeResource SectionHeadingStyle}"/>
                 </Grid>
                 <TextBlock x:Name="Phase" HorizontalAlignment="Center" FontWeight="SemiBold"/>
             </StackPanel>

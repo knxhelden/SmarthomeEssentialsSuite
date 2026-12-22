@@ -8,8 +8,8 @@
         <StackPanel Orientation="Horizontal">
             <TextBlock Text="{Binding}" />
             <TextBlock Text="*"
-                       Foreground="Red"
-                       FontSize="12"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
                        FontWeight="Bold"
                        Margin="4,0,0,1"
                        VerticalAlignment="Bottom" />

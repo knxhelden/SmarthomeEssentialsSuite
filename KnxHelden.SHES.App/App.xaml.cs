@@ -155,7 +155,6 @@ namespace KnxHelden.SHES.App
             services.AddTransient<ManufacturerViewModel>();
             services.AddTransient<StructureViewModel>();
             services.AddTransient<ProjectTreeComponentModel>();
-            services.AddTransient<ProjectItemDevicesComponentModel>();
             services.AddTransient<ProjectItemCabinetComponentModel>();
             services.AddTransient<ProjectItemDetailsComponentModel>();
 

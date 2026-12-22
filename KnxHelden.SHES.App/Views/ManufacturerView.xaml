@@ -22,7 +22,7 @@
                   SelectedItem="{x:Bind ViewModel.SelectedManufacturer, Mode=TwoWay}"
                   Margin="16,36,16,0">
             <ListView.Header>
-                <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,5,12,5">
+                <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,4,12,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
@@ -55,7 +55,7 @@
               Padding="16">
             <StackPanel>
                 <TextBlock x:Uid="ManufacturerView_Manufacturer_Details"
-                   Style="{StaticResource SubtitleTextBlockStyle}"
+                   Style="{ThemeResource SectionHeadingStyle}"
                    Margin="0,0,0,24" />
                 <TextBox x:Uid="ManufacturerView_Manufacturer_Name"
                  IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"

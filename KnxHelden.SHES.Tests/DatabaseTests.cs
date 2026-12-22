@@ -5,6 +5,7 @@ using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Data.Repositories;
 using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Observables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -108,6 +109,46 @@ public sealed class DatabaseTests
             foreach (var cabinet in cabinets)
                 Assert.HasCount(includeDevices ? 1 : 0, cabinet.Children);
         }
+    }
+
+    [TestMethod]
+    public async Task StructureSelectionUsesOnlyDescendantsAndReloadsSavedProperties()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var project = new Project { Name = "Test", Number = "01" };
+        var building = new Building { Name = "House" };
+        var cabinet = new Cabinet { Name = "Panel" };
+        cabinet.Children.Add(new Device { Name = "Switch" });
+        building.Children.Add(cabinet);
+        building.Children.Add(new Device { Name = "Sensor" });
+        project.Items.Add(building);
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var root = new ObservableProjectItem((await repository.GetProjectItemTreeAsync(project.Id, true)).Single());
+        var selection = new StructureSelection(root);
+        Assert.HasCount(2, selection.Devices);
+        Assert.IsFalse(selection.ShowCabinet);
+        var panel = root.Children.Single(child => child.entity is Cabinet);
+        Assert.AreSame(panel, selection.Devices.Single(row => row.Device.ProjectItem.Name == "Switch").Location);
+        Assert.HasCount(1, new StructureSelection(panel).Devices);
+        Assert.IsEmpty(new StructureSelection(panel.Children.Single()).Devices);
+        var empty = new StructureSelection(new ObservableProjectItem(new Cabinet()));
+        Assert.IsTrue(empty.ShowCabinet);
+        Assert.IsEmpty(empty.Devices);
+        Assert.IsEmpty(new StructureSelection(null).Devices);
+
+        var target = await repository.GetByIdAsync(panel.Id);
+        target.Name = "Main panel";
+        target.Description = "Ground floor";
+        await repository.UpdateAsync(target);
+        db.ChangeTracker.Clear();
+        var saved = (await repository.GetProjectItemTreeAsync(project.Id, true)).Single().Children.OfType<Cabinet>().Single();
+        Assert.AreEqual("Main panel", saved.Name);
+        Assert.AreEqual("Ground floor", saved.Description);
     }
 
     [TestMethod]

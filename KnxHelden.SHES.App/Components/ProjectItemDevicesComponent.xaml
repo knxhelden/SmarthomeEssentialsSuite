@@ -10,10 +10,15 @@
     mc:Ignorable="d">
 
     <Grid>
-        <StackPanel>
-            <ListView ItemsSource="{x:Bind ViewModel.Devices, Mode=OneWay}">
+        <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+            <ListView MinWidth="440" ItemsSource="{Binding Devices}" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.Header>
-                    <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,5,12,5">
+                    <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,4,12,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="50" />
                             <ColumnDefinition Width="150" />
@@ -28,7 +33,7 @@
                     </Grid>
                 </ListView.Header>
                 <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="observables:ObservableDevice">
+                    <DataTemplate x:DataType="observables:StructureDevice">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="50" />
@@ -37,14 +42,14 @@
                                 <ColumnDefinition Width="100" />
                             </Grid.ColumnDefinitions>
 
-                            <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{Binding TypeIcon}" HorizontalAlignment="Left" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind ProjectItem.Parent.Name}" />
-                            <TextBlock Grid.Column="2" Text="{x:Bind ProjectItem.Name}" />
-                            <TextBlock Grid.Column="3" Text="{x:Bind Type}" />
+                            <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon}" HorizontalAlignment="Left" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Device.ProjectItem.Name}" />
+                            <TextBlock Grid.Column="3" Text="{x:Bind Device.Type}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
-        </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

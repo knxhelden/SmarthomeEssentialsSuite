@@ -7,19 +7,41 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:components="using:KnxHelden.SHES.App.Components"
-    xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     mc:Ignorable="d">
 
     <Page.Resources>
-        <converters:BoolNegationConverter x:Key="BoolNegationConverter"/>
+        <ControlTemplate x:Key="StructureSplitterTemplate" TargetType="controls:GridSplitter">
+            <Grid Background="{TemplateBinding Background}">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="PointerOver">
+                            <VisualState.Setters>
+                                <Setter Target="Divider.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Pressed">
+                            <VisualState.Setters>
+                                <Setter Target="Divider.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                <Setter Target="Divider.Width" Value="2" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <Border x:Name="Divider" Width="1" HorizontalAlignment="Center"
+                        Background="{ThemeResource ControlStrongFillColorDefaultBrush}" />
+            </Grid>
+        </ControlTemplate>
     </Page.Resources>
 
     <Grid VerticalAlignment="Stretch">
         <Grid.ColumnDefinitions>
             <ColumnDefinition MinWidth="200" Width="320" />
             <ColumnDefinition Width="10" />
-            <ColumnDefinition MinWidth="300" Width="*" />
+            <ColumnDefinition MinWidth="200" Width="*" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition MinWidth="200" Width="280" />
         </Grid.ColumnDefinitions>
 
         <!-- PROJECT TREE -->
@@ -31,38 +53,34 @@
         </Grid>
 
         <controls:GridSplitter Grid.Column="1"
+                               Template="{StaticResource StructureSplitterTemplate}"
                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
 
         <!-- PROJECT ITEM TABS -->
         <Grid Grid.Column="2"
               VerticalAlignment="Stretch"
               Margin="16,0,16,0">
-            <TabView IsAddTabButtonVisible="False"
+            <TabView x:Name="Tabs"
+                     Visibility="Collapsed"
+                     CanDragTabs="False"
+                     CanReorderTabs="False"
+                     IsAddTabButtonVisible="False"
                      TabWidthMode="SizeToContent">
-                <!-- PROJECT ITEM DETAILS TAB -->
-                <TabViewItem x:Uid="StructureView_DetailsTab"
-                             IsClosable="False"
-                             IsSelected="True">
-                    <TabViewItem.IconSource>
-                        <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
-                    </TabViewItem.IconSource>
 
-                    <components:ProjectItemDetailsComponent x:Name="ProjectItemDetailsComponent" />
-                </TabViewItem>
                 <!-- DEVICES TAB -->
                 <TabViewItem x:Uid="StructureView_DevicesTab"
-                 IsClosable="False"
-                 Visibility="{x:Bind ViewModel.LocationTabVisibility, Mode=OneWay}">
+                             IsClosable="False"
+                             x:Name="DevicesTab">
                     <TabViewItem.IconSource>
                         <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
                     </TabViewItem.IconSource>
 
-                    <components:ProjectItemDevicesComponent x:Name="ProjectItemDevicesComponent" Margin="0,12,0,0" />
+                    <components:ProjectItemDevicesComponent DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}" Margin="0,12,0,0" />
                 </TabViewItem>
                 <!-- CABINET TAB -->
                 <TabViewItem x:Uid="StructureView_CabinetTab"
-                 IsClosable="False"
-                 Visibility="{x:Bind ViewModel.CabinetTabVisibility, Mode=OneWay}">
+                             IsClosable="False"
+                             x:Name="CabinetTab">
                     <TabViewItem.IconSource>
                         <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
                     </TabViewItem.IconSource>
@@ -71,5 +89,10 @@
                 </TabViewItem>
             </TabView>
         </Grid>
+        <controls:GridSplitter Grid.Column="3"
+                               Template="{StaticResource StructureSplitterTemplate}"
+                               Background="Transparent" />
+        <components:ProjectItemDetailsComponent Grid.Column="4" Padding="12"
+            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="0,10,10,0" />
     </Grid>
 </Page>

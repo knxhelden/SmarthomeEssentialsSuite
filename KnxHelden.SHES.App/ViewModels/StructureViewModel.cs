@@ -1,86 +1,22 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
-using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.App.Messages;
-using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
-using KnxHelden.SHES.Services.ProjectItems;
-using KnxHelden.SHES.Shared.Extensions;
-using Microsoft.UI.Xaml;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace KnxHelden.SHES.App.ViewModels
+namespace KnxHelden.SHES.App.ViewModels;
+
+public sealed class StructureViewModel : ObservableRecipient
 {
-    public sealed class StructureViewModel : ObservableRecipient
+    private StructureSelection _selection = new(null);
+    public StructureSelection Selection
     {
-        #region --- Properties ---
+        get => _selection;
+        private set => SetProperty(ref _selection, value);
+    }
 
-        private ObservableProjectItem? _currentProjectItem;
-        public ObservableProjectItem? CurrentProjectItem
-        {
-            get => _currentProjectItem;
-            private set
-            {
-                if (value != null)
-                {
-                    SetProperty(ref _currentProjectItem, value);
-                    this.TabsVisibility(value.entity.GetType());
-
-                }
-            }
-        }
-
-        private Visibility _locationTabVisibility = Visibility.Visible;
-        public Visibility LocationTabVisibility
-        {
-            get => _locationTabVisibility;
-            private set => SetProperty(ref _locationTabVisibility, value);
-        }
-
-        private Visibility _cabinetTabVisibility = Visibility.Collapsed;
-        public Visibility CabinetTabVisibility
-        {
-            get => _cabinetTabVisibility;
-            private set => SetProperty(ref _cabinetTabVisibility, value);
-        }
-
-        #endregion
-
-        #region --- Constructor ---
-
-        public StructureViewModel()
-        {
-            // Messages
-            WeakReferenceMessenger.Default.Register<StructureViewModel, CurrentProjectItemSenderMessage>(this, (r, m) => r.CurrentProjectItem = m.Value);
-        }
-
-        #endregion
-
-        #region --- Methods ---
-
-        private void TabsVisibility(Type locationType)
-        {
-            this.LocationTabVisibility = Visibility.Collapsed;
-            this.CabinetTabVisibility = Visibility.Collapsed;
-
-            // Cabinet Tab
-            if (typeof(Cabinet).IsAssignableFrom(locationType))
-            {
-                this.LocationTabVisibility = Visibility.Visible;
-                this.CabinetTabVisibility = Visibility.Visible;
-            }
-            // Location Tab
-            else
-            {
-                this.LocationTabVisibility = Visibility.Visible;
-            }
-        }
-
-        #endregion
+    public StructureViewModel()
+    {
+        WeakReferenceMessenger.Default.Register<StructureViewModel, CurrentProjectItemSenderMessage>(
+            this, static (recipient, message) => recipient.Selection = new StructureSelection(message.Value));
     }
 }

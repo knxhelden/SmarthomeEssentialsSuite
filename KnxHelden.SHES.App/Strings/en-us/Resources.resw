@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -953,5 +953,11 @@
   </data>
   <data name="Details_Submit.Content" xml:space="preserve">
     <value>Save</value>
+  </data>
+  <data name="StructureView_Properties.Text" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+  <data name="StructureView_SaveError.Message" xml:space="preserve">
+    <value>Could not save changes.</value>
   </data>
 </root>
