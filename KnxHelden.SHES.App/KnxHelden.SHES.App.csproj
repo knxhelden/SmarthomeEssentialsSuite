@@ -135,7 +135,7 @@
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <!-- Project item types are discovered dynamically via reflection. -->
     <PublishTrimmed>false</PublishTrimmed>
-    <DefaultLanguage>de-DE</DefaultLanguage>
+    <DefaultLanguage>en-US</DefaultLanguage>
   </PropertyGroup>
   <ItemGroup>
     <PRIResource Remove="Strings\de-de\Resources.resw" />

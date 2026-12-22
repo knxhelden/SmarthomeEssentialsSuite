@@ -1,3 +1,4 @@
+using KnxHelden.SHES.App.Services;
 using System;
 using CommunityToolkit.WinUI;
 using System.Collections.Generic;
@@ -33,6 +34,16 @@ namespace KnxHelden.SHES.App.Views
     public sealed partial class SettingsView : Page
     {
         public SettingsViewModel ViewModel { get; }
+
+        private void Language_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is ComboBox { SelectedItem: AppLanguage language } &&
+                language != ViewModel.Languages.Current && App.MainWindow is MainView window)
+            {
+                ViewModel.Languages.Select(language);
+                window.RefreshLanguage();
+            }
+        }
 
         public SettingsView()
         {

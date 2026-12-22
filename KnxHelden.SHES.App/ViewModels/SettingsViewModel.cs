@@ -1,3 +1,4 @@
+using KnxHelden.SHES.App.Services;
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
@@ -15,6 +16,8 @@ namespace KnxHelden.SHES.App.ViewModels
         private readonly IThemeService _themeService;
 
         #region --- Properties ---
+
+        public LanguageService Languages { get; }
 
         private Theme _selectedTheme;
         public Theme SelectedTheme
@@ -59,9 +62,12 @@ namespace KnxHelden.SHES.App.ViewModels
 
         #region --- Constructor ---
 
-        public SettingsViewModel(IThemeService themeService)
+        public SettingsViewModel(IThemeService themeService, LanguageService languages)
         {
             _themeService = themeService;
+            Languages = languages;
+            if (App.MainWindow is MainView window && window.ViewModel.NavigationViewPaneDisplayMode == NavigationViewPaneDisplayMode.Top)
+                _selectedNavigation = Navigation.Top;
 
             switch(themeService.Theme)
             {

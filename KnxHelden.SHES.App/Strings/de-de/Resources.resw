@@ -921,4 +921,34 @@
   <data name="Settings_Top" xml:space="preserve">
     <value>Oben</value>
   </data>
+  <data name="Settings_Language.Header" xml:space="preserve">
+    <value>Anwendungssprache</value>
+  </data>
+  <data name="Database_OpenError" xml:space="preserve">
+    <value>Die Projektdatenbank konnte nicht geöffnet werden.</value>
+  </data>
+  <data name="ProjectAction_Open.Text" xml:space="preserve">
+    <value>Öffnen</value>
+  </data>
+  <data name="ProjectAction_Edit.Text" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="ProjectAction_Delete.Text" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="ProjectList_Number.Text" xml:space="preserve">
+    <value>Projektnr.:</value>
+  </data>
+  <data name="MasterData_CompanyTab.Text" xml:space="preserve">
+    <value>Firma</value>
+  </data>
+  <data name="MasterData_ManufacturerTab.Text" xml:space="preserve">
+    <value>Hersteller</value>
+  </data>
+  <data name="Cabinet_Title.Text" xml:space="preserve">
+    <value>Schaltschrank</value>
+  </data>
+  <data name="Details_Submit.Content" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
 </root>

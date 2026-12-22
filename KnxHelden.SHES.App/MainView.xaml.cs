@@ -45,6 +45,30 @@ namespace KnxHelden.SHES.App
 
             ViewModel.ProjectOpened += (_, _) => AppNavigation.SelectedItem = StructureNavigation;
             AppNavigation.SelectedItem = ProjectsNavigation;
+            UpdateProjectLabels();
+        }
+
+        internal void RefreshLanguage()
+        {
+            _resourceLoader = App.Services.GetRequiredService<ResourceLoader>();
+            Title = _resourceLoader.GetString("AppDisplayName");
+            ProjectsNavigation.Content = _resourceLoader.GetString("AppNavigation_Projects/Content");
+            StructureNavigation.Content = _resourceLoader.GetString("AppNavigation_Structure/Content");
+            KnxNavigation.Content = _resourceLoader.GetString("AppNavigation_Knx/Content");
+            MasterDataNavigation.Content = _resourceLoader.GetString("AppNavigation_MasterData/Content");
+            PageTitle.Text = _resourceLoader.GetString("AppNavigation_Settings");
+            if (AppNavigation.SettingsItem is NavigationViewItem settings)
+            {
+                settings.Content = PageTitle.Text;
+                AutomationProperties.SetName(settings, PageTitle.Text);
+                ToolTipService.SetToolTip(settings, PageTitle.Text);
+            }
+            UpdateProjectLabels();
+            ContentFrame.Navigate(typeof(SettingsView));
+        }
+
+        private void UpdateProjectLabels()
+        {
             var close = _resourceLoader.GetString("ActiveProject_Close");
             ToolTipService.SetToolTip(CloseProjectButton, close);
             AutomationProperties.SetName(CloseProjectButton, close);

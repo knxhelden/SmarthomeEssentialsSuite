@@ -40,15 +40,15 @@
                 <SplitButton IsEnabled="{x:Bind ViewModel.IsProjectSelected, Mode=OneWay}" Command="{x:Bind ViewModel.OpenProjectCommand}" Margin="0,0,8,0">
                     <StackPanel Orientation="Horizontal">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8E5;" Margin="0 0 5 0" FontSize="13" />
-                        <TextBlock Text="Öffnen" />
+                        <TextBlock x:Uid="ProjectAction_Open" />
                     </StackPanel>
                     <SplitButton.Flyout>
                         <MenuFlyout>
-                            <MenuFlyoutItem Icon="Edit" Text="Bearbeiten" Click="EditProject" />
+                            <MenuFlyoutItem Icon="Edit" x:Uid="ProjectAction_Edit" Click="EditProject" />
                             <MenuFlyoutItem x:Uid="Revision_Update" Click="Reimport"/>
                             <MenuFlyoutItem x:Uid="Revision_History" Click="History"/>
                             <MenuFlyoutSeparator/>
-                            <MenuFlyoutItem Icon="Delete" Text="Löschen" Command="{x:Bind ViewModel.DeleteProjectCommand}" CommandParameter="{x:Bind DeleteDialog}" />
+                            <MenuFlyoutItem Icon="Delete" x:Uid="ProjectAction_Delete" Command="{x:Bind ViewModel.DeleteProjectCommand}" CommandParameter="{x:Bind DeleteDialog}" />
                         </MenuFlyout>
                     </SplitButton.Flyout>
                 </SplitButton>
@@ -82,7 +82,7 @@
                                        FontWeight="Bold"
                                        Margin="12,6,0,0" />
                             <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal">
-                                <TextBlock Text="Projektnr.:"
+                                <TextBlock x:Uid="ProjectList_Number"
                                            Style="{ThemeResource BodyTextBlockStyle}"
                                            Margin="12,0,0,6" />
                                 <TextBlock Text="{x:Bind Number, Mode=OneWay}"

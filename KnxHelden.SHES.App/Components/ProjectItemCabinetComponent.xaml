@@ -9,6 +9,6 @@
     mc:Ignorable="d">
 
     <Grid>
-        <TextBlock Text="Cabinet" />
+        <TextBlock x:Uid="Cabinet_Title" />
     </Grid>
 </UserControl>

@@ -163,10 +163,10 @@
     <value>Number</value>
   </data>
   <data name="ProjectView_Project_FirstName.Header" xml:space="preserve">
-    <value>Vorname</value>
+    <value>First name</value>
   </data>
   <data name="ProjectView_Project_LastName.Header" xml:space="preserve">
-    <value>Nachname</value>
+    <value>Last name</value>
   </data>
   <data name="ProjectView_Project_Phone.Header" xml:space="preserve">
     <value>Phone</value>
@@ -920,5 +920,35 @@
   </data>
   <data name="Settings_Top" xml:space="preserve">
     <value>Top</value>
+  </data>
+  <data name="Settings_Language.Header" xml:space="preserve">
+    <value>Application language</value>
+  </data>
+  <data name="Database_OpenError" xml:space="preserve">
+    <value>The project database could not be opened.</value>
+  </data>
+  <data name="ProjectAction_Open.Text" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ProjectAction_Edit.Text" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="ProjectAction_Delete.Text" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ProjectList_Number.Text" xml:space="preserve">
+    <value>Project no.:</value>
+  </data>
+  <data name="MasterData_CompanyTab.Text" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="MasterData_ManufacturerTab.Text" xml:space="preserve">
+    <value>Manufacturers</value>
+  </data>
+  <data name="Cabinet_Title.Text" xml:space="preserve">
+    <value>Cabinet</value>
+  </data>
+  <data name="Details_Submit.Content" xml:space="preserve">
+    <value>Save</value>
   </data>
 </root>

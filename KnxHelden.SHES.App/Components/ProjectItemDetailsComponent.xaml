@@ -42,7 +42,7 @@
                 </GridView.ItemTemplate>
             </GridView>
 
-            <validation:SubmitButton Content="Submit" HorizontalAlignment="Stretch" Margin="0,20,0,10"/>
+            <validation:SubmitButton x:Uid="Details_Submit" HorizontalAlignment="Stretch" Margin="0,20,0,10"/>
         </StackPanel>
     </validation:Form>
 </UserControl>

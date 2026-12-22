@@ -1,3 +1,6 @@
+using System.Linq;
+using System.Globalization;
+using KnxHelden.SHES.App.Services;
 ﻿using CommunityToolkit.WinUI;
 using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.App.Services.ThemeService;
@@ -47,8 +50,16 @@ namespace KnxHelden.SHES.App
         /// </summary>
         public App()
         {
+            // Apply the override before XAML or a ResourceLoader resolves any strings.
+            var languages = new LanguageService(Windows.Storage.ApplicationData.Current.LocalSettings.Values,
+                Windows.System.UserProfile.GlobalizationPreferences.Languages.FirstOrDefault() ?? "en-US",
+                tag =>
+                {
+                    Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = tag;
+                    CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(tag);
+                });
             this.InitializeComponent();
-            _provider = ConfigureServices();
+            _provider = ConfigureServices(languages);
             _windowScope = _provider.CreateScope();
         }
 
@@ -72,7 +83,7 @@ namespace KnxHelden.SHES.App
                     {
                         Margin = new Thickness(24),
                         TextWrapping = TextWrapping.Wrap,
-                        Text = $"Die Projektdatenbank konnte nicht geöffnet werden.\n{ex.Message}"
+                        Text = $"{new ResourceLoader().GetString("Database_OpenError")}\n{ex.Message}"
                     }
                 };
                 MainWindow.Closed += OnWindowClosed;
@@ -96,7 +107,7 @@ namespace KnxHelden.SHES.App
             _provider.Dispose();
         }
 
-        private static ServiceProvider ConfigureServices()
+        private static ServiceProvider ConfigureServices(LanguageService languages)
         {
             var services = new ServiceCollection();
 
@@ -149,7 +160,8 @@ namespace KnxHelden.SHES.App
             services.AddTransient<ProjectItemDetailsComponentModel>();
 
 
-            services.AddSingleton<ResourceLoader>();
+            services.AddSingleton(languages);
+            services.AddTransient<ResourceLoader>();
             services.AddSingleton<ISettingService, SettingServicePackaged>();
             services.AddSingleton<IThemeService, ThemeService>();
             services.AddSingleton<IFormFieldService, FormFieldService>();

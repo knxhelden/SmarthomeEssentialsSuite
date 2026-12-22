@@ -11,6 +11,7 @@
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <ProjectReference Include="../KnxHelden.SHES.Knx/KnxHelden.SHES.Knx.csproj" />
     <ProjectReference Include="../KnxHelden.SHES.Data/KnxHelden.SHES.Data.csproj" />
+    <Compile Include="../KnxHelden.SHES.App/Services/LanguageService.cs" Link="Adapters/LanguageService.cs" />
     <!-- Exercise the exact mapper without loading the Windows-only service assembly. -->
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs" Link="Adapters/KnxProjectMapper.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxExplorer.cs" Link="Adapters/KnxExplorer.cs" />
