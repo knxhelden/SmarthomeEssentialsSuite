@@ -30,15 +30,31 @@ public sealed partial class ProjectsView : Page
         e.Handled = true;
     }
 
+    private void HandleActionsDoubleTap(object sender, DoubleTappedRoutedEventArgs e) => e.Handled = true;
+
+    private void OpenProject(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { Tag: ObservableProject project }) return;
+        ViewModel.SelectedProject = project;
+        ViewModel.OpenProjectCommand.Execute(null);
+    }
+
+    private async void DeleteProject(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { Tag: ObservableProject project }) return;
+        ViewModel.SelectedProject = project;
+        await ViewModel.DeleteProjectCommand.ExecuteAsync(DeleteDialog);
+    }
+
     private async void Reimport(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedProject is { } project)
+        if (sender is MenuFlyoutItem { Tag: ObservableProject project })
             await ViewModel.ImportKnxProjectDialog(ImportKnxProjectDialog, project);
     }
 
     private async void History(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedProject is not { } project) return;
+        if (sender is not MenuFlyoutItem { Tag: ObservableProject project }) return;
         var resources = App.Services.GetRequiredService<ResourceLoader>();
         using var scope = App.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ShesDbContext>();
@@ -61,7 +77,7 @@ public sealed partial class ProjectsView : Page
 
     private async void EditProject(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedProject is { } project && App.MainWindow is MainView window)
+        if (sender is MenuFlyoutItem { Tag: ObservableProject project } && App.MainWindow is MainView window)
             await window.EditProjectAsync(project);
     }
 }

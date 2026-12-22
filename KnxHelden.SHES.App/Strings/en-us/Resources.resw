@@ -927,6 +927,9 @@
   <data name="Database_OpenError" xml:space="preserve">
     <value>The project database could not be opened.</value>
   </data>
+  <data name="ProjectActionsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Project actions</value>
+  </data>
   <data name="ProjectAction_Open.Text" xml:space="preserve">
     <value>Open</value>
   </data>

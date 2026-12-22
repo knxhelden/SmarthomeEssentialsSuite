@@ -927,6 +927,9 @@
   <data name="Database_OpenError" xml:space="preserve">
     <value>Die Projektdatenbank konnte nicht geöffnet werden.</value>
   </data>
+  <data name="ProjectActionsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Projektaktionen</value>
+  </data>
   <data name="ProjectAction_Open.Text" xml:space="preserve">
     <value>Öffnen</value>
   </data>

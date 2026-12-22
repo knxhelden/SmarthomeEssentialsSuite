@@ -37,21 +37,7 @@
                         </MenuFlyout>
                     </SplitButton.Flyout>
                 </SplitButton>
-                <SplitButton IsEnabled="{x:Bind ViewModel.IsProjectSelected, Mode=OneWay}" Command="{x:Bind ViewModel.OpenProjectCommand}" Margin="0,0,8,0">
-                    <StackPanel Orientation="Horizontal">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8E5;" Margin="0 0 5 0" FontSize="13" />
-                        <TextBlock x:Uid="ProjectAction_Open" />
-                    </StackPanel>
-                    <SplitButton.Flyout>
-                        <MenuFlyout>
-                            <MenuFlyoutItem Icon="Edit" x:Uid="ProjectAction_Edit" Click="EditProject" />
-                            <MenuFlyoutItem x:Uid="Revision_Update" Click="Reimport"/>
-                            <MenuFlyoutItem x:Uid="Revision_History" Click="History"/>
-                            <MenuFlyoutSeparator/>
-                            <MenuFlyoutItem Icon="Delete" x:Uid="ProjectAction_Delete" Command="{x:Bind ViewModel.DeleteProjectCommand}" CommandParameter="{x:Bind DeleteDialog}" />
-                        </MenuFlyout>
-                    </SplitButton.Flyout>
-                </SplitButton>
+
             </StackPanel>
             <ListView Grid.Row="1" x:Name="ProjectList"
                       ItemsSource="{x:Bind ViewModel.ProjectList}"
@@ -68,6 +54,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -92,6 +79,21 @@
                             <Border Grid.Column="2" Grid.RowSpan="2" Background="Gray" CornerRadius="8" Padding="4,4,4,2" Margin="12,12,0,12">
                                 <TextBlock Text="{x:Bind State, Mode=OneWay}" Foreground="White" FontSize="12" />
                             </Border>
+                            <Button Grid.Column="3" Grid.RowSpan="2" Margin="8,0,0,0"
+                                    x:Uid="ProjectActionsButton" Style="{StaticResource SubtleButtonStyle}"
+                                    DoubleTapped="HandleActionsDoubleTap">
+                                <SymbolIcon Symbol="More" />
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem x:Uid="ProjectAction_Open" Icon="OpenFile" Tag="{x:Bind}" Click="OpenProject" />
+                                        <MenuFlyoutItem x:Uid="ProjectAction_Edit" Icon="Edit" Tag="{x:Bind}" Click="EditProject" />
+                                        <MenuFlyoutItem x:Uid="Revision_Update" Tag="{x:Bind}" Click="Reimport" />
+                                        <MenuFlyoutItem x:Uid="Revision_History" Tag="{x:Bind}" Click="History" />
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem x:Uid="ProjectAction_Delete" Icon="Delete" Tag="{x:Bind}" Click="DeleteProject" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
                         </Grid>
                         
                     </DataTemplate>
