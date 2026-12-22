@@ -30,10 +30,6 @@
                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF01D7;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="KnxNavigation" x:Uid="AppNavigation_Knx" Tag="KnxView"
-                                IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">
-                <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
-            </NavigationViewItem>
             <NavigationViewItem x:Name="MasterDataNavigation" x:Uid="AppNavigation_MasterData"
                     Tag="MasterDataView"
                     IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">

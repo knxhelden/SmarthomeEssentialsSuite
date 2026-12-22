@@ -54,17 +54,12 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
-    public async Task RetiredBindingsRemainRecoverableAndDoNotGenerateSignals()
+    public async Task RetiredAddressesRemainRecoverable()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var original = ReadRevision();
         var id = await InsertRevision(db, original);
-        var view = await KnxExplorer.LoadAsync(db, id, k => k);
-        var function = view.Items.Single(i => i.Function != null).Function!;
-        function.Status = FunctionStatus.Confirmed;
-        function.Bindings.First().IsTarget = true;
-        await view.Functions.SaveAsync(db, function);
         var site = original.Project.Installations.Single();
         var device = site.Devices.Single();
         var obj = device.Objects.Single();
@@ -77,14 +72,10 @@ public sealed partial class EtsProjectReaderTests
         var plan = await KnxReimport.PreviewAsync(db, id, changed);
         Assert.AreEqual(2, plan.Changes.Count(x => x.Change == ImportChange.Missing));
         await plan.ApplyAsync(db);
-        var after = await KnxExplorer.LoadAsync(db, id, k => k);
-        Assert.AreEqual(1, after.SignalCount);
-        Assert.AreEqual(1, after.Items.Count(i => i.Kind == "Address"));
-        Assert.AreEqual(FunctionStatus.Draft, after.Items.Single(i => i.Function != null).Function!.Status);
-        Assert.AreEqual(2, await db.Set<KnxSignalBinding>().CountAsync());
+        Assert.AreEqual(2, await db.KnxGroupAddresses.CountAsync());
         var restore = await KnxReimport.PreviewAsync(db, id, original);
         await restore.ApplyAsync(db);
-        Assert.AreEqual(2, (await KnxExplorer.LoadAsync(db, id, k => k)).SignalCount);
+        Assert.IsFalse((await KnxReimport.PreviewAsync(db, id, original)).Changes.Any(x => x.Change == ImportChange.Missing));
         Assert.AreEqual(2, await db.KnxGroupAddresses.CountAsync());
     }
 

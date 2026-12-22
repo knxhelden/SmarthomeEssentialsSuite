@@ -371,16 +371,9 @@ namespace KnxHelden.SHES.App.ViewModels
                 RefreshProjects();
                 SelectedProject = result.Data.Project;
                 OpenProject();
-                var analysis = result.Data.Analysis;
                 var summary = result.Data.Warnings.GroupBy(w => w.Code)
                     .Select(group => $"{_resourceLoader.GetString("KnxImport_" + group.Key)} ({group.Count()})").ToList();
-                summary.Add(string.Format(_resourceLoader.GetString("KnxAnalysis_Summary"),
-                    analysis.Signals.Count, analysis.Suggestions.Count));
-                summary.AddRange(analysis.Findings.GroupBy(f => f.Kind)
-                    .Select(group => $"{_resourceLoader.GetString("KnxAnalysis_" + group.Key)} ({group.Count()})"));
-                var warning = result.Data.Warnings.Count > 0 || analysis.Findings.Any(f =>
-                    f.Kind != KnxHelden.SHES.Knx.KnxFindingKind.UnusedAddress);
-                ShowImportMessage(warning ? InfoBarSeverity.Warning : InfoBarSeverity.Informational,
+                if (summary.Count > 0) ShowImportMessage(InfoBarSeverity.Warning,
                     string.Join(", ", summary));
             }
             else

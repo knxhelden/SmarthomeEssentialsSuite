@@ -95,7 +95,6 @@ public sealed partial class EtsProjectReaderTests
         var objects = source.Devices.Single().Objects;
         Assert.AreEqual(2, objects.Count);
         Assert.IsTrue(objects.All(o => o.Number == 0));
-        Assert.IsEmpty(KnxAnalyzer.Analyze(source).Suggestions);
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var project = KnxProjectMapper.Map(source);
@@ -109,9 +108,6 @@ public sealed partial class EtsProjectReaderTests
             Assert.AreEqual(0, row.Number);
             Assert.AreEqual(obj.Associations.Single().GroupAddressId, row.Associations.Single().GroupAddress.ExternalId);
         }
-        var view = await KnxExplorer.LoadAsync(db, project.Id, key => key);
-        Assert.AreEqual(2, view.Search(ExplorerSection.Findings, "", "DuplicateObjectNumber").Count());
-        Assert.IsEmpty(view.Search(ExplorerSection.Suggestions, ""));
     }
 
     [TestMethod]

@@ -30,12 +30,10 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
 
             var existing = await Task.Run(() => manufacturers.GetAllAsync());
             progress?.Report(75);
-            var (project, analysis) = await Task.Run(() =>
-                (KnxProjectMapper.Map(source, existing), KnxAnalyzer.Analyze(source)));
+            var project = await Task.Run(() => KnxProjectMapper.Map(source, existing));
             var data = new KnxImportData
             {
                 Project = new ObservableProject(project),
-                Analysis = analysis,
                 Warnings = source.Warnings,
                 Source = source,
                 Products = source.Products.Select(p => new KnxProduct

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KnxHelden.SHES.Services.Knx;
 
-public enum ImportChange { Added, Changed, Missing, Conflict, Preserved, Review }
+public enum ImportChange { Added, Changed, Missing, Conflict, Preserved }
 public sealed record RevisionChange(ImportChange Change, string Key, string Description);
 
 public sealed class KnxReimport
@@ -24,7 +24,6 @@ public sealed class KnxReimport
     private readonly Dictionary<Guid, Guid> ids = [];
     private readonly Dictionary<string, SourceStamp> previous;
     private readonly Dictionary<string, SourceStamp> accepted;
-    private readonly List<BuildingFunction> affected = [];
     private readonly List<RevisionChange> changes = [];
     public IReadOnlyList<RevisionChange> Changes => changes;
     public bool Legacy { get; }
@@ -44,13 +43,11 @@ public sealed class KnxReimport
         var mapped = KnxProjectMapper.Map(file.Project, await db.Manufacturers.AsNoTracking().ToListAsync());
         var next = KnxRevision.Stage(db, mapped);
         var old = await KnxRevision.Existing(db, projectId, last == null ? next : null);
-        var functions = await db.BuildingFunctions.AsTracking().Where(f => f.ProjectId == projectId)
-            .Include(f => f.Bindings).Include(f => f.Ports).AsSplitQuery().ToListAsync();
-        return new KnxReimport(project, file, last, old, next, mapped.Id, functions);
+        return new KnxReimport(project, file, last, old, next, mapped.Id);
     }
 
     private KnxReimport(Project project, EtsFile file, KnxImportRun? last, RevisionGraph old, RevisionGraph next,
-        Guid mappedId, List<BuildingFunction> functions)
+        Guid mappedId)
     {
         projectId = project.Id;
         this.file = file;
@@ -64,12 +61,7 @@ public sealed class KnxReimport
         version = KnxRevision.Hash(new
         {
             last?.Id, project.Number, project.Name,
-            rows = old.Rows.OrderBy(x => x.Key).Select(x => new { x.Key, x.Value.Stamp }),
-            functions = functions.OrderBy(f => f.Id).Select(f => new
-            {
-                f.Id, f.Name, f.Status, f.Kind, f.LocationId,
-                bindings = f.Bindings.OrderBy(b => b.Id), ports = f.Ports.OrderBy(p => p.Id)
-            })
+            rows = old.Rows.OrderBy(x => x.Key).Select(x => new { x.Key, x.Value.Stamp })
         });
         ids[mappedId] = projectId;
         void Block(string key, string reason) => changes.Add(new(ImportChange.Conflict, key, reason));
@@ -86,7 +78,6 @@ public sealed class KnxReimport
             if (row.Entity is EntityBase entity && old.Rows.TryGetValue(key, out var match))
                 ids[entity.Id] = match.Stamp.Id;
 
-        var touched = new HashSet<Guid>();
         foreach (var (key, row) in next.Rows)
         {
             var stamp = row.Stamp with
@@ -99,7 +90,6 @@ public sealed class KnxReimport
             if (!old.Rows.TryGetValue(key, out var match))
             {
                 changes.Add(new(ImportChange.Added, key, stamp.Label));
-                touched.Add(stamp.Id);
                 continue;
             }
             if (Legacy && row.Entity is ProjectItem and not Device)
@@ -113,7 +103,6 @@ public sealed class KnxReimport
             else
             {
                 changes.Add(new(ImportChange.Changed, key, $"{baseline.Label} → {stamp.Label}"));
-                touched.Add(stamp.Id);
             }
             if (row.Entity is ProjectItem && (Legacy || match.Stamp.Name != baseline.Name || match.Stamp.Parent != baseline.Parent))
                 if ((!Legacy || row.Entity is Device) && (match.Stamp.Name != stamp.Name || match.Stamp.Parent != stamp.Parent))
@@ -126,7 +115,6 @@ public sealed class KnxReimport
             accepted[key] = baseline with { Active = false };
             if (!baseline.Active) continue;
             changes.Add(new(ImportChange.Missing, key, baseline.Label));
-            touched.Add(baseline.Id);
         }
 
         // Retired rows keep their keys. Reusing an address for a different source needs review.
@@ -145,14 +133,6 @@ public sealed class KnxReimport
         foreach (var (key, row) in next.Rows)
             if (Reservation(row.Entity, Local) is { } index && reservations.TryGetValue(index, out var owner) && owner != key)
                 Block("Address", $"{row.Stamp.Label} · {owner} → {key}");
-        foreach (var f in functions)
-        {
-            if (!f.Bindings.Any(b => touched.Contains(b.GroupAddressId) || touched.Contains(b.ComObjectId ?? Guid.Empty)) &&
-                !f.Ports.Any(p => touched.Contains(p.ParticipantId) || touched.Contains(p.ChannelId ?? Guid.Empty)) &&
-                !touched.Contains(f.LocationId ?? Guid.Empty)) continue;
-            affected.Add(f);
-            changes.Add(new(ImportChange.Review, f.Kind, f.Name));
-        }
     }
 
     private static bool Different(string? a, string? b) => !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && a != b;
@@ -177,7 +157,6 @@ public sealed class KnxReimport
     {
         var catalog = await db.KnxDpts.AsTracking().ToDictionaryAsync(t => t.Code);
         foreach (var m in incoming.Manufacturers) db.Manufacturers.Add(m);
-        foreach (var f in affected.Where(x => x.Status == FunctionStatus.Confirmed)) f.Status = FunctionStatus.Draft;
         foreach (var (key, row) in existing.Rows)
         {
             if (row.Entity is ProjectItem item) item.EtsInactive = !incoming.Rows.ContainsKey(key);

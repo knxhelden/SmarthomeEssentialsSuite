@@ -6,8 +6,6 @@ namespace KnxHelden.SHES.Services.Knx
 {
     public class KnxImportData
     {
-        public KnxAnalysis Analysis { get; set; } = KnxAnalysis.Empty;
-
         public EtsProject Source { get; set; }
 
         public ObservableProject Project { get; set; }
