@@ -40,10 +40,9 @@ public sealed partial class GroupAddressesView : Page
         }
         else
         {
-            var showMiddle = selected.IsMainGroup && !selected.Children.Exists(c => c.IsAddress);
-            Details.Header = resources.GetString(showMiddle ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
+            Details.Header = resources.GetString(selected.IsMainGroup ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
             Rows.ItemTemplate = (DataTemplate)Resources["GroupTemplate"];
-            Rows.ItemsSource = selected.IsMainGroup ? selected.Children : selected.GroupAddresses;
+            Rows.ItemsSource = selected.IsMainGroup ? selected.MiddleGroups : selected.GroupAddresses;
         }
         Tabs.SelectedItem = Details;
     }

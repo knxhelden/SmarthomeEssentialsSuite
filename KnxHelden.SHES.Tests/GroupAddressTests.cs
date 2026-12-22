@@ -32,6 +32,25 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
+    public void MiddleGroupsIncludeOnlyDirectRangesOfTheSelectedMainGroup()
+    {
+        var first = new GroupAddressNode(System.Guid.NewGuid(), "First", "") { IsMainGroup = true };
+        var second = new GroupAddressNode(System.Guid.NewGuid(), "Second", "") { IsMainGroup = true };
+        var lights = new GroupAddressNode(System.Guid.NewGuid(), "Lights", "");
+        var blinds = new GroupAddressNode(System.Guid.NewGuid(), "Blinds", "");
+        lights.Children.Add(new(System.Guid.NewGuid(), "Nested", ""));
+        first.Children.Add(lights);
+        first.Children.Add(new(System.Guid.NewGuid(), "Direct", "", "1/1"));
+        first.Children.Add(blinds);
+
+        CollectionAssert.AreEqual(new[] { lights, blinds }, first.MiddleGroups);
+        Assert.IsEmpty(second.MiddleGroups);
+        second.Children.Add(new(System.Guid.NewGuid(), "Direct", "", "2/1"));
+        Assert.IsEmpty(second.MiddleGroups);
+        Assert.AreEqual(3, first.Children.Count);
+    }
+
+    [TestMethod]
     public void MiddleGroupsListOnlyTheirOwnDirectAddresses()
     {
         var first = new GroupAddressNode(System.Guid.NewGuid(), "First", "");
@@ -57,7 +76,8 @@ public sealed partial class EtsProjectReaderTests
         var repository = new GroupAddressRepository(db);
         Assert.IsEmpty(repository.Load(System.Guid.NewGuid()));
         var main = repository.Load(id).Single();
-        var middle = main.Children.Single();
+        Assert.IsTrue(main.IsMainGroup);
+        var middle = main.MiddleGroups.Single();
         CollectionAssert.AreEqual(middle.Children, middle.GroupAddresses);
         var address = middle.GroupAddresses.First();
         Assert.AreEqual("Light", address.Name);

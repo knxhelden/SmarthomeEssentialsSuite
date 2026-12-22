@@ -16,6 +16,7 @@ public sealed class GroupAddressNode(Guid id, string name, string description, s
     public bool IsMainGroup { get; init; }
     public bool IsAddress => number != null;
     public List<GroupAddressNode> Children { get; } = [];
+    public List<GroupAddressNode> MiddleGroups => Children.FindAll(child => !child.IsAddress && !child.IsMainGroup);
     public List<GroupAddressNode> GroupAddresses => Children.FindAll(child => child.IsAddress);
     public List<string> Associations { get; } = [];
 
