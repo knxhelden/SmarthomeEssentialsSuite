@@ -11,8 +11,13 @@ internal sealed partial class EtsXmlParser
     private readonly Dictionary<string, List<EtsCatalogItem>> catalog = new();
     private readonly Dictionary<string, EtsApplication> applications = new();
 
+    private readonly Dictionary<string, EtsFunctionType> functionTypes = new();
+
     internal void ReadMaster(XElement root)
     {
+        foreach (var type in root.Descendants(ns + "FunctionType"))
+            if (Text(type, "Id") is string key)
+                functionTypes[key] = new(key, Text(type, "Text"));
         foreach (var m in root.Descendants(ns + "Manufacturer"))
             if (Text(m, "Id") is string id && Text(m, "Name") is string name) manufacturers[id] = name;
         foreach (var m in root.Descendants(ns + "MediumType"))

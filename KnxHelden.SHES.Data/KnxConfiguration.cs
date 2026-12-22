@@ -19,8 +19,16 @@ internal static class KnxConfiguration
         run.HasOne<Project>().WithMany(x => x.KnxImports).HasForeignKey(x => x.ProjectId);
         run.HasIndex(x => new { x.ProjectId, x.Revision }).IsUnique();
 
+        var type = model.Entity<KnxFunctionType>();
+        type.HasOne<KnxInstallation>().WithMany(i => i.FunctionTypes).HasForeignKey(t => t.InstallationId);
+        type.HasIndex(t => new { t.InstallationId, t.ExternalId }).IsUnique();
+
         var function = model.Entity<BuildingFunction>();
-        function.HasOne<KnxInstallation>().WithMany()
+        function.HasIndex(f => new { f.InstallationId, f.ExternalId }).IsUnique();
+        function.HasOne(f => f.FunctionType).WithMany()
+            .HasForeignKey(f => new { f.InstallationId, f.FunctionTypeId })
+            .HasPrincipalKey(t => new { t.InstallationId, t.Id }).OnDelete(DeleteBehavior.NoAction);
+        function.HasOne<KnxInstallation>().WithMany(i => i.Functions)
             .HasForeignKey(x => new { x.ProjectId, x.InstallationId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id });
         function.HasOne<ProjectItem>().WithMany()
@@ -33,7 +41,7 @@ internal static class KnxConfiguration
         binding.HasOne<BuildingFunction>().WithMany(f => f.Bindings)
             .HasForeignKey(x => new { x.InstallationId, x.FunctionId })
             .HasPrincipalKey(x => new { x.InstallationId, x.Id });
-        binding.HasOne<KnxGroupAddress>().WithMany()
+        binding.HasOne(b => b.GroupAddress).WithMany()
             .HasForeignKey(x => new { x.InstallationId, x.GroupAddressId })
             .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
         binding.HasOne<KnxAssociation>().WithMany()

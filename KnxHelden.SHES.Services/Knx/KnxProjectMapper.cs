@@ -120,8 +120,9 @@ internal static class KnxProjectMapper
                 }
                 devices.Add(item.Id, device);
             }
+            var types = new Dictionary<string, KnxFunctionType>();
             foreach (var space in site.Spaces)
-                project.Items.Add(MapSpace(space, project, devices, site.Id, site.Id));
+                project.Items.Add(MapSpace(space, project, devices, installation, groups, types, site.Id));
             foreach (var unassigned in devices.Values)
                 project.Items.Add(unassigned);
         }
@@ -217,7 +218,9 @@ internal static class KnxProjectMapper
         }
     }
 
-    private static ProjectItem MapSpace(EtsSpace space, Project project, Dictionary<string, Device> devices, string site, string path)
+    private static ProjectItem MapSpace(EtsSpace space, Project project, Dictionary<string, Device> devices,
+        KnxInstallation installation, Dictionary<string, KnxGroupAddress> groups,
+        Dictionary<string, KnxFunctionType> types, string path)
     {
         ProjectItem item = space.Kind switch
         {
@@ -233,9 +236,38 @@ internal static class KnxProjectMapper
         item.ProjectId = project.Id;
         item.Name = space.Name;
         item.EtsSpaceKey = space.Id == null ? path + "/~" + space.Kind + "/" + Uri.EscapeDataString(space.Name)
-            : site + "/" + space.Id;
+            : installation.ExternalId + "/" + space.Id;
+        foreach (var source in space.Functions)
+        {
+            KnxFunctionType? type = null;
+            if (source.Type is { } definition && !types.TryGetValue(definition.Id, out type))
+            {
+                type = new KnxFunctionType
+                {
+                    InstallationId = installation.Id, ExternalId = definition.Id, Name = definition.Name
+                };
+                types.Add(definition.Id, type);
+                installation.FunctionTypes.Add(type);
+            }
+            var function = new BuildingFunction
+            {
+                ProjectId = project.Id, InstallationId = installation.Id, LocationId = item.Id,
+                ExternalId = source.Id, Name = source.Name, Kind = type?.ExternalId ?? "Unspecified",
+                FunctionType = type, FunctionTypeId = type?.Id, Status = FunctionStatus.Suggested
+            };
+            foreach (var binding in source.Bindings)
+            {
+                var address = groups[binding.GroupAddressId];
+                function.Bindings.Add(new KnxSignalBinding
+                {
+                    FunctionId = function.Id, InstallationId = installation.Id, FromEts = true,
+                    GroupAddressId = address.Id, GroupAddress = address, Role = binding.Role, EtsName = binding.Name
+                });
+            }
+            installation.Functions.Add(function);
+        }
         foreach (var child in space.Children)
-            item.Children.Add(MapSpace(child, project, devices, site, item.EtsSpaceKey));
+            item.Children.Add(MapSpace(child, project, devices, installation, groups, types, item.EtsSpaceKey));
         foreach (var id in space.DeviceIds)
         {
             item.Children.Add(devices[id]);

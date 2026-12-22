@@ -37,7 +37,7 @@ internal sealed class EtsArchive(CancellationToken cancellation)
             throw new EtsImportException(EtsError.UnsupportedSchema);
 
         var parser = new EtsXmlParser(ns, version, options, cancellation);
-        if (options.ImportDevices) parser.ReadMaster(masterData);
+        if (options.ImportDevices || options.ImportStructure) parser.ReadMaster(masterData);
         ZipEntry? nested = null;
         if (IsProtected(zip))
         {

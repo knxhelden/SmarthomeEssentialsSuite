@@ -19,7 +19,15 @@ public sealed record EtsProject(
 public enum SpaceKind { Building, BuildingPart, Floor, Room, Corridor, Stair, Cabinet, Other }
 
 public sealed record EtsSpace(string? Id, SpaceKind Kind, string Name,
-    IReadOnlyList<EtsSpace> Children, IReadOnlyList<string> DeviceIds);
+    IReadOnlyList<EtsSpace> Children, IReadOnlyList<string> DeviceIds)
+{
+    public IReadOnlyList<EtsFunction> Functions { get; init; } = [];
+}
+
+public sealed record EtsFunctionType(string Id, string? Name);
+public sealed record EtsFunction(string Id, string Name, EtsFunctionType? Type,
+    IReadOnlyList<EtsFunctionBinding> Bindings);
+public sealed record EtsFunctionBinding(string GroupAddressId, string Role, string? Name);
 
 public sealed record EtsProduct(string Id, string? Name, string? OrderNumber)
 {

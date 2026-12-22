@@ -74,6 +74,8 @@ internal static class KnxRevision
         await db.KnxApplications.AsTracking().Where(x => x.ProjectId == id).LoadAsync();
         await db.KnxInstallations.AsTracking().Where(x => x.ProjectId == id).AsSplitQuery()
             .Include(i => i.Areas).ThenInclude(a => a.Lines).ThenInclude(l => l.Segments)
+            .Include(i => i.FunctionTypes)
+            .Include(i => i.Functions).ThenInclude(f => f.Bindings)
             .Include(i => i.GroupRanges)
             .Include(i => i.GroupAddresses).ThenInclude(a => a.DatapointTypes)
             .Include(i => i.Participants).ThenInclude(p => p.AdditionalAddresses)
@@ -144,6 +146,9 @@ internal sealed class RevisionGraph
                 KnxChannel c => Part(Key(c.ParticipantId), "Channel", c.ExternalId),
                 KnxComObject o => Part(Key(o.ParticipantId), "Object", o.ExternalId),
                 KnxGroupAddress a => Part(Key(a.InstallationId), "Address", a.ExternalId),
+                KnxFunctionType t => Part(Key(t.InstallationId), "FunctionType", t.ExternalId),
+                BuildingFunction f when f.ExternalId != null => Part(Key(f.InstallationId), "Function", f.ExternalId),
+                KnxSignalBinding b when b.FromEts => Part(Key(b.FunctionId), "Role", b.Role) + Key(b.GroupAddressId),
                 KnxGroupRange r => Part(Key(r.InstallationId), "Range", r.ExternalId),
                 Device d when devices.TryGetValue(d.Id, out var p) => Key(p.Id) + "/Device",
                 ProjectItem p when aliases != null && aliases.TryGetValue(p.Id, out var alias) => Part("", "Space", alias),
@@ -158,7 +163,7 @@ internal sealed class RevisionGraph
             if (e.Entity is Manufacturer m) { Manufacturers.Add(m); continue; }
             if (e.Entity is not (ProjectItem or KnxInstallation or KnxProductInfo or KnxApplication or KnxArea or
                 KnxLine or KnxSegment or KnxParticipant or KnxAdditionalAddress or KnxChannel or KnxComObject or
-                KnxGroupAddress or KnxGroupRange or KnxAssociation)) continue;
+                KnxGroupAddress or KnxGroupRange or KnxAssociation or BuildingFunction or KnxFunctionType or KnxSignalBinding)) continue;
             var association = e.Entity as KnxAssociation;
             var id = association?.ComObjectId ?? ((EntityBase)e.Entity).Id;
             var key = Key(id);
@@ -177,13 +182,14 @@ internal sealed class RevisionGraph
             var name = values.GetValueOrDefault("Name") as string;
             var label = e.Entity switch
             {
+                KnxSignalBinding b => b.EtsName ?? b.Role,
                 KnxGroupAddress a => $"{a.Address} {a.Name}",
                 KnxParticipant p => p.Address?.ToString() ?? p.ExternalId,
                 KnxComObject o => $"KO {o.Number} {o.Name}",
                 _ => name ?? key
             };
             var stamp = new SourceStamp(id, KnxRevision.Hash(new { normalized, types }), label, name,
-                values.GetValueOrDefault("ParentId") as Guid?, true, association?.GroupAddressId);
+                values.GetValueOrDefault(e.Entity is BuildingFunction ? "LocationId" : "ParentId") as Guid?, true, association?.GroupAddressId);
             if (!Rows.TryAdd(key, new(e.Entity, e.Metadata.ClrType, values, types, stamp)))
                 Ambiguous.Add(key);
         }

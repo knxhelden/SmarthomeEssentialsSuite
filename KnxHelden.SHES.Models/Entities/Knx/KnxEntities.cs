@@ -14,6 +14,8 @@ public class KnxInstallation : EntityBase
     public string ExternalId { get; set; }
     public string DefaultLineRefId { get; set; }
     public GroupAddressStyle AddressStyle { get; set; }
+    public virtual ICollection<BuildingFunction> Functions { get; set; } = [];
+    public virtual ICollection<KnxFunctionType> FunctionTypes { get; set; } = [];
     public virtual ICollection<KnxArea> Areas { get; set; } = [];
     public virtual ICollection<KnxParticipant> Participants { get; set; } = [];
     public virtual ICollection<KnxGroupAddress> GroupAddresses { get; set; } = [];

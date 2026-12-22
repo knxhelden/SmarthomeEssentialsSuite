@@ -9,6 +9,7 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
     private string? folder;
     private readonly Dictionary<string, EtsProduct> products = new();
     private readonly Dictionary<string, EtsDevice> devices = new();
+    private readonly HashSet<string> functionIds = [];
     private readonly HashSet<string> located = [];
     private readonly List<EtsWarning> warnings = [];
 
@@ -70,6 +71,7 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
                     throw new EtsImportException(EtsError.MultipleProjects);
                 devices.Clear();
                 located.Clear();
+                functionIds.Clear();
                 var groups = options.ImportDevices ? ReadGroups(node) : new Groups();
                 currentGroups = groups;
                 var areas = options.ImportDevices ? ReadTopology(node) : [];
@@ -127,7 +129,40 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
         }
 
         return new(id, kind, Text(space, "Name") ?? id ?? type ?? "Space",
-            space.Elements(ns + "Space").Select(child => ReadSpace(child, depth + 1)).ToList().AsReadOnly(), refs.AsReadOnly());
+            space.Elements(ns + "Space").Select(child => ReadSpace(child, depth + 1)).ToList().AsReadOnly(), refs.AsReadOnly())
+        {
+            Functions = space.Elements(ns + "Function").Select(ReadFunction).ToArray()
+        };
+    }
+
+    private EtsFunction ReadFunction(XElement node)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var id = Required(node, "Id");
+        if (!functionIds.Add(id)) throw new EtsImportException(EtsError.InvalidProject);
+        EtsFunctionType? type = null;
+        if (Text(node, "Type") is string key)
+            type = functionTypes.GetValueOrDefault(key) ?? new(key, null);
+
+        var bindings = new List<EtsFunctionBinding>();
+        // Structure-only imports do not load the group address catalog.
+        if (options.ImportDevices)
+        {
+            var seen = new HashSet<(string Address, string Role)>();
+            foreach (var reference in node.Elements(ns + "GroupAddressRef"))
+            {
+                var target = Text(reference, "RefId");
+                if (target == null || !currentGroups.Ids.TryGetValue(target, out var address))
+                {
+                    warnings.Add(new(EtsWarningCode.MissingGroupAddress, target));
+                    continue;
+                }
+                var name = Text(reference, "Name");
+                var role = Text(reference, "Role") ?? name ?? "Unspecified";
+                if (seen.Add((address, role))) bindings.Add(new(address, role, name));
+            }
+        }
+        return new(id, Text(node, "Name") ?? id, type, bindings.AsReadOnly());
     }
 
     private static string? Text(XElement? node, string key) =>

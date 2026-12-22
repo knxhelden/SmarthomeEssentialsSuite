@@ -10,6 +10,14 @@ If multiple references on one participant resolve to the same object number, SHE
 
 The reader resolves short and full group address IDs within each installation. It preserves link order and treats the first Links entry as the sending address. Legacy Send and Receive elements carry the direction explicitly. Object and address DPT lists are independent. Missing types remain unset. The project repository reuses the shared DPT catalog by main number and optional subtype when saving a new project.
 
+### ETS building functions
+
+Structure import maps each `Space/Function` to a [BuildingFunction](../KnxHelden.SHES.Models/Entities/Knx/BuildingFunction.cs) with a location and initial status `Suggested`. Each installation shares one `KnxFunctionType` per referenced ETS type ID. The display name comes from `knx_master.xml`. Unknown IDs survive without a display name.
+
+With device import enabled, each distinct role and address pair becomes a binding. Read the DPT candidates through `binding.GroupAddress.DatapointTypes`. A missing role falls back to the reference name, then `Unspecified`. Unresolved addresses produce warnings. The importer leaves read permissions and write targets for review.
+
+When updating an older import, the same archive can supply functions missing from its original manifest. Reimport keeps local name and location changes and approval status. Filter out functions and bindings with `EtsInactive` when generating addresses. Their IDs remain available if the source entries return.
+
 ### Updating an existing project
 
 Select the update action on the existing project. [KnxReimport](../KnxHelden.SHES.Services/Knx/KnxReimport.cs) compares a complete export to the accepted source and shows changes before writing. Each KnxImportRun records the source ID and name, SHA-256, UTC timestamp, schema version, warning count, summary and a manifest of identities and fingerprints. Neither archive contents nor passwords are needed to reopen the project.

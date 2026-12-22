@@ -55,8 +55,11 @@ public sealed class KnxReimport
         incoming = next;
         Legacy = last == null;
         Revision = (last?.Revision ?? 0) + 1;
-        Identical = last?.FileHash == file.Hash && last.FullImport;
         previous = KnxRevision.Decode(last);
+        // Older manifests omitted functions even when the archive already contained them.
+        var backfill = last?.FileHash == file.Hash && last.FullImport &&
+            next.Rows.Any(x => x.Value.Entity is BuildingFunction && !previous.ContainsKey(x.Key));
+        Identical = last?.FileHash == file.Hash && last.FullImport && !backfill;
         accepted = new(previous);
         version = KnxRevision.Hash(new
         {
@@ -71,7 +74,9 @@ public sealed class KnxReimport
             EtsWarningCode.MissingApplication or EtsWarningCode.MissingHardwareProgram or EtsWarningCode.MissingProduct))
             Block("Incomplete", file.Project.Name);
         foreach (var key in old.Ambiguous.Concat(next.Ambiguous).Distinct()) Block("Identity", key);
-        if (!old.Rows.Any(x => x.Value.Entity is KnxParticipant or KnxGroupAddress && next.Rows.ContainsKey(x.Key)))
+        if (!old.Rows.Any(x => next.Rows.ContainsKey(x.Key) &&
+            (x.Value.Entity is KnxParticipant or KnxGroupAddress or BuildingFunction ||
+             (backfill && x.Value.Entity is ProjectItem))))
             Block("Identity", file.Project.Name);
 
         foreach (var (key, row) in next.Rows)
@@ -104,7 +109,7 @@ public sealed class KnxReimport
             {
                 changes.Add(new(ImportChange.Changed, key, $"{baseline.Label} → {stamp.Label}"));
             }
-            if (row.Entity is ProjectItem && (Legacy || match.Stamp.Name != baseline.Name || match.Stamp.Parent != baseline.Parent))
+            if (row.Entity is ProjectItem or BuildingFunction && (Legacy || match.Stamp.Name != baseline.Name || match.Stamp.Parent != baseline.Parent))
                 if ((!Legacy || row.Entity is Device) && (match.Stamp.Name != stamp.Name || match.Stamp.Parent != stamp.Parent))
                     changes.Add(new(ImportChange.Preserved, key, match.Stamp.Label));
         }
@@ -159,6 +164,8 @@ public sealed class KnxReimport
         foreach (var m in incoming.Manufacturers) db.Manufacturers.Add(m);
         foreach (var (key, row) in existing.Rows)
         {
+            if (row.Entity is BuildingFunction function) function.EtsInactive = !incoming.Rows.ContainsKey(key);
+            if (row.Entity is KnxSignalBinding binding) binding.EtsInactive = !incoming.Rows.ContainsKey(key);
             if (row.Entity is ProjectItem item) item.EtsInactive = !incoming.Rows.ContainsKey(key);
             if (row.Entity is KnxAssociation link && link.IsSending == true &&
                 (!incoming.Rows.TryGetValue(key, out var updated) || ((KnxAssociation)updated.Entity).IsSending != true))
@@ -174,18 +181,21 @@ public sealed class KnxReimport
             var entry = db.Entry(entity);
             foreach (var (name, value) in row.Values)
             {
-                if (current != null && entity is ProjectItem)
+                if (current != null && entity is ProjectItem or BuildingFunction)
                 {
                     var baseline = previous.GetValueOrDefault(key);
                     var update = name switch
                     {
                         "Name" => baseline != null && baseline.Name == current.Stamp.Name,
-                        "ParentId" => baseline != null && baseline.Parent == current.Stamp.Parent,
+                        "Kind" or "FunctionTypeId" when entity is BuildingFunction => true,
+                        "ParentId" or "LocationId" => baseline != null && baseline.Parent == current.Stamp.Parent,
                         "EtsSpaceKey" => true,
                         _ => false
                     };
                     if (!update) continue;
                 }
+                if (current != null && entity is KnxSignalBinding && name != nameof(KnxSignalBinding.EtsName))
+                    continue;
                 if (current != null && entry.Property(name).Metadata.IsKey()) continue;
                 entry.Property(name).CurrentValue = value is Guid fk ? Local(fk) : value;
             }
