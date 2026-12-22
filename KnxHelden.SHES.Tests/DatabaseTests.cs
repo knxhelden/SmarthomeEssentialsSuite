@@ -29,6 +29,40 @@ public sealed class DatabaseTests
     }
 
     [TestMethod]
+    public async Task DeleteBranchPreservesSiblingAndSupportsEmptyRoots()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var project = new Project { Name = "House", Number = "01" };
+        var floor = new Floor { Name = "Ground" };
+        var room = new Room { Name = "Kitchen" };
+        room.Children.Add(new Device { Name = "Switch" });
+        room.Children.Add(new Device { Name = "Hidden", EtsInactive = true });
+        floor.Children.Add(room);
+        var sibling = new Floor { Name = "Upper" };
+        sibling.Children.Add(new Device { Name = "Sensor" });
+        var building = new Building { Name = "Home" };
+        building.Children.Add(floor);
+        building.Children.Add(sibling);
+        project.Items.Add(building);
+        db.Add(project);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        IProjectItemRepository repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        await repository.DeleteAsync(floor);
+        var root = (await repository.GetProjectItemTreeAsync(project.Id, true)).Single();
+        var upper = root.Children.Single();
+        Assert.AreEqual(sibling.Id, upper.Id);
+        Assert.AreEqual(3, await db.ProjectItems.CountAsync());
+        await repository.DeleteAsync(upper.Children.Single());
+        await repository.DeleteAsync(upper);
+        await repository.DeleteAsync(root);
+        Assert.AreEqual(0, await db.ProjectItems.CountAsync());
+        Assert.AreEqual(1, await db.Projects.CountAsync());
+    }
+
+    [TestMethod]
     public async Task FreshDatabaseCanBeMigratedTwice()
     {
         await using var db = await OpenDatabaseAsync();

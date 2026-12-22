@@ -153,7 +153,7 @@ namespace KnxHelden.SHES.Data.Repositories
 
         /// <summary>Deletes an entity asynchronous.</summary>
         /// <param name="entity">The entity.</param>
-        public async Task DeleteAsync(TEntity entity)
+        public virtual async Task DeleteAsync(TEntity entity)
         {
             try
             {
@@ -172,7 +172,7 @@ namespace KnxHelden.SHES.Data.Repositories
 
         #endregion
 
-        private async Task SaveAndDetachAsync()
+        protected async Task SaveAndDetachAsync()
         {
             try
             {

@@ -24,6 +24,30 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 
         #region --- IProjectItemRepository ---
 
+        public override async Task DeleteAsync(ProjectItem entity)
+        {
+            // The displayed tree excludes inactive ETS items. Include them in the same write.
+            var ids = await _dbContext.Database.SqlQuery<Guid>($"""
+                WITH RECURSIVE branch(Id) AS (
+                    SELECT Id FROM ProjectItems WHERE Id = {entity.Id} AND ProjectId = {entity.ProjectId}
+                    UNION
+                    SELECT child.Id FROM ProjectItems child JOIN branch ON child.ParentId = branch.Id
+                    WHERE child.ProjectId = {entity.ProjectId}
+                )
+                SELECT Id FROM branch
+                """).ToListAsync();
+            if (ids.Count == 0) throw new DbUpdateConcurrencyException("Project item no longer exists.");
+
+            var items = await _dbContext.ProjectItems.AsTracking().Where(x => ids.Contains(x.Id)).ToListAsync();
+            var functions = await _dbContext.BuildingFunctions.AsTracking()
+                .Where(x => x.LocationId.HasValue && ids.Contains(x.LocationId.Value)).ToListAsync();
+            foreach (var function in functions)
+                function.LocationId = null;
+
+            _dbContext.RemoveRange(items);
+            await SaveAndDetachAsync();
+        }
+
         /// <summary>Gets the project items tree for a project asynchronous.</summary>
         /// <param name="projectId">The project identifier.</param>
         /// <param name="includeDevices">if set to <c>true</c> [include devices].</param>

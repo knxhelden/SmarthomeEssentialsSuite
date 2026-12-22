@@ -684,6 +684,18 @@
   <data name="ProjectState_Completed" xml:space="preserve">
     <value>Abgeschlossen</value>
   </data>
+  <data name="ItemDelete.PrimaryButtonText" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="ItemDelete.CloseButtonText" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="ItemDelete_Question" xml:space="preserve">
+    <value>{0} „{1}“ löschen?</value>
+  </data>
+  <data name="ItemDelete_Warning" xml:space="preserve">
+    <value>Alle vorhandenen Unterelemente auf sämtlichen Ebenen werden ebenfalls gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.</value>
+  </data>
   <data name="ProjectDelete.Title" xml:space="preserve">
     <value>Projekt löschen?</value>
   </data>

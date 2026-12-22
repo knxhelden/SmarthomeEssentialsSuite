@@ -2,6 +2,9 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using KnxHelden.SHES.App.Messages;
+using KnxHelden.SHES.App.ViewModels;
+using KnxHelden.SHES.Models.Attributes;
+using Microsoft.Windows.ApplicationModel.Resources;
 using KnxHelden.SHES.Models;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Extensions;
@@ -23,6 +26,7 @@ namespace KnxHelden.SHES.App.ComponentModels
     public sealed class ProjectTreeComponentModel : ObservableRecipient
     {
         private readonly IProjectItemService _projectItemService;
+        private readonly ResourceLoader _resources;
 
         #region --- Properties ---
 
@@ -99,14 +103,15 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         #region --- Constructor ---
 
-        public ProjectTreeComponentModel(IProjectItemService projectItemService)
+        public ProjectTreeComponentModel(IProjectItemService projectItemService, ResourceLoader resources)
         {
+            _resources = resources;
             this._projectItemService = projectItemService;
 
             // Commands
             AddProjectItemDialogCommand = new AsyncRelayCommand<ContentDialog>(AddProjectItemDialog, CanAddProjectItemDialog);
             AddProjectItemCommand = new AsyncRelayCommand(AddProjectItem);
-            DeleteProjectItemCommand = new AsyncRelayCommand(async () => await DeleteProjectItem(), CanDeleteProjectItem);
+            DeleteProjectItemCommand = new AsyncRelayCommand<ContentDialog>(DeleteProjectItem, _ => SelectedProjectItem != null);
 
             // Messages
             CurrentProject = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>();
@@ -182,20 +187,33 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// <summary>
         /// Deletes the selected project item.
         /// </summary>
-        private async Task DeleteProjectItem()
+        private async Task DeleteProjectItem(ContentDialog? dialog)
         {
-            if (SelectedProjectItem is not { } selected || selected.entity.ParentId is not { } parentId) return;
-            var parent = ProjectItems.Traverse(pi => pi.Children).FirstOrDefault(pi => pi.Id == parentId);
-            if (parent is null) return;
+            if (dialog is null || SelectedProjectItem is not { } selected) return;
+            var parent = selected.entity.ParentId is { } parentId
+                ? ProjectItems.Traverse(pi => pi.Children).FirstOrDefault(pi => pi.Id == parentId)
+                : null;
+            var siblings = parent?.Children ?? ProjectItems;
+            if (!siblings.Contains(selected)) return;
 
-            await _projectItemService.DeleteAsync(selected);
-            parent.Children.Remove(selected);
-            SelectedProjectItem = parent;
-        }
+            var type = selected.entity.GetType().GetAttributeValue((ProjectItemInfoAttribute info) => info.DisplayName);
+            dialog.Title = string.Format(_resources.GetString("ItemDelete_Question"), type, selected.Name);
+            dialog.Content = _resources.GetString("ItemDelete_Warning");
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-        private bool CanDeleteProjectItem()
-        {
-            return SelectedProjectItem?.entity.ParentId != null && SelectedProjectItem.Children.Count == 0;
+            if (!await _projectItemService.DeleteAsync(selected))
+            {
+                WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
+                {
+                    IsOpen = true,
+                    Severity = InfoBarSeverity.Error,
+                    Title = _resources.GetString("MainView_AppBar_Error"),
+                    Message = _resources.GetString("ProjectView_AppBar_WriteFailed")
+                }));
+                return;
+            }
+            siblings.Remove(selected);
+            SelectedProjectItem = parent ?? ProjectItems.FirstOrDefault();
         }
 
         #endregion
