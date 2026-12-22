@@ -69,6 +69,8 @@ public sealed partial class ProjectEditDialog : ContentDialog
         if (!closing && editing != null) await SaveChanges(EditState);
     }
 
+    private void CloseEditor(object sender, RoutedEventArgs e) => Hide();
+
     private async void EditorClosing(ContentDialog sender, ContentDialogClosingEventArgs args)
     {
         var deferral = args.GetDeferral();

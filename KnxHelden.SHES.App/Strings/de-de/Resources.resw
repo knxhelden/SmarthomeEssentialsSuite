@@ -633,10 +633,10 @@
   <data name="Explorer_HintDuplicateObjectNumber" xml:space="preserve">
     <value>Mehrere Objekte dieses Geräts ergeben dieselbe Nummer. ETS-Referenzen und Verknüpfungen vor Verwendung vergleichen.</value>
   </data>
-  <data name="ProjectEdit.Title" xml:space="preserve">
+  <data name="ProjectEditTitle.Text" xml:space="preserve">
     <value>Projektdetails bearbeiten</value>
   </data>
-  <data name="ProjectEdit.CloseButtonText" xml:space="preserve">
+  <data name="ProjectEditClose.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Schließen</value>
   </data>
   <data name="ProjectEdit_State.Header" xml:space="preserve">

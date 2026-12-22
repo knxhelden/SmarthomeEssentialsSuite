@@ -2,15 +2,22 @@
     x:Class="KnxHelden.SHES.App.Views.ProjectEditDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Uid="ProjectEdit"
+    AutomationProperties.LabeledBy="{Binding ElementName=EditorTitle}"
     Style="{StaticResource DefaultContentDialogStyle}"
-    CloseButtonStyle="{StaticResource DefaultButtonStyle}"
     Closing="EditorClosing">
     <ContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">596</x:Double>
     </ContentDialog.Resources>
-    <Grid x:Name="EditorForm" RowDefinitions="*,Auto">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+    <Grid x:Name="EditorForm" RowDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+            <TextBlock x:Name="EditorTitle" x:Uid="ProjectEditTitle" VerticalAlignment="Center"
+                       Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+            <Button Grid.Column="1" x:Uid="ProjectEditClose" Click="CloseEditor"
+                    Style="{ThemeResource SubtleButtonStyle}" Width="32" Height="32" Padding="0">
+                <FontIcon Glyph="&#xE711;" FontSize="14" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
             <StackPanel Spacing="12" Padding="0,0,0,4">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <TextBox x:Uid="ProjectView_Project_Name" x:Name="EditName"
@@ -46,6 +53,6 @@
                           SelectionChanged="StateChanged" />
             </StackPanel>
         </ScrollViewer>
-        <TextBlock Grid.Row="1" x:Name="SaveStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Grid.Row="2" x:Name="SaveStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     </Grid>
 </ContentDialog>
