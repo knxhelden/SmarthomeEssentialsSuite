@@ -44,8 +44,10 @@ public sealed partial class ProjectEditDialog : ContentDialog
         SecondaryButtonText = "";
         SaveStatus.Text = "";
         editing = project;
+        var maxWidth = (double)Resources["ContentDialogMaxWidth"];
+        // Reserve the dialog's horizontal padding and border on both sides.
         void Resize(XamlRoot root, XamlRootChangedEventArgs? args) =>
-            EditorForm.Width = Math.Clamp(root.Size.Width - 112, 0, 1046);
+            EditorForm.Width = Math.Clamp(root.Size.Width - 112, 0, maxWidth - 50);
         Resize(XamlRoot, null);
         XamlRoot.Changed += Resize;
         try { await ShowAsync(); }
