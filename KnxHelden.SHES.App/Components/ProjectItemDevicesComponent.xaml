@@ -18,34 +18,34 @@
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.Header>
-                    <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,4,12,4">
+                    <Grid Style="{StaticResource TableHeaderStyle}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="50" />
-                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="64" />
+                            <ColumnDefinition Width="144" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="100" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock x:Uid="StructureView_ProjectItemDevices_List_Bus" />
-                        <TextBlock x:Uid="StructureView_ProjectItemDevices_List_Location" Grid.Column="1" />
-                        <TextBlock x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="2" />
-                        <TextBlock x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="3" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Bus" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Location" Grid.Column="1" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="2" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="3" />
                     </Grid>
                 </ListView.Header>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="observables:StructureDevice">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="50" />
-                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="144" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="100" />
                             </Grid.ColumnDefinitions>
 
                             <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon}" HorizontalAlignment="Left" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
-                            <TextBlock Grid.Column="2" Text="{x:Bind Device.ProjectItem.Name}" />
-                            <TextBlock Grid.Column="3" Text="{x:Bind Device.Type}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Device.ProjectItem.Name}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind Device.Type}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

@@ -40,10 +40,10 @@ internal sealed class FunctionEditor : ContentDialog
         Title = label(original == null ? "NewFunction" : "EditFunction");
         PrimaryButtonText = label("Save");
         CloseButtonText = label("Cancel");
-        var layout = new Grid { RowSpacing = 10, MinWidth = 360 };
+        var layout = new Grid { RowSpacing = 12 };
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        layout.Children.Add(new ScrollViewer { Content = form, Padding = new Thickness(0, 0, 14, 0), MaxHeight = 480 });
+        layout.Children.Add(new ScrollViewer { Content = form, Padding = new Thickness(0, 0, 12, 0), MaxHeight = 480 });
         Grid.SetRow(message, 1);
         layout.Children.Add(message);
         Content = layout;
@@ -159,7 +159,7 @@ internal sealed class FunctionEditor : ContentDialog
             AllowRead = read.IsChecked == true
         };
         bindings.Add(build);
-        var row = new StackPanel { Spacing = 6 };
+        var row = new StackPanel { Spacing = 8 };
         foreach (var control in new Control[] { role, address, obj, type, target, read }) row.Children.Add(control);
         row.Children.Add(ActionButton("Remove", () =>
         {
@@ -186,7 +186,7 @@ internal sealed class FunctionEditor : ContentDialog
             ParticipantId = Id(device) ?? Guid.Empty, ChannelId = Id(channel), Output = output.Text
         };
         outputs.Add(build);
-        var row = new StackPanel { Spacing = 6 };
+        var row = new StackPanel { Spacing = 8 };
         row.Children.Add(device);
         row.Children.Add(channel);
         row.Children.Add(output);

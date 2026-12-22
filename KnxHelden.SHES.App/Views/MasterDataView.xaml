@@ -8,12 +8,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <StackPanel>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
         <SelectorBar x:Name="MasterDataNavigation" SelectionChanged="MasterDataNavigation_SelectionChanged">
             <SelectorBarItem x:Name="SelectorBarItemPage1" x:Uid="MasterData_CompanyTab" IsSelected="True" />
             <SelectorBarItem x:Name="SelectorBarItemPage2" x:Uid="MasterData_ManufacturerTab" />
         </SelectorBar>
 
-        <Frame x:Name="ContentFrame" IsNavigationStackEnabled="False" />
-    </StackPanel>
+        <Frame Grid.Row="1" x:Name="ContentFrame" IsNavigationStackEnabled="False" />
+    </Grid>
 </Page>

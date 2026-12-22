@@ -11,7 +11,7 @@
     <Grid x:Name="EditorForm" RowDefinitions="Auto,*,Auto">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
             <TextBlock x:Name="EditorTitle" x:Uid="ProjectEditTitle" VerticalAlignment="Center"
-                       Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                       Style="{ThemeResource SectionHeadingStyle}" TextWrapping="Wrap" />
             <Button Grid.Column="1" x:Uid="ProjectEditClose" Click="CloseEditor"
                     Style="{ThemeResource SubtleButtonStyle}" Width="32" Height="32" Padding="0">
                 <FontIcon Glyph="&#xE711;" FontSize="14" />
@@ -19,36 +19,36 @@
         </Grid>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
             <StackPanel Spacing="12" Padding="0,0,0,4">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <StackPanel Spacing="12">
                     <TextBox x:Uid="ProjectView_Project_Name" x:Name="EditName"
                              MaxLength="50" LostFocus="SaveOnLeave" />
                     <TextBox x:Uid="ProjectView_Project_Number" x:Name="EditNumber"
-                             Grid.Column="1" MaxLength="12" LostFocus="SaveOnLeave" />
-                </Grid>
+                             MaxLength="12" LostFocus="SaveOnLeave" />
+                </StackPanel>
                 <TextBlock x:Uid="ProjectView_Project_BuildingOwner" Margin="0,8,0,0"
                            Style="{ThemeResource SectionHeadingStyle}" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <StackPanel Spacing="12">
                     <TextBox x:Uid="ProjectView_Project_FirstName" x:Name="EditClientFirstName"
                              MaxLength="50" LostFocus="SaveOnLeave" />
                     <TextBox x:Uid="ProjectView_Project_LastName" x:Name="EditClientSurname"
-                             Grid.Column="1" MaxLength="50" LostFocus="SaveOnLeave" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                             MaxLength="50" LostFocus="SaveOnLeave" />
+                </StackPanel>
+                <StackPanel Spacing="12">
                     <TextBox x:Uid="ProjectView_Project_Phone" x:Name="EditClientPhone"
                              MaxLength="15" LostFocus="SaveOnLeave" />
                     <TextBox x:Uid="ProjectView_Project_Email" x:Name="EditClientEmail"
-                             Grid.Column="1" LostFocus="SaveOnLeave" />
-                </Grid>
+                             LostFocus="SaveOnLeave" />
+                </StackPanel>
                 <TextBlock x:Uid="ProjectView_Project_ConstructionSite" Margin="0,8,0,0"
                            Style="{ThemeResource SectionHeadingStyle}" />
                 <TextBox x:Uid="ProjectView_Project_Street" x:Name="EditConstructionStreet"
                          MaxLength="50" LostFocus="SaveOnLeave" />
-                <Grid ColumnDefinitions="*,2*" ColumnSpacing="16">
+                <StackPanel Spacing="12">
                     <TextBox x:Uid="ProjectView_Project_Zip" x:Name="EditConstructionPostalCode"
                              MaxLength="8" LostFocus="SaveOnLeave" />
                     <TextBox x:Uid="ProjectView_Project_City" x:Name="EditConstructionCity"
-                             Grid.Column="1" MaxLength="50" LostFocus="SaveOnLeave" />
-                </Grid>
+                             MaxLength="50" LostFocus="SaveOnLeave" />
+                </StackPanel>
                 <ComboBox x:Name="EditState" x:Uid="ProjectEdit_State" HorizontalAlignment="Stretch"
                           SelectionChanged="StateChanged" />
             </StackPanel>

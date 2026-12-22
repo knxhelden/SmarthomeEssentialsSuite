@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid>
-        <TextBlock x:Uid="Cabinet_Title" />
+    <Grid Style="{StaticResource CardPanelStyle}" Margin="0,12,0,0">
+        <TextBlock Style="{StaticResource SectionHeadingStyle}" x:Uid="Cabinet_Title" />
     </Grid>
 </UserControl>

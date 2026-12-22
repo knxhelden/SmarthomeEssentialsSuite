@@ -25,7 +25,7 @@
     <ScrollView
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Auto">
-        <StackPanel>
+        <StackPanel MaxWidth="1064" Spacing="4">
             <TextBlock x:Uid="Settings_Appearance" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
             <toolkit:SettingsCard x:Uid="Settings_Language">
                 <toolkit:SettingsCard.HeaderIcon>
@@ -80,7 +80,7 @@
                     <BitmapIcon ShowAsMonochrome="False" UriSource="/Assets/Tiles/BadgeLogo.png" />
                 </toolkit:SettingsExpander.HeaderIcon>
                 <TextBlock
-                            Foreground="{ThemeResource DetailBrush}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             IsTextSelectionEnabled="True"
                             Text="{x:Bind ViewModel.AppVersion}" />
                 <toolkit:SettingsExpander.Items>
@@ -90,8 +90,7 @@
                                 IsClickEnabled="True">
                         <TextBlock
                                     x:Name="gitCloneTextBlock"
-                                    FontFamily="Consolas"
-                                    Foreground="{ThemeResource DetailBrush}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     IsTextSelectionEnabled="True"
                                     Text="git clone https://github.com/knxhelden/SmarthomeEssentialsSuite" />
                         <toolkit:SettingsCard.ActionIcon>

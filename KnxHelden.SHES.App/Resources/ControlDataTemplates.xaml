@@ -4,15 +4,18 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:KnxHelden.SHES.App.Resources">
 
+    <DataTemplate x:Key="ActionLabelTemplate">
+        <TextBlock Text="{Binding}" TextAlignment="Center" TextWrapping="Wrap" />
+    </DataTemplate>
+
     <DataTemplate x:Key="RequiredHeaderTemplate">
-        <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{Binding}" />
-            <TextBlock Text="*"
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="*"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                        Style="{ThemeResource CaptionTextBlockStyle}"
-                       FontWeight="Bold"
                        Margin="4,0,0,1"
                        VerticalAlignment="Bottom" />
-        </StackPanel>
+        </Grid>
     </DataTemplate>
 </ResourceDictionary>

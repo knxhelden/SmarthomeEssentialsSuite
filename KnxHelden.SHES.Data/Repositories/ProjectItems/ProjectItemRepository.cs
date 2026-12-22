@@ -58,6 +58,10 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 .Where(item => !item.EtsInactive);
             if (!includeDevices)
                 query = query.Where(item => !(item is Device));
+            else
+                query = query.Include(item => ((Device)item).Manufacturer)
+                    .Include(item => ((Device)item).KnxParticipants)
+                    .ThenInclude(participant => participant.Product);
 
             var roots = await query.Where(item => item.ProjectId == projectId && item.ParentId == null)
                 .ToListAsync();

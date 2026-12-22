@@ -11,6 +11,45 @@ namespace KnxHelden.SHES.Tests;
 [TestClass]
 public class ProjectItemEditorTests
 {
+    private static ProjectItemEditor ReadInfo(ProjectItem item) =>
+        new(new ObservableProjectItem(item), (_, _, _) => throw new InvalidOperationException());
+
+    [TestMethod]
+    public void ContainerCountsDevicesAcrossRooms()
+    {
+        Assert.AreEqual(0, ReadInfo(new Room()).DeviceCount);
+        Room FilledRoom() => new() { Children = { new Device(), new Device(), new Device() } };
+        var floor = ReadInfo(new Floor { Children = { FilledRoom(), FilledRoom() } });
+        Assert.IsTrue(floor.IsContainer);
+        Assert.AreEqual(6, floor.DeviceCount);
+    }
+
+    [TestMethod]
+    public void DeviceInfoUsesItsOwnProduct()
+    {
+        var editor = ReadInfo(new Device
+        {
+            KnxParticipants =
+            {
+                new KnxParticipant
+                {
+                    Product = new KnxProductInfo
+                    {
+                        ManufacturerName = "MDT", OrderNumber = "BE-GT2Tx.01", BusCurrent = 10
+                    }
+                }
+            }
+        });
+        Assert.IsFalse(editor.IsContainer);
+        Assert.AreEqual("MDT", editor.Manufacturer);
+        Assert.AreEqual("BE-GT2Tx.01", editor.OrderNumber);
+        Assert.AreEqual("10 mA", editor.BusCurrent);
+        var empty = ReadInfo(new Device());
+        Assert.AreEqual("–", empty.Manufacturer);
+        Assert.AreEqual("–", empty.OrderNumber);
+        Assert.AreEqual("–", empty.BusCurrent);
+    }
+
     [TestMethod]
     public async Task PhysicalAddressIsDeviceSpecificAndDoesNotCreateChanges()
     {

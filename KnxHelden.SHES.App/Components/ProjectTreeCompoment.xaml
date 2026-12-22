@@ -37,7 +37,7 @@
                         <DataTemplate x:DataType="observables:ObservableProjectItem">
                             <TreeViewItem ItemsSource="{x:Bind Children, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal">
-                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 4 0" />
+                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 8 0" FontSize="16" />
                                     <TextBlock Text="{x:Bind Name, Mode=OneWay}" />
                                     <TextBlock Style="{ThemeResource DetailCaptionStyle}" Margin="8,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
                                 </StackPanel>
@@ -62,23 +62,15 @@
                   ItemsSource="{x:Bind ViewModel.RestrictedProjectItemInfos}"
                   SelectedItem="{x:Bind ViewModel.NewProjectItemType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                   DisplayMemberPath="DisplayName"
-                  Width="300"
+                  HorizontalAlignment="Stretch"
                   Margin="0 0 0 12" />
 
                 <TextBox x:Uid="StructureView_ProjectTree_AddDialog_Name"
                  HeaderTemplate="{StaticResource RequiredHeaderTemplate}"
                  Text="{x:Bind ViewModel.NewProjectItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 Width="300" />
+                 HorizontalAlignment="Stretch" />
             </StackPanel>
         </ContentDialog>
-        <ContentDialog x:Name="DeleteDialog" x:Uid="ItemDelete" DefaultButton="None" CloseButtonStyle="{StaticResource DefaultButtonStyle}">
-            <ContentDialog.PrimaryButtonStyle>
-                <Style TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                    <Setter Property="Background" Value="#B91C1C" />
-                    <Setter Property="BorderBrush" Value="#B91C1C" />
-                    <Setter Property="Foreground" Value="White" />
-                </Style>
-            </ContentDialog.PrimaryButtonStyle>
-        </ContentDialog>
+        <ContentDialog x:Name="DeleteDialog" x:Uid="ItemDelete" DefaultButton="None" />
     </Grid>
 </UserControl>

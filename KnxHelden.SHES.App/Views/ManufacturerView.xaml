@@ -11,58 +11,57 @@
     mc:Ignorable="d"
     Loaded="{x:Bind ViewModel.Page_Loaded}">
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition MinWidth="350" Width="2*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition MinWidth="250" Width="1*" />
-        </Grid.ColumnDefinitions>
+    <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+        <Grid MinWidth="640">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MinWidth="350" Width="2*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition MinWidth="250" Width="1*" />
+            </Grid.ColumnDefinitions>
 
-        <ListView ItemsSource="{x:Bind ViewModel.Manufacturers, Mode=TwoWay}"
-                  SelectedItem="{x:Bind ViewModel.SelectedManufacturer, Mode=TwoWay}"
-                  Margin="16,36,16,0">
-            <ListView.Header>
-                <Grid Background="{ThemeResource SurfaceStrokeColorDefaultBrush}" Padding="16,4,12,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock x:Uid="ManufacturerView_List_Name" Grid.Column="2" />
-                </Grid>
-            </ListView.Header>
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="observables:ObservableManufacturer">
-                    <Grid>
+            <ListView ItemsSource="{x:Bind ViewModel.Manufacturers, Mode=TwoWay}"
+                      SelectedItem="{x:Bind ViewModel.SelectedManufacturer, Mode=TwoWay}"
+                      Margin="0,0,8,0">
+                <ListView.Header>
+                    <Grid Style="{StaticResource TableHeaderStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Column="1" Text="{x:Bind Name}" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="ManufacturerView_List_Name" />
                     </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="observables:ObservableManufacturer">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-        <controls:GridSplitter Grid.Column="1"
-               Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Bind Name}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
 
-        <ScrollViewer Grid.Column="2"
-                      HorizontalScrollMode="Disabled"
-                      VerticalScrollMode="Enabled"
-                      VerticalScrollBarVisibility="Auto"
-                      Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                      CornerRadius="0,10,10,0"
-              Padding="16">
-            <StackPanel>
-                <TextBlock x:Uid="ManufacturerView_Manufacturer_Details"
-                   Style="{ThemeResource SectionHeadingStyle}"
-                   Margin="0,0,0,24" />
-                <TextBox x:Uid="ManufacturerView_Manufacturer_Name"
-                 IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
-                 Text="{x:Bind ViewModel.SelectedManufacturer.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 LostFocus="{x:Bind ViewModel.InputField_LostFocus}"
-                 Margin="0,0,0,16" />
-            </StackPanel>
-        </ScrollViewer>
-    </Grid>
+            <controls:GridSplitter Grid.Column="1"
+                   Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
+
+            <Grid Grid.Column="2" Style="{StaticResource CardPanelStyle}">
+                <ScrollViewer>
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap" x:Uid="ManufacturerView_Manufacturer_Details"
+                           Style="{ThemeResource SectionHeadingStyle}"
+                           Margin="0,0,0,24" />
+                        <TextBox x:Uid="ManufacturerView_Manufacturer_Name"
+                         IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
+                         Text="{x:Bind ViewModel.SelectedManufacturer.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         LostFocus="{x:Bind ViewModel.InputField_LostFocus}"
+                         Margin="0,0,0,16" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
 </Page>

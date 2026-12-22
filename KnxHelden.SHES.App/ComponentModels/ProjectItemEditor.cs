@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.App.ComponentModels;
@@ -13,6 +14,20 @@ public sealed partial class ProjectItemEditor(
     public ObservableProjectItem Item { get; } = item;
 
     public bool ShowPhysicalAddress => Item.entity is Device;
+    public bool IsContainer => Item.entity is not Device;
+    public int DeviceCount => CountDevices(Item);
+
+    private static int CountDevices(ObservableProjectItem parent) =>
+        parent.Children.Sum(child => (child.entity is Device ? 1 : 0) + CountDevices(child));
+
+    private Device? SelectedDevice => Item.entity as Device;
+    private KnxHelden.SHES.Models.Entities.Knx.KnxProductInfo? Product =>
+        SelectedDevice?.KnxParticipants.Select(p => p.Product).FirstOrDefault(p => p != null);
+
+    public string Manufacturer => SelectedDevice?.Manufacturer?.Name ?? Product?.ManufacturerName ?? "–";
+    public string OrderNumber => SelectedDevice?.OrderNumber ?? Product?.OrderNumber ?? "–";
+    public string BusCurrent => Product?.BusCurrent is double current ? $"{current} mA" : "–";
+
     public string PhysicalAddress => Item.entity is Device device
         ? new ObservableDevice(device).PhysicalAddress : string.Empty;
 

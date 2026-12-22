@@ -42,7 +42,7 @@ public sealed partial class ProjectsView : Page
 
     private void ActionsOpened(object sender, object e)
     {
-        if (((MenuFlyout)sender).Target is Button { Parent: StackPanel { Parent: Grid tile } })
+        if (((MenuFlyout)sender).Target is Button { Parent: Grid { Parent: Grid tile } })
         {
             menuTile = tile;
             UpdateActions(tile);
@@ -58,7 +58,7 @@ public sealed partial class ProjectsView : Page
 
     private void UpdateActions(Grid tile)
     {
-        var actions = (StackPanel)tile.FindName("Actions");
+        var actions = (Grid)tile.FindName("Actions");
         var visible = tile == hoveredTile || tile == menuTile ||
             actions.Children.OfType<Button>().Any(button => button.FocusState != FocusState.Unfocused);
         actions.Opacity = visible ? 1 : 0;

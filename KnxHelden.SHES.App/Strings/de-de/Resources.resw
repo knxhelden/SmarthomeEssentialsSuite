@@ -987,4 +987,58 @@
   <data name="StructureView_SaveError.Message" xml:space="preserve">
     <value>Änderungen konnten nicht gespeichert werden.</value>
   </data>
+  <data name="ItemInfo_General.Header" xml:space="preserve">
+    <value>Allgemein</value>
+  </data>
+  <data name="ItemInfo_Info.Header" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="ItemInfo_DeviceCount.Text" xml:space="preserve">
+    <value>Anzahl Geräte</value>
+  </data>
+  <data name="ItemInfo_ContainerType.Text" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="ItemInfo_Manufacturer.Text" xml:space="preserve">
+    <value>Hersteller</value>
+  </data>
+  <data name="ItemInfo_OrderNumber.Text" xml:space="preserve">
+    <value>Hersteller Nr.</value>
+  </data>
+  <data name="ItemInfo_RailMounted.Text" xml:space="preserve">
+    <value>Hutschienenmontage</value>
+  </data>
+  <data name="ItemInfo_BusCurrent.Text" xml:space="preserve">
+    <value>Busstrom</value>
+  </data>
+  <data name="ItemInfo_Building" xml:space="preserve">
+    <value>Gebäude</value>
+  </data>
+  <data name="ItemInfo_BuildingPart" xml:space="preserve">
+    <value>Gebäudeteil</value>
+  </data>
+  <data name="ItemInfo_Floor" xml:space="preserve">
+    <value>Stockwerk</value>
+  </data>
+  <data name="ItemInfo_Room" xml:space="preserve">
+    <value>Raum</value>
+  </data>
+  <data name="ItemInfo_Cabinet" xml:space="preserve">
+    <value>Unterverteilung</value>
+  </data>
+  <data name="ItemInfo_Corridor" xml:space="preserve">
+    <value>Flur</value>
+  </data>
+  <data name="ItemInfo_Stair" xml:space="preserve">
+    <value>Treppe</value>
+  </data>
+  <data name="ItemInfo_Container" xml:space="preserve">
+    <value>Container</value>
+  </data>
+  <data name="ItemInfo_Yes" xml:space="preserve">
+    <value>JA</value>
+  </data>
+  <data name="ItemInfo_No" xml:space="preserve">
+    <value>NEIN</value>
+  </data>
 </root>

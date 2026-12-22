@@ -35,64 +35,60 @@
         </ControlTemplate>
     </Page.Resources>
 
-    <Grid VerticalAlignment="Stretch">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition MinWidth="200" Width="320" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition MinWidth="200" Width="*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition MinWidth="200" Width="280" />
-        </Grid.ColumnDefinitions>
+    <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+        <Grid MinWidth="880" VerticalAlignment="Stretch">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MinWidth="256" Width="320" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition MinWidth="256" Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition MinWidth="256" Width="280" />
+            </Grid.ColumnDefinitions>
 
-        <!-- PROJECT TREE -->
-        <Grid Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-              CornerRadius="10,0,0,10"
-              VerticalAlignment="Stretch"
-              Padding="16">
-            <components:ProjectTreeCompoment x:Name="ProjectTreeCompoment" VerticalAlignment="Stretch" />
+            <!-- PROJECT TREE -->
+            <Grid Style="{StaticResource CardPanelStyle}">
+                <components:ProjectTreeCompoment x:Name="ProjectTreeCompoment" VerticalAlignment="Stretch" />
+            </Grid>
+
+            <controls:GridSplitter Grid.Column="1"
+                                   Template="{StaticResource StructureSplitterTemplate}"
+                                   Background="Transparent" />
+
+            <!-- PROJECT ITEM TABS -->
+            <Grid Grid.Column="2"
+                  VerticalAlignment="Stretch"
+                  Margin="4,0">
+                <TabView x:Name="Tabs"
+                         Visibility="Collapsed"
+                         Style="{StaticResource StructureTabViewStyle}">
+
+                    <!-- DEVICES TAB -->
+                    <TabViewItem x:Uid="StructureView_DevicesTab"
+                                 IsClosable="False"
+                                 x:Name="DevicesTab">
+                        <TabViewItem.IconSource>
+                            <FontIconSource Glyph="&#xE772;" />
+                        </TabViewItem.IconSource>
+
+                        <components:ProjectItemDevicesComponent DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}" Margin="0,12,0,0" />
+                    </TabViewItem>
+                    <!-- CABINET TAB -->
+                    <TabViewItem x:Uid="StructureView_CabinetTab"
+                                 IsClosable="False"
+                                 x:Name="CabinetTab">
+                        <TabViewItem.IconSource>
+                            <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
+                        </TabViewItem.IconSource>
+
+                        <components:ProjectItemCabinetComponent x:Name="ProjectItemCabinetComponent" />
+                    </TabViewItem>
+                </TabView>
+            </Grid>
+            <controls:GridSplitter Grid.Column="3"
+                                   Template="{StaticResource StructureSplitterTemplate}"
+                                   Background="Transparent" />
+            <components:ProjectItemDetailsComponent Grid.Column="4" />
         </Grid>
-
-        <controls:GridSplitter Grid.Column="1"
-                               Template="{StaticResource StructureSplitterTemplate}"
-                               Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
-
-        <!-- PROJECT ITEM TABS -->
-        <Grid Grid.Column="2"
-              VerticalAlignment="Stretch"
-              Margin="16,0,16,0">
-            <TabView x:Name="Tabs"
-                     Visibility="Collapsed"
-                     CanDragTabs="False"
-                     CanReorderTabs="False"
-                     IsAddTabButtonVisible="False"
-                     TabWidthMode="SizeToContent">
-
-                <!-- DEVICES TAB -->
-                <TabViewItem x:Uid="StructureView_DevicesTab"
-                             IsClosable="False"
-                             x:Name="DevicesTab">
-                    <TabViewItem.IconSource>
-                        <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
-                    </TabViewItem.IconSource>
-
-                    <components:ProjectItemDevicesComponent DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}" Margin="0,12,0,0" />
-                </TabViewItem>
-                <!-- CABINET TAB -->
-                <TabViewItem x:Uid="StructureView_CabinetTab"
-                             IsClosable="False"
-                             x:Name="CabinetTab">
-                    <TabViewItem.IconSource>
-                        <FontIconSource FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF12E4;" />
-                    </TabViewItem.IconSource>
-
-                    <components:ProjectItemCabinetComponent x:Name="ProjectItemCabinetComponent" />
-                </TabViewItem>
-            </TabView>
-        </Grid>
-        <controls:GridSplitter Grid.Column="3"
-                               Template="{StaticResource StructureSplitterTemplate}"
-                               Background="Transparent" />
-        <components:ProjectItemDetailsComponent Grid.Column="4" Padding="12"
-            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="0,10,10,0" />
-    </Grid>
+    </ScrollViewer>
 </Page>

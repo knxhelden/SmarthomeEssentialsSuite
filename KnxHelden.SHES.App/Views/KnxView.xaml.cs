@@ -98,7 +98,7 @@ public sealed partial class KnxView : Page
                 var button = new ToggleButton
                 {
                     Tag = tab.ToString(), HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 9, 12, 9),
+                    HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 8, 12, 8),
                     Content = new TextBlock
                     {
                         Text = $"{labels[tab.ToString()]}  ·  {count}", TextWrapping = TextWrapping.Wrap
