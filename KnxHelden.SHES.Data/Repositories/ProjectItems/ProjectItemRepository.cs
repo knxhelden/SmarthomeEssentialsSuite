@@ -1,4 +1,5 @@
-﻿using KnxHelden.SHES.Models.Entities;
+﻿using KnxHelden.SHES.Models.Entities.Knx;
+using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using KnxHelden.SHES.Models.Observables;
@@ -49,12 +50,46 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             await SaveAndDetachAsync();
         }
 
+        public IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId) =>
+            _dbContext.KnxInstallations.AsNoTracking().Where(i => _dbContext.ProjectItems
+                .Any(p => p.Id == locationId && p.ProjectId == i.ProjectId)).OrderBy(i => i.Name).ToList();
+
+        public async Task SaveFunctionAsync(Guid locationId, Guid installationId, Guid? id, string name,
+            StandardFunctionType type)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            var externalId = BuildingFunction.EtsTypeId(type);
+            var installation = GetInstallations(locationId).Single(i => i.Id == installationId);
+            var function = id.HasValue
+                ? await _dbContext.BuildingFunctions.AsTracking().Include(f => f.FunctionType)
+                    .SingleAsync(f => f.Id == id && f.LocationId == locationId &&
+                        f.InstallationId == installationId && !f.EtsInactive)
+                : new BuildingFunction { ProjectId = installation.ProjectId, InstallationId = installationId,
+                    LocationId = locationId, Status = FunctionStatus.Draft };
+
+            // A rename must preserve unknown or deprecated ETS references.
+            if (!id.HasValue || BuildingFunction.ResolveType(function.Kind, function.FunctionType?.ExternalId) != type)
+            {
+                var definition = await _dbContext.Set<KnxFunctionType>().AsTracking()
+                    .SingleOrDefaultAsync(t => t.InstallationId == installationId && t.ExternalId == externalId);
+                if (definition == null)
+                {
+                    definition = new KnxFunctionType { InstallationId = installationId, ExternalId = externalId };
+                    _dbContext.Add(definition);
+                }
+                function.AssignType(definition);
+            }
+            function.Name = name.Trim();
+            if (!id.HasValue) _dbContext.Add(function);
+            await SaveAndDetachAsync();
+        }
+
         public IReadOnlyList<StructureFunction> GetFunctions(Guid locationId) =>
             _dbContext.BuildingFunctions
                 .Where(f => f.LocationId == locationId && !f.EtsInactive)
                 .OrderBy(f => f.Name)
                 .Select(f => new StructureFunction(f.Name, f.FunctionType == null
-                    ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId))
+                    ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId, f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId))
                 .ToList();
 
         /// <summary>Gets the project items tree for a project asynchronous.</summary>

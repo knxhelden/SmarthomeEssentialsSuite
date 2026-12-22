@@ -726,6 +726,21 @@
   <data name="StructureView_EmptyFunctions.Text" xml:space="preserve">
     <value>Diesem Element sind keine Funktionen zugeordnet.</value>
   </data>
+  <data name="Function_Custom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+  <data name="Function_LightSwitching" xml:space="preserve"><value>Licht schalten</value></data>
+  <data name="Function_LightDimming" xml:space="preserve"><value>Licht dimmen</value></data>
+  <data name="Function_SunProtection" xml:space="preserve"><value>Sonnenschutz</value></data>
+  <data name="Function_HeatingSwitching" xml:space="preserve"><value>Heizung (schaltende Stellgröße)</value></data>
+  <data name="Function_HeatingContinuous" xml:space="preserve"><value>Heizung (stetige Stellgröße)</value></data>
+  <data name="Function_SocketSwitching" xml:space="preserve"><value>Steckdose schalten</value></data>
+  <data name="Function_Add.Content" xml:space="preserve"><value>Funktion hinzufügen</value></data>
+  <data name="Function_Edit" xml:space="preserve"><value>Funktion bearbeiten</value></data>
+  <data name="Function_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Function_Type" xml:space="preserve"><value>Typ</value></data>
+  <data name="Function_Installation" xml:space="preserve"><value>Installation</value></data>
+  <data name="Function_Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Function_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Function_Error" xml:space="preserve"><value>Die Funktion konnte nicht gespeichert werden.</value></data>
   <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Gruppenadressen</value></data>
   <data name="GroupAddresses_Middle" xml:space="preserve"><value>Mittelgruppen</value></data>
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Assoziationen</value></data>

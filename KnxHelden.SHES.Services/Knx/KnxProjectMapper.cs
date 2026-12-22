@@ -252,9 +252,9 @@ internal static class KnxProjectMapper
             var function = new BuildingFunction
             {
                 ProjectId = project.Id, InstallationId = installation.Id, LocationId = item.Id,
-                ExternalId = source.Id, Name = source.Name, Kind = type?.ExternalId ?? "Unspecified",
-                FunctionType = type, FunctionTypeId = type?.Id, Status = FunctionStatus.Suggested
+                ExternalId = source.Id, Name = source.Name, Status = FunctionStatus.Suggested
             };
+            function.AssignType(type);
             foreach (var binding in source.Bindings)
             {
                 var address = groups[binding.GroupAddressId];

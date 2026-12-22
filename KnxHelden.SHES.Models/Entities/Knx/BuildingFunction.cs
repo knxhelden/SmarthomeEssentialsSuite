@@ -6,6 +6,18 @@ namespace KnxHelden.SHES.Models.Entities.Knx;
 
 public enum FunctionStatus { Suggested, Draft, Confirmed, Rejected }
 
+// ETS master data FunctionType numbers. 2–5 are deprecated.
+public enum StandardFunctionType
+{
+    Custom = 0,
+    LightSwitching = 1,
+    LightDimming = 6,
+    SunProtection = 7,
+    HeatingSwitching = 8,
+    HeatingContinuous = 9,
+    SocketSwitching = 10
+}
+
 public class KnxFunctionType : EntityBase
 {
     public Guid InstallationId { get; set; }
@@ -15,6 +27,35 @@ public class KnxFunctionType : EntityBase
 
 public class BuildingFunction : EntityBase
 {
+    public static string EtsTypeId(StandardFunctionType type) =>
+        Enum.IsDefined(type) ? $"FT-{(int)type}" : throw new ArgumentOutOfRangeException(nameof(type));
+
+    public static StandardFunctionType ResolveType(string kind, string externalId)
+    {
+        foreach (var value in Enum.GetValues<StandardFunctionType>())
+            if (kind == value.ToString()) return value;
+
+        var id = externalId ?? kind;
+        return id switch
+        {
+            "FT-2" => StandardFunctionType.LightDimming,
+            "FT-3" => StandardFunctionType.SunProtection,
+            // Both legacy heating types specify a percentage (DPST-5-1).
+            "FT-4" or "FT-5" => StandardFunctionType.HeatingContinuous,
+            _ => Array.Find(Enum.GetValues<StandardFunctionType>(),
+                value => id == EtsTypeId(value) || id == value.ToString())
+        };
+    }
+
+    public void AssignType(KnxFunctionType type)
+    {
+        if (type != null && type.InstallationId != InstallationId)
+            throw new ArgumentException("Function type belongs to another installation.", nameof(type));
+        FunctionType = type;
+        FunctionTypeId = type?.Id;
+        Kind = ResolveType(null, type?.ExternalId).ToString();
+    }
+
     public Guid ProjectId { get; set; }
     public Guid InstallationId { get; set; }
     public Guid? LocationId { get; set; }

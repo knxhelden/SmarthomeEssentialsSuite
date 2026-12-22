@@ -726,6 +726,21 @@
   <data name="StructureView_EmptyFunctions.Text" xml:space="preserve">
     <value>No functions are assigned to this item.</value>
   </data>
+  <data name="Function_Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Function_LightSwitching" xml:space="preserve"><value>Switchable light</value></data>
+  <data name="Function_LightDimming" xml:space="preserve"><value>Dimmable light</value></data>
+  <data name="Function_SunProtection" xml:space="preserve"><value>Sun protection</value></data>
+  <data name="Function_HeatingSwitching" xml:space="preserve"><value>Heating (switching variable)</value></data>
+  <data name="Function_HeatingContinuous" xml:space="preserve"><value>Heating (continuous variable)</value></data>
+  <data name="Function_SocketSwitching" xml:space="preserve"><value>Switchable socket</value></data>
+  <data name="Function_Add.Content" xml:space="preserve"><value>Add function</value></data>
+  <data name="Function_Edit" xml:space="preserve"><value>Edit function</value></data>
+  <data name="Function_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Function_Installation" xml:space="preserve"><value>Installation</value></data>
+  <data name="Function_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Function_Error" xml:space="preserve"><value>Could not save the function.</value></data>
   <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Group addresses</value></data>
   <data name="GroupAddresses_Middle" xml:space="preserve"><value>Middle groups</value></data>
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Associations</value></data>

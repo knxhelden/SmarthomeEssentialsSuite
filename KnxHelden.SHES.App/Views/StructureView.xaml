@@ -88,18 +88,24 @@
                             <FontIconSource Glyph="&#xE8FD;" />
                         </TabViewItem.IconSource>
                         <Grid Margin="0,12,0,0" DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}">
-                            <ListView ItemsSource="{Binding Functions}" SelectionMode="None">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Button x:Uid="Function_Add" Click="AddFunction" />
+                            <ListView Grid.Row="1" ItemsSource="{Binding Functions}" SelectionMode="None"
+                                      IsItemClickEnabled="True" ItemClick="EditFunction">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,6" Spacing="2">
                                             <TextBlock Text="{Binding Name}" />
-                                            <TextBlock Text="{Binding TypeName}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                            <TextBlock DataContextChanged="FunctionContextChanged" Style="{ThemeResource CaptionTextBlockStyle}"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
-                            <TextBlock x:Uid="StructureView_EmptyFunctions" Margin="12" TextWrapping="Wrap"
+                            <TextBlock Grid.Row="1" x:Uid="StructureView_EmptyFunctions" Margin="12" TextWrapping="Wrap"
                                        Visibility="{x:Bind ViewModel.Selection.ShowEmptyFunctions, Mode=OneWay}" />
                         </Grid>
                     </TabViewItem>
