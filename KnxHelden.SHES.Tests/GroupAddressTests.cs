@@ -9,6 +9,22 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public void MiddleGroupsListOnlyTheirOwnDirectAddresses()
+    {
+        var first = new GroupAddressNode(System.Guid.NewGuid(), "First", "");
+        var second = new GroupAddressNode(System.Guid.NewGuid(), "Second", "");
+        var light = new GroupAddressNode(System.Guid.NewGuid(), "Light", "", "1/1/1");
+        var dimmer = new GroupAddressNode(System.Guid.NewGuid(), "Dimmer", "", "1/1/2");
+        var blind = new GroupAddressNode(System.Guid.NewGuid(), "Blind", "", "1/2/1");
+        first.Children.AddRange([light, dimmer, new(System.Guid.NewGuid(), "Nested", "")]);
+
+        CollectionAssert.AreEqual(new[] { light, dimmer }, first.GroupAddresses);
+        Assert.IsEmpty(second.GroupAddresses);
+        second.Children.Add(blind);
+        CollectionAssert.AreEqual(new[] { blind }, second.GroupAddresses);
+    }
+
+    [TestMethod]
     public async Task GroupAddressTreeShowsLinksAndPersistsEditsAtEveryLevel()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
@@ -19,7 +35,8 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsEmpty(repository.Load(System.Guid.NewGuid()));
         var main = repository.Load(id).Single();
         var middle = main.Children.Single();
-        var address = middle.Children.First();
+        CollectionAssert.AreEqual(middle.Children, middle.GroupAddresses);
+        var address = middle.GroupAddresses.First();
         Assert.AreEqual("Light", address.Name);
         Assert.AreEqual(1, address.Associations.Count);
         Assert.IsEmpty(middle.Children.Last().Associations);

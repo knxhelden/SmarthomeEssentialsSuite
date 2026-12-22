@@ -36,7 +36,9 @@ public sealed partial class GroupAddressesView : Page
         Details.Header = resources.GetString(selected.IsAddress ? "GroupAddresses_Associations" :
             showMiddle ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
         Rows.DisplayMemberPath = selected.IsAddress ? "" : nameof(GroupAddressNode.Label);
-        Rows.ItemsSource = selected.IsAddress ? selected.Associations : selected.Children;
+        Rows.ItemsSource = selected.IsAddress ? selected.Associations :
+            selected.IsMainGroup ? selected.Children : selected.GroupAddresses;
+        Tabs.SelectedItem = Details;
     }
 
     private void SaveFields(object sender, RoutedEventArgs args) => Save();
