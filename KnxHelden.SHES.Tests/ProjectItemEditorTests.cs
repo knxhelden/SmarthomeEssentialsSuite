@@ -1,4 +1,6 @@
 using KnxHelden.SHES.App.ComponentModels;
+using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Observables;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -9,6 +11,32 @@ namespace KnxHelden.SHES.Tests;
 [TestClass]
 public class ProjectItemEditorTests
 {
+    [TestMethod]
+    public async Task PhysicalAddressIsDeviceSpecificAndDoesNotCreateChanges()
+    {
+        int saves = 0;
+        ProjectItemEditor Open(ProjectItem item) =>
+            new(new ObservableProjectItem(item), (_, _, _) =>
+            {
+                saves++;
+                return Task.FromResult(true);
+            });
+
+        var device = new Device { Name = "Sensor" };
+        var editor = Open(device);
+        Assert.IsTrue(editor.ShowPhysicalAddress);
+        Assert.AreEqual(string.Empty, editor.PhysicalAddress);
+
+        var line = new KnxLine { Area = new KnxArea { Number = 1 }, Number = 2 };
+        device.KnxParticipants.Add(new KnxParticipant { Line = line, Number = 3 });
+        device.KnxParticipants.Add(new KnxParticipant { Line = line, Number = 4 });
+        Assert.AreEqual("1.2.3, 1.2.4", editor.PhysicalAddress);
+        Assert.IsFalse(editor.HasChanges);
+        await editor.CommitAsync();
+        Assert.AreEqual(0, saves);
+        Assert.IsFalse(Open(new Cabinet()).ShowPhysicalAddress);
+    }
+
     [TestMethod]
     public async Task InvalidNameAndFailureKeepDraftForRetry()
     {

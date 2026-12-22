@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
 using System;
 using System.Threading.Tasks;
@@ -10,6 +11,10 @@ public sealed partial class ProjectItemEditor(
     Func<ObservableProjectItem, string, string, Task<bool>> save) : ObservableObject
 {
     public ObservableProjectItem Item { get; } = item;
+
+    public bool ShowPhysicalAddress => Item.entity is Device;
+    public string PhysicalAddress => Item.entity is Device device
+        ? new ObservableDevice(device).PhysicalAddress : string.Empty;
 
     [ObservableProperty]
     public partial string Name { get; set; } = item.Name ?? string.Empty;

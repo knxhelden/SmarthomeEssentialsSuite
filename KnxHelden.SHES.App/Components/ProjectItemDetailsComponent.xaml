@@ -11,6 +11,10 @@
             <TextBox x:Uid="StructureView_ProjectItemMetadata_Name"
                      LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
                      Text="{x:Bind ViewModel.Editor.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox x:Uid="StructureView_ProjectItemDetails_PhysicalKnxAddress"
+                     Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}"
+                     IsReadOnly="True"
+                     Text="{x:Bind ViewModel.Editor.PhysicalAddress, Mode=OneWay}" />
             <TextBox x:Uid="StructureView_ProjectItemMetadata_Description"
                      LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
                      Text="{x:Bind ViewModel.Editor.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

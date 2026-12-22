@@ -309,7 +309,7 @@
   <data name="StructureView_ProjectItemDetails_OrderNumber" xml:space="preserve">
     <value>Order number</value>
   </data>
-  <data name="StructureView_ProjectItemDetails_PhysicalKnxAddress" xml:space="preserve">
+  <data name="StructureView_ProjectItemDetails_PhysicalKnxAddress.Header" xml:space="preserve">
     <value>Physical address</value>
   </data>
   <data name="StructureView_ProjectItemDetails_RailMount" xml:space="preserve">
