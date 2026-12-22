@@ -44,6 +44,7 @@
                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF13CB;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Name="OpenHabNavigation" Content="openHAB" Tag="OpenHabView" Icon="Home" />
         </NavigationView.MenuItems>
         <Grid>
             <Grid.RowDefinitions>

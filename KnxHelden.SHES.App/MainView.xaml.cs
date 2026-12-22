@@ -176,6 +176,7 @@ namespace KnxHelden.SHES.App
                     nameof(GroupAddressesView) => typeof(GroupAddressesView),
                     nameof(StructureView) => typeof(StructureView),
                     nameof(MasterDataView) => typeof(MasterDataView),
+                    nameof(OpenHabView) => typeof(OpenHabView),
                     _ => null
                 };
             }
