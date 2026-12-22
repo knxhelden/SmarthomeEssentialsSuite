@@ -32,13 +32,13 @@
             <StackPanel>
                 <TreeView ItemsSource="{x:Bind ViewModel.ProjectItems, Mode=OneWay}"
                           SelectionMode="Single"
-                          SelectedItem="{x:Bind ViewModel.SelectedProjectItem, Mode=TwoWay}">
+                          SelectedItem="{x:Bind ViewModel.SelectedNode, Mode=TwoWay}">
                     <TreeView.ItemTemplate>
-                        <DataTemplate x:DataType="observables:ObservableProjectItem">
-                            <TreeViewItem ItemsSource="{x:Bind Children, Mode=OneWay}">
+                        <DataTemplate x:DataType="observables:IStructureNode">
+                            <TreeViewItem ItemsSource="{x:Bind TreeChildren}">
                                 <StackPanel Orientation="Horizontal">
-                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 8 0" FontSize="16" />
-                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" />
+                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{x:Bind Icon}" Margin="0 0 8 0" FontSize="16" />
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}" />
                                     <TextBlock Style="{ThemeResource DetailCaptionStyle}" Margin="8,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
                                 </StackPanel>
                             </TreeViewItem>

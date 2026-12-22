@@ -9,7 +9,7 @@ using System.Linq;
 
 namespace KnxHelden.SHES.Models.Observables
 {
-    public class ObservableProjectItem : ObservableBase<ProjectItem>
+    public class ObservableProjectItem : ObservableBase<ProjectItem>, IStructureNode
     {
         #region --- Properties ---
 
@@ -41,6 +41,43 @@ namespace KnxHelden.SHES.Models.Observables
         }
 
         public ObservableCollection<ObservableProjectItem> Children = new();
+
+        // Function leaves belong to the view only, never to the editable hierarchy.
+        private ObservableCollection<IStructureNode> _treeChildren;
+        public ObservableCollection<IStructureNode> TreeChildren
+        {
+            get
+            {
+                if (_treeChildren == null)
+                {
+                    _treeChildren = new(Children);
+                    Children.CollectionChanged += (_, change) =>
+                    {
+                        if (change.OldItems != null)
+                            foreach (ObservableProjectItem oldItem in change.OldItems)
+                                _treeChildren.Remove(oldItem);
+                        if (change.NewItems != null)
+                        {
+                            int index = change.NewStartingIndex;
+                            foreach (ObservableProjectItem newItem in change.NewItems)
+                                _treeChildren.Insert(index++, newItem);
+                        }
+                        if (change.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                            while (_treeChildren.FirstOrDefault() is ObservableProjectItem)
+                                _treeChildren.RemoveAt(0);
+                    };
+                }
+                return _treeChildren;
+            }
+        }
+
+        public void SetFunctions(System.Collections.Generic.IReadOnlyList<StructureFunction> functions)
+        {
+            if (TreeChildren.OfType<StructureFunction>().SequenceEqual(functions)) return;
+            while (TreeChildren.Count > Children.Count)
+                TreeChildren.RemoveAt(TreeChildren.Count - 1);
+            foreach (var function in functions) TreeChildren.Add(function);
+        }
 
         public ObservableProjectItem Parent
         {

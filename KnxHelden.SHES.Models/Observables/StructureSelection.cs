@@ -1,5 +1,6 @@
 using KnxHelden.SHES.Models.Entities;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 #nullable enable
 
@@ -7,8 +8,21 @@ namespace KnxHelden.SHES.Models.Observables;
 
 public sealed record StructureDevice(ObservableProjectItem Location, ObservableDevice Device);
 
+public interface IStructureNode
+{
+    string Name { get; }
+    string Icon { get; }
+    bool IsInactive { get; }
+    ObservableCollection<IStructureNode>? TreeChildren { get; }
+}
+
 public sealed record StructureFunction(string Name, string? TypeName, System.Guid Id,
-    Entities.Knx.StandardFunctionType StandardType, System.Guid InstallationId);
+    Entities.Knx.StandardFunctionType StandardType, System.Guid InstallationId) : IStructureNode
+{
+    public string Icon => "\U000F0295"; // mdi-function
+    public bool IsInactive => false;
+    public ObservableCollection<IStructureNode>? TreeChildren => null;
+}
 
 public sealed class StructureSelection
 {
@@ -26,6 +40,8 @@ public sealed class StructureSelection
         Location = item;
         IsContainer = item?.entity is not (null or Device);
         Functions = IsContainer && getFunctions != null ? getFunctions(item!.entity.Id) : [];
+        if (IsContainer && getFunctions != null)
+            item!.SetFunctions(Functions);
         ShowCabinet = item?.entity is Cabinet;
         var devices = new List<StructureDevice>();
         if (item != null)

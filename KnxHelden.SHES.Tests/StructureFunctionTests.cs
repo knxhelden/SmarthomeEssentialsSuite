@@ -92,10 +92,38 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
 
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var lookup = await repository.GetProjectFunctionsAsync(id);
+        var node = new ObservableProjectItem(room);
+        node.SetFunctions(lookup[room.Id].ToArray());
+        var leaf = (StructureFunction)node.TreeChildren.Single();
+        Assert.AreEqual("Wall", leaf.Name);
+        Assert.IsNull(leaf.TreeChildren);
+        Assert.AreNotEqual(node.Icon, leaf.Icon);
+        Assert.AreNotEqual(new ObservableProjectItem(new Device()).Icon, leaf.Icon);
+        Assert.AreEqual("Ceiling", lookup[floor.Id].Single().Name);
+
+        var children = node.TreeChildren;
+        db.BuildingFunctions.Add(new BuildingFunction
+        {
+            ProjectId = id, InstallationId = functions["F1"].InstallationId,
+            LocationId = room.Id, Name = "Custom", Kind = "Custom"
+        });
+        await db.SaveChangesAsync();
+        var refreshed = new StructureSelection(node, repository.GetFunctions);
+        Assert.AreSame(children, node.TreeChildren);
+        CollectionAssert.AreEqual(new[] { "Custom", "Wall" }, children.Select(c => c.Name).ToArray());
+        CollectionAssert.AreEqual(refreshed.Functions.ToArray(), children.OfType<StructureFunction>().ToArray());
+        Assert.IsEmpty(node.Children);
+        var device = new ObservableProjectItem(new Device());
+        node.Children.Add(device);
+        Assert.AreSame(device, children.First());
+        node.Children.Remove(device);
+        Assert.HasCount(2, children);
+
         StructureSelection Select(ProjectItem item) => new(new ObservableProjectItem(item), repository.GetFunctions);
         Assert.AreEqual(new StructureFunction("Ceiling", "Lighting", functions["F1"].Id,
             StandardFunctionType.LightSwitching, functions["F1"].InstallationId), Select(floor).Functions.Single());
-        Assert.AreEqual("Wall", Select(room).Functions.Single().Name);
+        Assert.AreEqual("Wall", Select(room).Functions.Last().Name);
         Assert.IsTrue(Select(new Corridor()).ShowEmptyFunctions);
         Assert.IsFalse(Select(new Device()).IsContainer);
         Assert.IsEmpty(new StructureSelection(null, repository.GetFunctions).Functions);

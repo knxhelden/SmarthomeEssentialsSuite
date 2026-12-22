@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using KnxHelden.SHES.Data.Repositories.ProjectItems;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using KnxHelden.SHES.App.Messages;
@@ -26,6 +27,7 @@ namespace KnxHelden.SHES.App.ComponentModels
     public sealed class ProjectTreeComponentModel : ObservableRecipient
     {
         private readonly IProjectItemService _projectItemService;
+        private readonly IProjectItemRepository _repository;
         private readonly ResourceLoader _resources;
 
         #region --- Properties ---
@@ -44,20 +46,21 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         public ObservableCollection<ProjectItemTypeInfo> RestrictedProjectItemInfos { get; } = new ObservableCollection<ProjectItemTypeInfo>();
 
-        private ObservableProjectItem? _selectedProjectItem;
-        public ObservableProjectItem? SelectedProjectItem
+        private ObservableProjectItem? SelectedProjectItem => SelectedNode as ObservableProjectItem;
+        private IStructureNode? _selectedNode;
+        public IStructureNode? SelectedNode
         {
-            get => _selectedProjectItem;
+            get => _selectedNode;
             set
             {
-                SetProperty(ref _selectedProjectItem, value);
+                SetProperty(ref _selectedNode, value);
                 this.UpdateProjectItemTypes();
 
                 AddProjectItemDialogCommand.NotifyCanExecuteChanged();
                 DeleteProjectItemCommand.NotifyCanExecuteChanged();
 
                 // Set current project item
-                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(value));
+                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(SelectedProjectItem));
             }
         }
 
@@ -103,9 +106,10 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         #region --- Constructor ---
 
-        public ProjectTreeComponentModel(IProjectItemService projectItemService, ResourceLoader resources)
+        public ProjectTreeComponentModel(IProjectItemService projectItemService, ResourceLoader resources, IProjectItemRepository repository)
         {
             _resources = resources;
+            _repository = repository;
             this._projectItemService = projectItemService;
 
             // Commands
@@ -129,13 +133,17 @@ namespace KnxHelden.SHES.App.ComponentModels
                 return;
             }
             var projectItems = await this._projectItemService.GetItemsForProjectAsync(this.CurrentProject, true);
+            var functions = await _repository.GetProjectFunctionsAsync(CurrentProject.Id);
+            foreach (var item in projectItems.Traverse(pi => pi.Children))
+                if (functions.Contains(item.Id) && item.entity is not Device)
+                    item.SetFunctions(functions[item.Id].ToArray());
             // The user may have closed or switched projects while the tree was loading.
             if (sender is FrameworkElement { IsLoaded: false } ||
                 WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response?.Id != CurrentProject.Id)
                 return;
             this.ProjectItems.Clear();
             this.ProjectItems.AddRange(projectItems);
-            this.SelectedProjectItem = projectItems.FirstOrDefault();
+            this.SelectedNode = projectItems.FirstOrDefault();
             this.IsTreeLoading = false;
         }
 
@@ -213,7 +221,7 @@ namespace KnxHelden.SHES.App.ComponentModels
                 return;
             }
             siblings.Remove(selected);
-            SelectedProjectItem = parent ?? ProjectItems.FirstOrDefault();
+            SelectedNode = parent ?? ProjectItems.FirstOrDefault();
         }
 
         #endregion

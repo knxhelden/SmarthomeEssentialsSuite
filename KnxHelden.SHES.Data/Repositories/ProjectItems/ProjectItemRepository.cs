@@ -1,8 +1,8 @@
-﻿using KnxHelden.SHES.Models.Entities.Knx;
-using KnxHelden.SHES.Models.Entities;
+﻿using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using KnxHelden.SHES.Models.Observables;
+using KnxHelden.SHES.Models.Entities.Knx;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,6 +50,18 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             await SaveAndDetachAsync();
         }
 
+        private sealed record LocatedFunction(Guid LocationId, StructureFunction Function);
+
+        private IQueryable<LocatedFunction> ActiveFunctions(Guid? projectId, Guid? locationId) =>
+            _dbContext.BuildingFunctions
+                .Where(f => !f.EtsInactive && f.LocationId.HasValue
+                    && (projectId == null || f.ProjectId == projectId)
+                    && (locationId == null || f.LocationId == locationId))
+                .OrderBy(f => f.Name).ThenBy(f => f.Id)
+                .Select(f => new LocatedFunction(f.LocationId.Value, new StructureFunction(f.Name,
+                    f.FunctionType == null ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId,
+                    f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId)));
+
         public IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId) =>
             _dbContext.KnxInstallations.AsNoTracking().Where(i => _dbContext.ProjectItems
                 .Any(p => p.Id == locationId && p.ProjectId == i.ProjectId)).OrderBy(i => i.Name).ToList();
@@ -84,13 +96,11 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             await SaveAndDetachAsync();
         }
 
+        public async Task<ILookup<Guid, StructureFunction>> GetProjectFunctionsAsync(Guid projectId) =>
+            (await ActiveFunctions(projectId, null).ToListAsync()).ToLookup(f => f.LocationId, f => f.Function);
+
         public IReadOnlyList<StructureFunction> GetFunctions(Guid locationId) =>
-            _dbContext.BuildingFunctions
-                .Where(f => f.LocationId == locationId && !f.EtsInactive)
-                .OrderBy(f => f.Name)
-                .Select(f => new StructureFunction(f.Name, f.FunctionType == null
-                    ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId, f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId))
-                .ToList();
+            ActiveFunctions(null, locationId).AsEnumerable().Select(f => f.Function).ToList();
 
         /// <summary>Gets the project items tree for a project asynchronous.</summary>
         /// <param name="projectId">The project identifier.</param>
