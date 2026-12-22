@@ -22,19 +22,59 @@ public sealed partial class ProjectsView : Page
         InitializeComponent();
     }
 
-    private void OpenRow(object sender, DoubleTappedRoutedEventArgs e)
+    private Grid? hoveredTile;
+    private Grid? menuTile;
+
+    private void TileEntered(object sender, PointerRoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: ObservableProject project }) return;
-        ViewModel.SelectedProject = project;
-        ViewModel.OpenProjectCommand.Execute(null);
-        e.Handled = true;
+        hoveredTile = (Grid)sender;
+        UpdateActions(hoveredTile);
     }
 
-    private void HandleActionsDoubleTap(object sender, DoubleTappedRoutedEventArgs e) => e.Handled = true;
+    private void TileExited(object sender, PointerRoutedEventArgs e)
+    {
+        var tile = (Grid)sender;
+        if (hoveredTile == tile) hoveredTile = null;
+        UpdateActions(tile);
+    }
+
+    private void TileFocusChanged(object sender, RoutedEventArgs e) => UpdateActions((Grid)sender);
+
+    private void ActionsOpened(object sender, object e)
+    {
+        if (((MenuFlyout)sender).Target is Button { Parent: StackPanel { Parent: Grid tile } })
+        {
+            menuTile = tile;
+            UpdateActions(tile);
+        }
+    }
+
+    private void ActionsClosed(object sender, object e)
+    {
+        var tile = menuTile;
+        menuTile = null;
+        if (tile != null) UpdateActions(tile);
+    }
+
+    private void UpdateActions(Grid tile)
+    {
+        var actions = (StackPanel)tile.FindName("Actions");
+        var visible = tile == hoveredTile || tile == menuTile ||
+            actions.Children.OfType<Button>().Any(button => button.FocusState != FocusState.Unfocused);
+        actions.Opacity = visible ? 1 : 0;
+    }
+
+    private void IgnoreActionsDoubleTap(object sender, DoubleTappedRoutedEventArgs e) => e.Handled = true;
+
+    private void OpenTile(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        OpenProject(sender, e);
+    }
 
     private void OpenProject(object sender, RoutedEventArgs e)
     {
-        if (sender is not MenuFlyoutItem { Tag: ObservableProject project }) return;
+        if (sender is not FrameworkElement { Tag: ObservableProject project }) return;
         ViewModel.SelectedProject = project;
         ViewModel.OpenProjectCommand.Execute(null);
     }
@@ -77,7 +117,10 @@ public sealed partial class ProjectsView : Page
 
     private async void EditProject(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: ObservableProject project } && App.MainWindow is MainView window)
+        if (sender is Button { Tag: ObservableProject project } && App.MainWindow is MainView window)
+        {
             await window.EditProjectAsync(project);
+            ViewModel.RefreshProjects();
+        }
     }
 }

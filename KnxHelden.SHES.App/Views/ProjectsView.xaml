@@ -16,11 +16,25 @@
         <converters:BoolToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Page.Resources>
 
-    <Grid>
+    <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="ProjectTileBrush" Color="White" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="ProjectTileBrush" Color="{ThemeResource SolidBackgroundFillColorTertiary}" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="ProjectTileBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+            </ResourceDictionary>
+        </Grid.Resources>
         <!-- PROJECT LIST -->
         <Grid Padding="16" RowDefinitions="Auto,*">
-            <StackPanel Orientation="Horizontal"
-                        Margin="0,0,0,16">
+            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,16">
                 <SplitButton Command="{x:Bind ViewModel.OpenAddProjectDialogCommand}"
                              CommandParameter="{Binding ElementName=AddProjectDialog}"
                              Margin="0,0,8,0">
@@ -38,66 +52,62 @@
                     </SplitButton.Flyout>
                 </SplitButton>
 
-            </StackPanel>
-            <ListView Grid.Row="1" x:Name="ProjectList"
-                      ItemsSource="{x:Bind ViewModel.ProjectList}"
-                      SelectedItem="{x:Bind ViewModel.SelectedProject, Mode=TwoWay}"
-                      SelectionMode="Single">
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    </Style>
-                </ListView.ItemContainerStyle>
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="observables:ObservableProject">
-                        <Grid Padding="8" DoubleTapped="OpenRow" Background="Transparent">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <FontIcon Grid.RowSpan="2" FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF07D2;" Foreground="{ThemeResource DetailBrush}" FontSize="30" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{x:Bind Name, Mode=OneWay}"
-                                       Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                       Margin="12,4,0,0" />
-                            <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal">
-                                <TextBlock x:Uid="ProjectList_Number"
-                                           Style="{ThemeResource BodyTextBlockStyle}"
-                                           Margin="12,0,0,4" />
-                                <TextBlock Text="{x:Bind Number, Mode=OneWay}"
-                                           Style="{ThemeResource BodyTextBlockStyle}"
-                                           Margin="4,0,0,4" />
-                            </StackPanel>
-                            <Border Grid.Column="2" Grid.RowSpan="2" Background="{ThemeResource ControlFillColorTertiaryBrush}" CornerRadius="8" Padding="8,4" Margin="12,12,0,12">
-                                <TextBlock Text="{x:Bind State, Mode=OneWay}" Style="{ThemeResource DetailCaptionStyle}" />
-                            </Border>
-                            <Button Grid.Column="3" Grid.RowSpan="2" Margin="8,0,0,0"
-                                    x:Uid="ProjectActionsButton" Style="{StaticResource SubtleButtonStyle}"
-                                    DoubleTapped="HandleActionsDoubleTap">
-                                <SymbolIcon Symbol="More" />
-                                <Button.Flyout>
-                                    <MenuFlyout>
-                                        <MenuFlyoutItem x:Uid="ProjectAction_Open" Icon="OpenFile" Tag="{x:Bind}" Click="OpenProject" />
-                                        <MenuFlyoutItem x:Uid="ProjectAction_Edit" Icon="Edit" Tag="{x:Bind}" Click="EditProject" />
-                                        <MenuFlyoutItem x:Uid="Revision_Update" Tag="{x:Bind}" Click="Reimport" />
-                                        <MenuFlyoutItem x:Uid="Revision_History" Tag="{x:Bind}" Click="History" />
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Uid="ProjectAction_Delete" Icon="Delete" Tag="{x:Bind}" Click="DeleteProject" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-                        </Grid>
-                        
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                <Grid Grid.Column="1" MaxWidth="420">
+                    <TextBox x:Uid="ProjectSearch" Padding="36,4,8,4"
+                             Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <FontIcon Glyph="&#xE721;" FontSize="16" HorizontalAlignment="Left" Margin="12,0,0,0" IsHitTestVisible="False" />
+                </Grid>
+            </Grid>
+            <TextBlock Grid.Row="1" x:Uid="ProjectSearchEmpty" HorizontalAlignment="Center" Margin="0,32,0,0"
+                       Visibility="{x:Bind ViewModel.NoMatches, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" Margin="-8,-8,-8,-12">
+                <ItemsRepeater Margin="8,8,8,12" ItemsSource="{x:Bind ViewModel.VisibleProjects, Mode=OneWay}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout MinItemWidth="264" MinItemHeight="244" MinColumnSpacing="16"
+                                           MinRowSpacing="16" ItemsStretch="Fill" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="observables:ObservableProject">
+                            <Grid Tag="{x:Bind}" DoubleTapped="OpenTile"
+                                  PointerEntered="TileEntered" PointerExited="TileExited" GotFocus="TileFocusChanged"
+                                  LostFocus="TileFocusChanged" RowDefinitions="*,Auto" Padding="8" CornerRadius="8"
+                                  Background="{ThemeResource ProjectTileBrush}" Translation="0,0,8"
+                                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <Grid.Shadow>
+                                    <ThemeShadow />
+                                </Grid.Shadow>
+                                <StackPanel Padding="4,12" Spacing="4">
+                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF07D2;"
+                                              FontSize="72" Foreground="{ThemeResource DetailBrush}" Margin="0,0,0,8" />
+                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextAlignment="Center"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"
+                                               MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind Number, Mode=OneWay}" TextAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <StackPanel x:Name="Actions" Grid.Row="1" Orientation="Horizontal" Spacing="4"
+                                            HorizontalAlignment="Center" Opacity="0" Background="Transparent"
+                                            DoubleTapped="IgnoreActionsDoubleTap">
+                                    <Button x:Uid="ProjectAction_Edit" Tag="{x:Bind}" Click="EditProject" />
+                                    <Button x:Uid="ProjectExport" IsEnabled="False" />
+                                    <Button x:Uid="ProjectActionsButton" Style="{StaticResource SubtleButtonStyle}">
+                                        <SymbolIcon Symbol="More" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Opened="ActionsOpened" Closed="ActionsClosed">
+                                                <MenuFlyoutItem x:Uid="ProjectAction_Open" Icon="OpenFile" Tag="{x:Bind}" Click="OpenProject" />
+                                                <MenuFlyoutItem x:Uid="Revision_Update" Tag="{x:Bind}" Click="Reimport" />
+                                                <MenuFlyoutItem x:Uid="Revision_History" Tag="{x:Bind}" Click="History" />
+                                                <MenuFlyoutSeparator />
+                                                <MenuFlyoutItem x:Uid="ProjectAction_Delete" Icon="Delete" Tag="{x:Bind}" Click="DeleteProject" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
         </Grid>
 
         <ContentDialog x:Name="DeleteDialog" x:Uid="ProjectDelete" DefaultButton="None" CloseButtonStyle="{StaticResource DefaultButtonStyle}">

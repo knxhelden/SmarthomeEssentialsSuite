@@ -933,7 +933,16 @@
   <data name="ProjectAction_Open.Text" xml:space="preserve">
     <value>Open</value>
   </data>
-  <data name="ProjectAction_Edit.Text" xml:space="preserve">
+  <data name="ProjectSearch.PlaceholderText" xml:space="preserve">
+    <value>Search projects</value>
+  </data>
+  <data name="ProjectSearchEmpty.Text" xml:space="preserve">
+    <value>No projects found</value>
+  </data>
+  <data name="ProjectExport.Content" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ProjectAction_Edit.Content" xml:space="preserve">
     <value>Edit</value>
   </data>
   <data name="ProjectAction_Delete.Text" xml:space="preserve">

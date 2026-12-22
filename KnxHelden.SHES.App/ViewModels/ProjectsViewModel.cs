@@ -16,7 +16,6 @@ using Microsoft.Windows.ApplicationModel.Resources;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -35,7 +34,29 @@ namespace KnxHelden.SHES.App.ViewModels
 
         #region --- Properties: Project List ---
 
-        public ObservableCollection<ObservableProject> ProjectList { get; set; } = new ObservableCollection<ObservableProject>();
+        private readonly List<ObservableProject> projects = new();
+        private string searchText = string.Empty;
+
+        public string SearchText
+        {
+            get => searchText;
+            set
+            {
+                if (SetProperty(ref searchText, value)) RefreshProjects();
+            }
+        }
+
+        public ObservableProject[] VisibleProjects { get; private set; } = [];
+        public bool NoMatches => SearchText.Length > 0 && VisibleProjects.Length == 0;
+
+        public void RefreshProjects()
+        {
+            VisibleProjects = projects.Where(project =>
+                project.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+                project.Number.Contains(SearchText, StringComparison.OrdinalIgnoreCase)).ToArray();
+            OnPropertyChanged(nameof(VisibleProjects));
+            OnPropertyChanged(nameof(NoMatches));
+        }
 
         private ObservableProject newProject = new ObservableProject(new Project());
         public ObservableProject NewProject
@@ -135,9 +156,10 @@ namespace KnxHelden.SHES.App.ViewModels
         {
             var projects = await _projectService.GetAllAsync();
             var active = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response;
-            ProjectList.Clear();
+            this.projects.Clear();
             foreach (var project in projects)
-                ProjectList.Add(active != null && active.Id == project.Id ? active : project);
+                this.projects.Add(active != null && active.Id == project.Id ? active : project);
+            RefreshProjects();
         }
 
         #endregion
@@ -158,7 +180,8 @@ namespace KnxHelden.SHES.App.ViewModels
                 ShowPersistenceError();
                 return;
             }
-            ProjectList.Add(NewProject);
+            projects.Add(NewProject);
+            RefreshProjects();
 
             WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
             {
@@ -204,7 +227,8 @@ namespace KnxHelden.SHES.App.ViewModels
             }
             SelectedProject = null;
 
-            ProjectList.Remove(project);
+            projects.Remove(project);
+            RefreshProjects();
             var active = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response;
             if (active?.Id == project.Id)
                 WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(null));
@@ -343,7 +367,8 @@ namespace KnxHelden.SHES.App.ViewModels
 
             if (result.Successful)
             {
-                ProjectList.Add(result.Data.Project);
+                projects.Add(result.Data.Project);
+                RefreshProjects();
                 SelectedProject = result.Data.Project;
                 OpenProject();
                 var analysis = result.Data.Analysis;
