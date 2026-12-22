@@ -435,4 +435,31 @@
   <data name="KnxImport_InvalidDatapointType" xml:space="preserve">
     <value>Ungültige Datenpunkttypen</value>
   </data>
+  <data name="KnxAnalysis_Summary" xml:space="preserve">
+    <value>{0} Signale und {1} Funktionsvorschläge</value>
+  </data>
+  <data name="KnxAnalysis_UnusedAddress" xml:space="preserve">
+    <value>Unverknüpfte Gruppenadressen</value>
+  </data>
+  <data name="KnxAnalysis_MissingType" xml:space="preserve">
+    <value>Fehlende Datenpunkttypen</value>
+  </data>
+  <data name="KnxAnalysis_IncompatibleTypes" xml:space="preserve">
+    <value>Unvereinbare DPT-Haupttypen</value>
+  </data>
+  <data name="KnxAnalysis_DifferentSubtypes" xml:space="preserve">
+    <value>Abweichende DPT-Untertypen</value>
+  </data>
+  <data name="KnxAnalysis_IncompatibleSize" xml:space="preserve">
+    <value>Unvereinbare Bitlängen</value>
+  </data>
+  <data name="KnxAnalysis_UnlinkedObject" xml:space="preserve">
+    <value>Unverknüpfte Objekte</value>
+  </data>
+  <data name="KnxAnalysis_DisabledCommunication" xml:space="preserve">
+    <value>Verknüpfungen mit deaktivierter Kommunikation</value>
+  </data>
+  <data name="KnxAnalysis_AmbiguousSignals" xml:space="preserve">
+    <value>Mehrdeutige Signale</value>
+  </data>
 </root>

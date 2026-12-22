@@ -2,11 +2,19 @@
 
 **Phase 2 draft** · December 21, 2026
 
-## Implementation status for phases 2.1 through 2.5
+## Implementation status for phases 2.1 through 2.6
 
-The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Functions, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
+The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Confirmed function mappings, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
 
 The reader resolves short and full group address IDs within each installation. It preserves link order and treats the first Links entry as the sending address. Legacy Send and Receive elements carry the direction explicitly. Object and address DPT lists are independent. Missing types remain unset. The project repository reuses the shared DPT catalog by main number and optional subtype when saving a new project.
+
+### Semantic analysis during import
+
+Call [KnxAnalyzer.Analyze](../KnxHelden.SHES.Knx/KnxAnalysis.cs) on the reader result. The desktop import service returns the analysis in KnxImportData.Analysis and displays counts after device import. Analysis is read-only and scoped to each installation. Suggestions are transient and require review before use for export or cabinet planning.
+
+- An unused address has no imported association. An address with linked objects can still lack a known type. The analyzer compares alternative DPT sets across the address and all linked objects, allowing a main type to match a specific subtype. Different subtypes are reported separately from incompatible main types and lengths. A mismatch alone cannot establish faulty operation.
+- Signals identify the source device, object, channel, address, selected type, sending indicator and function text. The analyzer uses object flags and German or English text cues to distinguish writable commands from transmitting status objects. A signal is counted per classified object-address link. Type conflicts, ambiguous type choices and disabled communication prevent automatic classification of the affected links.
+- Suggestions group commands and related signals for switching, dimming, blinds and heating by device and channel. Without a channel only links of the same object can be combined. Multiple addresses of one object are preserved without choosing an export target. Competing objects for the same role suppress that family on the channel. A suggestion can consist of a single command and does not establish a physical circuit, room assignment or verified feedback pair.
 
 ### Standalone ETS reader
 

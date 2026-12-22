@@ -26,10 +26,12 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
                 return Error("AlreadyExists");
 
             var existing = await manufacturers.GetAllAsync();
-            var project = await Task.Run(() => KnxProjectMapper.Map(source, existing));
+            var (project, analysis) = await Task.Run(() =>
+                (KnxProjectMapper.Map(source, existing), KnxAnalyzer.Analyze(source)));
             var data = new KnxImportData
             {
                 Project = new ObservableProject(project),
+                Analysis = analysis,
                 Warnings = source.Warnings,
                 Source = source,
                 Products = source.Products.Select(p => new KnxProduct

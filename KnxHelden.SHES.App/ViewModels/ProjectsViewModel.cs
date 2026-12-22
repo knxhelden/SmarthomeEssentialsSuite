@@ -311,11 +311,22 @@ namespace KnxHelden.SHES.App.ViewModels
             if (result.Successful)
             {
                 ProjectList.Add(result.Data.Project);
-                if (result.Data.Warnings.Count > 0)
+                var analysis = result.Data.Analysis;
+                var summary = result.Data.Warnings.GroupBy(w => w.Code)
+                    .Select(group => $"{_resourceLoader.GetString("KnxImport_" + group.Key)} ({group.Count()})").ToList();
+                if (options.ImportDevices)
                 {
-                    var summary = result.Data.Warnings.GroupBy(w => w.Code)
-                        .Select(group => $"{_resourceLoader.GetString("KnxImport_" + group.Key)} ({group.Count()})");
-                    ShowImportMessage(InfoBarSeverity.Warning, string.Join(", ", summary));
+                    summary.Add(string.Format(_resourceLoader.GetString("KnxAnalysis_Summary"),
+                        analysis.Signals.Count, analysis.Suggestions.Count));
+                    summary.AddRange(analysis.Findings.GroupBy(f => f.Kind)
+                        .Select(group => $"{_resourceLoader.GetString("KnxAnalysis_" + group.Key)} ({group.Count()})"));
+                }
+                if (summary.Count > 0)
+                {
+                    var warning = result.Data.Warnings.Count > 0 || analysis.Findings.Any(f =>
+                        f.Kind != KnxHelden.SHES.Knx.KnxFindingKind.UnusedAddress);
+                    ShowImportMessage(warning ? InfoBarSeverity.Warning : InfoBarSeverity.Informational,
+                        string.Join(", ", summary));
                 }
             }
             else
@@ -330,8 +341,12 @@ namespace KnxHelden.SHES.App.ViewModels
             {
                 IsOpen = true,
                 Severity = severity,
-                Title = _resourceLoader.GetString(severity == InfoBarSeverity.Warning
-                    ? "MainView_AppBar_Warning" : "MainView_AppBar_Error"),
+                Title = _resourceLoader.GetString(severity switch
+                {
+                    InfoBarSeverity.Warning => "MainView_AppBar_Warning",
+                    InfoBarSeverity.Informational => "MainView_AppBar_Info",
+                    _ => "MainView_AppBar_Error"
+                }),
                 Message = message
             }));
         }
