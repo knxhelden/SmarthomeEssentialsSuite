@@ -6,6 +6,7 @@ using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Data.Repositories;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
+using KnxHelden.SHES.Services.ProjectItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -50,7 +51,11 @@ public sealed class DatabaseTests
         db.ChangeTracker.Clear();
 
         IProjectItemRepository repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
-        await repository.DeleteAsync(floor);
+        IProjectItemService service = new ProjectItemService(new(), NullLogger<ProjectItemService>.Instance, repository);
+        var visibleTree = await repository.GetProjectItemTreeAsync(project.Id, false);
+        var selected = visibleTree.Single().Children.Single(item => item.Id == floor.Id);
+        Assert.IsTrue(await service.DeleteAsync(new ObservableProjectItem(selected)));
+        db.ChangeTracker.Clear();
         var root = (await repository.GetProjectItemTreeAsync(project.Id, true)).Single();
         var upper = root.Children.Single();
         Assert.AreEqual(sibling.Id, upper.Id);

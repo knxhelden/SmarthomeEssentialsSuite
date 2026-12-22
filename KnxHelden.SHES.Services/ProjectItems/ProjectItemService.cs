@@ -1,5 +1,4 @@
-﻿using KnxHelden.SHES.Data.Repositories;
-using KnxHelden.SHES.Data.Repositories.ProjectItems;
+﻿using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
 using Microsoft.Extensions.Logging;
@@ -24,10 +23,9 @@ namespace KnxHelden.SHES.Services.ProjectItems
         /// </summary>
         /// <param name="resourceLoader">The resource loader used for localization and resource access.</param>
         /// <param name="logger">The logger instance used for logging diagnostic messages.</param>
-        /// <param name="repository">The generic repository instance for project item entities.</param>
-        /// <param name="projectItemRepository">The specific project item repository for advanced queries.</param>
-        public ProjectItemService(ResourceLoader resourceLoader, ILogger<ProjectItemService> logger, IRepository<ProjectItem> repository, IProjectItemRepository projectItemRepository)
-            : base(resourceLoader, logger, repository)
+        /// <param name="projectItemRepository">Handles tree queries and recursive deletion.</param>
+        public ProjectItemService(ResourceLoader resourceLoader, ILogger<ProjectItemService> logger, IProjectItemRepository projectItemRepository)
+            : base(resourceLoader, logger, projectItemRepository)
         {
             this._projectItemRepository = projectItemRepository;
         }
