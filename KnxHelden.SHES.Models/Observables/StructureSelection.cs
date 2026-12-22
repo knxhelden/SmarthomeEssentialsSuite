@@ -17,7 +17,7 @@ public interface IStructureNode
 }
 
 public sealed record StructureFunction(string Name, string? TypeName, System.Guid Id,
-    Entities.Knx.StandardFunctionType StandardType, System.Guid InstallationId) : IStructureNode
+    Entities.Knx.StandardFunctionType StandardType, System.Guid InstallationId, string? Description = null) : IStructureNode
 {
     public string Icon => "\U000F0295"; // mdi-function
     public bool IsInactive => false;

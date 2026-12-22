@@ -60,6 +60,7 @@ public class BuildingFunction : EntityBase
     public Guid InstallationId { get; set; }
     public Guid? LocationId { get; set; }
     [Required] public string Name { get; set; }
+    public string Description { get; set; }
     [Required] public string Kind { get; set; }
     public string ExternalId { get; set; }
     public bool EtsInactive { get; set; }

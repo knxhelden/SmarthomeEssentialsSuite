@@ -88,12 +88,7 @@
                             <FontIconSource Glyph="&#xE8FD;" />
                         </TabViewItem.IconSource>
                         <Grid Margin="0,12,0,0" DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Button x:Uid="Function_Add" Click="AddFunction" />
-                            <ListView Grid.Row="1" ItemsSource="{Binding Functions}" SelectionMode="None"
+                            <ListView x:Name="FunctionList" ItemsSource="{Binding Functions}" SelectionMode="Single"
                                       IsItemClickEnabled="True" ItemClick="EditFunction">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
@@ -105,7 +100,7 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
-                            <TextBlock Grid.Row="1" x:Uid="StructureView_EmptyFunctions" Margin="12" TextWrapping="Wrap"
+                            <TextBlock x:Uid="StructureView_EmptyFunctions" Margin="12" TextWrapping="Wrap"
                                        Visibility="{x:Bind ViewModel.Selection.ShowEmptyFunctions, Mode=OneWay}" />
                         </Grid>
                     </TabViewItem>
@@ -114,7 +109,31 @@
             <controls:GridSplitter Grid.Column="3"
                                    Template="{StaticResource StructureSplitterTemplate}"
                                    Background="Transparent" />
-            <components:ProjectItemDetailsComponent Grid.Column="4" />
+            <components:ProjectItemDetailsComponent x:Name="ItemDetails" Grid.Column="4" />
+            <TabView x:Name="FunctionDetails" Grid.Column="4" Visibility="Collapsed"
+                     Style="{StaticResource StructureTabViewStyle}">
+                <TabViewItem x:Uid="ItemInfo_General" IsClosable="False">
+                    <TabViewItem.IconSource>
+                        <FontIconSource Glyph="&#xE70F;" />
+                    </TabViewItem.IconSource>
+                    <ScrollViewer Padding="12,12,12,16">
+                        <StackPanel Spacing="12">
+                            <TextBox x:Name="FunctionName" TextChanged="ValidateFunction" />
+                            <TextBox x:Name="FunctionDescription" x:Uid="StructureView_ProjectItemMetadata_Description"
+                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
+                            <ComboBox x:Name="FunctionType" HorizontalAlignment="Stretch"
+                                      SelectionChanged="ValidateFunction" />
+                            <Button x:Name="SaveFunctionButton" Click="SaveFunction" />
+                            <TextBlock x:Name="FunctionError" Visibility="Collapsed" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabViewItem>
+                <TabViewItem x:Uid="ItemInfo_Info" IsClosable="False">
+                    <TabViewItem.IconSource>
+                        <FontIconSource Glyph="&#xE946;" />
+                    </TabViewItem.IconSource>
+                </TabViewItem>
+            </TabView>
         </Grid>
     </ScrollViewer>
 </Page>

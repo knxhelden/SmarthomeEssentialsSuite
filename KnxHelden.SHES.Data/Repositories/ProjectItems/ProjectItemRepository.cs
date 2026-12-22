@@ -60,14 +60,14 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 .OrderBy(f => f.Name).ThenBy(f => f.Id)
                 .Select(f => new LocatedFunction(f.LocationId.Value, new StructureFunction(f.Name,
                     f.FunctionType == null ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId,
-                    f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId)));
+                    f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId, f.Description)));
 
         public IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId) =>
             _dbContext.KnxInstallations.AsNoTracking().Where(i => _dbContext.ProjectItems
                 .Any(p => p.Id == locationId && p.ProjectId == i.ProjectId)).OrderBy(i => i.Name).ToList();
 
         public async Task SaveFunctionAsync(Guid locationId, Guid installationId, Guid? id, string name,
-            StandardFunctionType type)
+            StandardFunctionType type, string description = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             var externalId = BuildingFunction.EtsTypeId(type);
@@ -92,6 +92,8 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 function.AssignType(definition);
             }
             function.Name = name.Trim();
+            if (description != null)
+                function.Description = string.IsNullOrWhiteSpace(description) ? null : description;
             if (!id.HasValue) _dbContext.Add(function);
             await SaveAndDetachAsync();
         }

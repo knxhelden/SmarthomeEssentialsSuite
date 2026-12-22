@@ -13,6 +13,31 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public async Task CustomFunctionAppearsInEmptyContainerAndSurvivesReload()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var projectId = await InsertRevision(db, FunctionFile("GA-1"));
+        var floor = new Floor { ProjectId = projectId, Name = "Floor" };
+        db.ProjectItems.Add(floor);
+        await db.SaveChangesAsync();
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var node = new ObservableProjectItem(floor);
+        Assert.IsTrue(new StructureSelection(node, repository.GetFunctions).ShowEmptyFunctions);
+        var site = repository.GetInstallations(floor.Id).Single();
+        await Assert.ThrowsAsync<System.ArgumentException>(() =>
+            repository.SaveFunctionAsync(floor.Id, site.Id, null, "   ", StandardFunctionType.Custom));
+        await repository.SaveFunctionAsync(floor.Id, site.Id, null, "  Local  ", StandardFunctionType.Custom);
+        var selection = new StructureSelection(node, repository.GetFunctions);
+        var function = selection.Functions.Single();
+        Assert.AreEqual("Local", function.Name);
+        Assert.AreEqual(StandardFunctionType.Custom, function.StandardType);
+        Assert.AreSame(function, node.TreeChildren.Single());
+        db.ChangeTracker.Clear();
+        Assert.AreEqual(function, (await repository.GetProjectFunctionsAsync(projectId))[floor.Id].Single());
+    }
+
+    [TestMethod]
     public async Task StandardFunctionsRoundTripAndReuseInstallationTypes()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
@@ -36,8 +61,12 @@ public sealed partial class EtsProjectReaderTests
         foreach (var (key, type) in cases)
         {
             Assert.AreEqual(type, BuildingFunction.ResolveType(key, null));
-            await repository.SaveFunctionAsync(room.Id, site.Id, id, "Local", type);
+            var description = $"Local\n{key}";
+            await repository.SaveFunctionAsync(room.Id, site.Id, id, "Local", type, description);
             var saved = repository.GetFunctions(room.Id).Single(f => f.Name == "Local");
+            Assert.AreEqual(description, saved.Description);
+            var tree = await repository.GetProjectFunctionsAsync(site.ProjectId);
+            Assert.AreEqual(saved, tree[room.Id].Single(f => f.Id == saved.Id));
             id ??= saved.Id;
             Assert.AreEqual(id.Value, saved.Id);
             Assert.AreEqual(type, saved.StandardType);
@@ -46,6 +75,8 @@ public sealed partial class EtsProjectReaderTests
             Assert.AreEqual(key, entity.FunctionType.ExternalId);
             Assert.AreEqual(type.ToString(), entity.Kind);
         }
+        await repository.SaveFunctionAsync(room.Id, site.Id, id, "Renamed", cases.Last().Item2, "");
+        Assert.IsNull(repository.GetFunctions(room.Id).Single(f => f.Name == "Renamed").Description);
     }
 
     [TestMethod]

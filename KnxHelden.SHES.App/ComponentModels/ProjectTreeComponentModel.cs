@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using KnxHelden.SHES.App.Messages;
 using KnxHelden.SHES.App.ViewModels;
+using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Attributes;
 using Microsoft.Windows.ApplicationModel.Resources;
 using KnxHelden.SHES.Models;
@@ -60,9 +61,17 @@ namespace KnxHelden.SHES.App.ComponentModels
                 DeleteProjectItemCommand.NotifyCanExecuteChanged();
 
                 // Set current project item
-                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(SelectedProjectItem));
+                var location = value is StructureFunction function
+                    ? ProjectItems.Traverse(item => item.Children).FirstOrDefault(item => item.TreeChildren.Contains(function))
+                    : SelectedProjectItem;
+                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(location));
             }
         }
+
+        private readonly ProjectItemTypeInfo functionOption;
+        public IReadOnlyList<KnxInstallation> Installations { get; private set; } = [];
+        public KnxInstallation? Installation { get; set; }
+        public bool ShowInstallation => NewProjectItemType == functionOption && Installations.Count > 1;
 
         private ProjectItemTypeInfo? _newProjectItemType;
         public ProjectItemTypeInfo? NewProjectItemType
@@ -71,6 +80,7 @@ namespace KnxHelden.SHES.App.ComponentModels
             set
             {
                 SetProperty(ref _newProjectItemType, value);
+                OnPropertyChanged(nameof(ShowInstallation));
                 OnPropertyChanged(nameof(this.NewProjectItemDialogHasErrors));
             }
         }
@@ -88,7 +98,7 @@ namespace KnxHelden.SHES.App.ComponentModels
 
         public bool NewProjectItemDialogHasErrors
         {
-            get => this.NewProjectItemType == null || string.IsNullOrEmpty(this.NewProjectItemName);
+            get => this.NewProjectItemType == null || string.IsNullOrWhiteSpace(this.NewProjectItemName);
         }
 
         private bool _isTreeLoading = true;
@@ -99,7 +109,6 @@ namespace KnxHelden.SHES.App.ComponentModels
         }
 
         public IAsyncRelayCommand AddProjectItemDialogCommand { get; }
-        public IAsyncRelayCommand AddProjectItemCommand { get; }
         public IAsyncRelayCommand DeleteProjectItemCommand { get; }
 
         #endregion
@@ -109,12 +118,12 @@ namespace KnxHelden.SHES.App.ComponentModels
         public ProjectTreeComponentModel(IProjectItemService projectItemService, ResourceLoader resources, IProjectItemRepository repository)
         {
             _resources = resources;
+            functionOption = new ProjectItemTypeInfo { DisplayName = resources.GetString("Function_Option") };
             _repository = repository;
             this._projectItemService = projectItemService;
 
             // Commands
             AddProjectItemDialogCommand = new AsyncRelayCommand<ContentDialog>(AddProjectItemDialog, CanAddProjectItemDialog);
-            AddProjectItemCommand = new AsyncRelayCommand(AddProjectItem);
             DeleteProjectItemCommand = new AsyncRelayCommand<ContentDialog>(DeleteProjectItem, _ => SelectedProjectItem != null);
 
             // Messages
@@ -155,7 +164,14 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// <param name="dialog">The dialog.</param>
         private async Task AddProjectItemDialog(ContentDialog? dialog)
         {
-            if (dialog != null) await dialog.ShowAsync();
+            if (dialog == null || SelectedProjectItem is not { } parent) return;
+            NewProjectItemType = null;
+            NewProjectItemName = string.Empty;
+            Installations = _repository.GetInstallations(parent.Id);
+            OnPropertyChanged(nameof(Installations));
+            Installation = Installations.FirstOrDefault();
+            OnPropertyChanged(nameof(Installation));
+            await dialog.ShowAsync();
         }
 
         private bool CanAddProjectItemDialog(ContentDialog? dialog)
@@ -166,9 +182,17 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// <summary>
         /// Adds a new project item as child of the selected project item.
         /// </summary>
-        private async Task AddProjectItem()
+        public async Task AddProjectItemAsync()
         {
-            if (SelectedProjectItem is not { } parent || NewProjectItemType is null) return;
+            if (SelectedProjectItem is not { } parent || NewProjectItemType is null || NewProjectItemDialogHasErrors) return;
+            if (NewProjectItemType == functionOption)
+            {
+                if (parent.entity is Device || Installation == null) throw new InvalidOperationException();
+                await _repository.SaveFunctionAsync(parent.Id, Installation.Id, null, NewProjectItemName, StandardFunctionType.Custom);
+                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(SelectedProjectItem));
+                return;
+            }
+
             ObservableProjectItem item = new ObservableProjectItem(ReflectionHelper.GetInstance<ProjectItem>(this.NewProjectItemType.FullName));
             item.entity.ProjectId = parent.entity.ProjectId;
             item.entity.ParentId = parent.Id;
@@ -232,7 +256,9 @@ namespace KnxHelden.SHES.App.ComponentModels
 
             if (this.SelectedProjectItem != null)
             {
-                this.RestrictedProjectItemInfos.AddRange(this.SelectedProjectItem?.entity.GetRestrictChildrenInfos());
+                this.RestrictedProjectItemInfos.AddRange(SelectedProjectItem.entity.GetRestrictChildrenInfos());
+                if (SelectedProjectItem.entity is not Device)
+                    RestrictedProjectItemInfos.Add(functionOption);
             }
         }
     }

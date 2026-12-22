@@ -733,11 +733,12 @@
   <data name="Function_HeatingSwitching" xml:space="preserve"><value>Heating (switching variable)</value></data>
   <data name="Function_HeatingContinuous" xml:space="preserve"><value>Heating (continuous variable)</value></data>
   <data name="Function_SocketSwitching" xml:space="preserve"><value>Switchable socket</value></data>
-  <data name="Function_Add.Content" xml:space="preserve"><value>Add function</value></data>
+  <data name="Structure_AddError.Text" xml:space="preserve"><value>Could not save the item.</value></data>
+  <data name="Function_Option" xml:space="preserve"><value>Function</value></data>
   <data name="Function_Edit" xml:space="preserve"><value>Edit function</value></data>
   <data name="Function_Name" xml:space="preserve"><value>Name</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
-  <data name="Function_Installation" xml:space="preserve"><value>Installation</value></data>
+  <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
   <data name="Function_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Function_Error" xml:space="preserve"><value>Could not save the function.</value></data>

@@ -54,7 +54,8 @@
         <ContentDialog x:Name="AddProjectItemDialog"
                x:Uid="StructureView_ProjectTree_AddDialog"
                DefaultButton="Primary"
-               PrimaryButtonCommand="{x:Bind ViewModel.AddProjectItemCommand}"
+               PrimaryButtonClick="AddProjectItem"
+               Opened="ResetAddError"
                IsPrimaryButtonEnabled="{x:Bind ViewModel.NewProjectItemDialogHasErrors, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}">
             <StackPanel>
                 <ComboBox x:Uid="StructureView_ProjectTree_AddDialog_Type"
@@ -65,10 +66,16 @@
                   HorizontalAlignment="Stretch"
                   Margin="0 0 0 12" />
 
+                <ComboBox x:Uid="Function_Installation"
+                  Visibility="{x:Bind ViewModel.ShowInstallation, Mode=OneWay}"
+                  ItemsSource="{x:Bind ViewModel.Installations, Mode=OneWay}"
+                  SelectedItem="{x:Bind ViewModel.Installation, Mode=TwoWay}"
+                  DisplayMemberPath="Name" HorizontalAlignment="Stretch" Margin="0 0 0 12" />
                 <TextBox x:Uid="StructureView_ProjectTree_AddDialog_Name"
                  HeaderTemplate="{StaticResource RequiredHeaderTemplate}"
                  Text="{x:Bind ViewModel.NewProjectItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  HorizontalAlignment="Stretch" />
+                <TextBlock x:Name="AddError" x:Uid="Structure_AddError" TextWrapping="Wrap" Visibility="Collapsed" />
             </StackPanel>
         </ContentDialog>
         <ContentDialog x:Name="DeleteDialog" x:Uid="ItemDelete" DefaultButton="None" />

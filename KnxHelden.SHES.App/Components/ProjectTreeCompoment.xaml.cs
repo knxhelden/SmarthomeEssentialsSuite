@@ -24,6 +24,24 @@ namespace KnxHelden.SHES.App.Components
     {
         public ProjectTreeComponentModel ViewModel { get; }
 
+        private void ResetAddError(ContentDialog sender, ContentDialogOpenedEventArgs args) =>
+            AddError.Visibility = Visibility.Collapsed;
+
+        private async void AddProjectItem(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                await ViewModel.AddProjectItemAsync();
+            }
+            catch (Exception)
+            {
+                args.Cancel = true;
+                AddError.Visibility = Visibility.Visible;
+            }
+            finally { deferral.Complete(); }
+        }
+
         public ProjectTreeCompoment()
         {
             ViewModel = App.Services.GetRequiredService<ProjectTreeComponentModel>();

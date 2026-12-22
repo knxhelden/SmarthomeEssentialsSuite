@@ -12,7 +12,8 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         Task<System.Linq.ILookup<Guid, StructureFunction>> GetProjectFunctionsAsync(Guid projectId);
         IReadOnlyList<StructureFunction> GetFunctions(Guid locationId);
         IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId);
-        Task SaveFunctionAsync(Guid locationId, Guid installationId, Guid? id, string name, StandardFunctionType type);
+        Task SaveFunctionAsync(Guid locationId, Guid installationId, Guid? id, string name,
+            StandardFunctionType type, string description = null);
 
         /// <summary>Gets the project items tree for a project asynchronous.</summary>
         /// <param name="projectId">The project identifier.</param>

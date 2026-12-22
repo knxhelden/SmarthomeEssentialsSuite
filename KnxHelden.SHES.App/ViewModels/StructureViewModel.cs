@@ -5,7 +5,6 @@ using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Models.Entities.Knx;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.App.ViewModels;
@@ -21,12 +20,10 @@ public sealed class StructureViewModel : ObservableRecipient
 
     private readonly IProjectItemRepository repository;
 
-    public IReadOnlyList<KnxInstallation> Installations => repository.GetInstallations(Selection.Location!.Id);
-
-    public async Task SaveAsync(Guid installationId, Guid? id, string name, StandardFunctionType type)
+    public async Task SaveAsync(StructureFunction function, string name, StandardFunctionType type, string description)
     {
         var location = Selection.Location!;
-        await repository.SaveFunctionAsync(location.Id, installationId, id, name, type);
+        await repository.SaveFunctionAsync(location.Id, function.InstallationId, function.Id, name, type, description);
         if (Selection.Location == location)
             Selection = new StructureSelection(location, repository.GetFunctions);
     }
