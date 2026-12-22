@@ -1,6 +1,7 @@
 ﻿using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using KnxHelden.SHES.Models.Observables;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,6 +48,14 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             _dbContext.RemoveRange(items);
             await SaveAndDetachAsync();
         }
+
+        public IReadOnlyList<StructureFunction> GetFunctions(Guid locationId) =>
+            _dbContext.BuildingFunctions
+                .Where(f => f.LocationId == locationId && !f.EtsInactive)
+                .OrderBy(f => f.Name)
+                .Select(f => new StructureFunction(f.Name, f.FunctionType == null
+                    ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId))
+                .ToList();
 
         /// <summary>Gets the project items tree for a project asynchronous.</summary>
         /// <param name="projectId">The project identifier.</param>

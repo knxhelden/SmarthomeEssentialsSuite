@@ -83,6 +83,26 @@
 
                         <components:ProjectItemCabinetComponent x:Name="ProjectItemCabinetComponent" />
                     </TabViewItem>
+                    <TabViewItem x:Uid="StructureView_FunctionsTab" x:Name="FunctionsTab" IsClosable="False">
+                        <TabViewItem.IconSource>
+                            <FontIconSource Glyph="&#xE8FD;" />
+                        </TabViewItem.IconSource>
+                        <Grid Margin="0,12,0,0" DataContext="{x:Bind ViewModel.Selection, Mode=OneWay}">
+                            <ListView ItemsSource="{Binding Functions}" SelectionMode="None">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,6" Spacing="2">
+                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Text="{Binding TypeName}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock x:Uid="StructureView_EmptyFunctions" Margin="12" TextWrapping="Wrap"
+                                       Visibility="{x:Bind ViewModel.Selection.ShowEmptyFunctions, Mode=OneWay}" />
+                        </Grid>
+                    </TabViewItem>
                 </TabView>
             </Grid>
             <controls:GridSplitter Grid.Column="3"

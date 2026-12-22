@@ -7,13 +7,22 @@ namespace KnxHelden.SHES.Models.Observables;
 
 public sealed record StructureDevice(ObservableProjectItem Location, ObservableDevice Device);
 
+public sealed record StructureFunction(string Name, string? TypeName);
+
 public sealed class StructureSelection
 {
     public IReadOnlyList<StructureDevice> Devices { get; }
     public bool ShowCabinet { get; }
 
-    public StructureSelection(ObservableProjectItem? item)
+    public bool IsContainer { get; }
+    public IReadOnlyList<StructureFunction> Functions { get; }
+    public bool ShowEmptyFunctions => IsContainer && Functions.Count == 0;
+
+    public StructureSelection(ObservableProjectItem? item,
+        System.Func<System.Guid, IReadOnlyList<StructureFunction>>? getFunctions = null)
     {
+        IsContainer = item?.entity is not (null or Device);
+        Functions = IsContainer && getFunctions != null ? getFunctions(item!.entity.Id) : [];
         ShowCabinet = item?.entity is Cabinet;
         var devices = new List<StructureDevice>();
         if (item != null)

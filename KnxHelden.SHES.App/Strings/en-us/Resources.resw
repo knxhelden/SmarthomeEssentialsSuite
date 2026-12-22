@@ -720,4 +720,10 @@
   <data name="ItemInfo_No" xml:space="preserve">
     <value>NO</value>
   </data>
+  <data name="StructureView_FunctionsTab.Header" xml:space="preserve">
+    <value>Functions</value>
+  </data>
+  <data name="StructureView_EmptyFunctions.Text" xml:space="preserve">
+    <value>No functions are assigned to this item.</value>
+  </data>
 </root>
