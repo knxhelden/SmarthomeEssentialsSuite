@@ -2,6 +2,8 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using KnxHelden.SHES.App.Messages;
+using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Services.Knx;
@@ -11,6 +13,7 @@ using KnxHelden.SHES.Shared.Helpers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -56,19 +59,10 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public bool IsProjectSelected => _selectedProject != null;
 
-        private bool _isProjectEditable;
-        public bool IsProjectEditable
-        {
-            get => _isProjectEditable;
-            set => SetProperty(ref _isProjectEditable, value);
-        }
-
         public IAsyncRelayCommand OpenAddProjectDialogCommand { get; }
         public IAsyncRelayCommand AddProjectCommand { get; }
         public IRelayCommand OpenProjectCommand { get; }
         public IAsyncRelayCommand DeleteProjectCommand { get; }
-        public IRelayCommand EnableProjectEditingCommand { get; }
-        public IAsyncRelayCommand UpdateProjectCommand { get; }
 
 
         #endregion
@@ -107,20 +101,6 @@ namespace KnxHelden.SHES.App.ViewModels
             }
         }
 
-        private bool _importKnxStructure = true;
-        public bool ImportKnxStructure
-        {
-            get => _importKnxStructure;
-            set => SetProperty(ref _importKnxStructure, value);
-        }
-
-        private bool _importKnxDevices = true;
-        public bool ImportKnxDevices
-        {
-            get => _importKnxDevices;
-            set => SetProperty(ref _importKnxDevices, value);
-        }
-
         public IAsyncRelayCommand ImportKnxProjectDialogCommand { get; }
 
         public bool ImportProjectDialogHasErrors
@@ -143,9 +123,7 @@ namespace KnxHelden.SHES.App.ViewModels
             OpenAddProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(dialog => OpenAddProjectDialog(dialog ?? throw new ArgumentNullException(nameof(dialog))));
             AddProjectCommand = new AsyncRelayCommand(AddProject);
             OpenProjectCommand = new RelayCommand(OpenProject, CanOpenProject);
-            EnableProjectEditingCommand = new RelayCommand(EnableProjectEditing, CanEnableProjectEditing);
-            UpdateProjectCommand = new AsyncRelayCommand(UpdateProject);
-            DeleteProjectCommand = new AsyncRelayCommand(DeleteProject, CanDeleteProject);
+            DeleteProjectCommand = new AsyncRelayCommand<ContentDialog>(DeleteProject, _ => IsProjectSelected);
             ImportKnxProjectDialogCommand = new AsyncRelayCommand<ContentDialog>(dialog => ImportKnxProjectDialog(dialog ?? throw new ArgumentNullException(nameof(dialog))));
         }
 
@@ -155,23 +133,16 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public async void OnLoaded(object sender, RoutedEventArgs e)
         {
-            ProjectList.AddRange(await _projectService.GetAllAsync());
+            var projects = await _projectService.GetAllAsync();
+            var active = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response;
+            ProjectList.Clear();
+            foreach (var project in projects)
+                ProjectList.Add(active != null && active.Id == project.Id ? active : project);
         }
 
         #endregion
 
         #region --- Commands ---
-
-        public async Task UpdateProject()
-        {
-            if (SelectedProject is not { } project) return;
-            if (!await _projectService.UpdateAsync(project))
-            {
-                ShowPersistenceError();
-                return;
-            }
-            IsProjectEditable = false;
-        }
 
         private async Task OpenAddProjectDialog(ContentDialog dialog)
         {
@@ -220,34 +191,23 @@ namespace KnxHelden.SHES.App.ViewModels
             WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(this.SelectedProject));
         }
 
-        private bool CanEnableProjectEditing()
+        private async Task DeleteProject(ContentDialog? dialog)
         {
-            return IsProjectSelected;
-        }
+            if (dialog == null || SelectedProject is not { } project) return;
+            dialog.Content = string.Format(_resourceLoader.GetString("ProjectDelete_Question"), project.Name, project.Number);
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-        private void EnableProjectEditing()
-        {
-            IsProjectEditable = true;
-        }
-
-        private bool CanDeleteProject()
-        {
-            return SelectedProject != null;
-        }
-
-        private async Task DeleteProject()
-        {
-            if (SelectedProject is not { } project) return;
             if (!await _projectService.DeleteAsync(project))
             {
                 ShowPersistenceError();
                 return;
             }
             SelectedProject = null;
-            IsProjectEditable = false;
 
             ProjectList.Remove(project);
-            WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(null));
+            var active = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response;
+            if (active?.Id == project.Id)
+                WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(null));
 
             WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
             {
@@ -258,7 +218,7 @@ namespace KnxHelden.SHES.App.ViewModels
             }));
         }
 
-        private async Task ImportKnxProjectDialog(ContentDialog dialog)
+        internal async Task ImportKnxProjectDialog(ContentDialog dialog, ObservableProject? target = null)
         {
             var filePicker = new FileOpenPicker();
 
@@ -288,8 +248,9 @@ namespace KnxHelden.SHES.App.ViewModels
                 }
                 try
                 {
-                    if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-                        await ImportKnxProject();
+                    if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                    if (target == null) await ImportKnxProject();
+                    else await ReviewImportAsync(target, dialog.XamlRoot);
                 }
                 finally
                 {
@@ -298,36 +259,104 @@ namespace KnxHelden.SHES.App.ViewModels
             }
         }
 
+        private async Task ReviewImportAsync(ObservableProject target, XamlRoot root)
+        {
+            if (KnxProject == null || App.MainWindow is not MainView window) return;
+            string Text(string key) => _resourceLoader.GetString("Revision_" + key);
+            var path = KnxProject.Path;
+            var password = KnxProjectPassword;
+            var services = App.Services;
+            try
+            {
+                KnxReimport? plan = null;
+                EtsFile? source = null;
+                await window.RunImportAsync(async progress =>
+                {
+                    var file = await EtsFile.ReadAsync(path, password, new EtsImportOptions { Progress = progress });
+                    source = file;
+                    progress.Report(75);
+                    plan = await Task.Run(async () =>
+                    {
+                        using var scope = services.CreateScope();
+                        return await KnxReimport.PreviewAsync(scope.ServiceProvider.GetRequiredService<ShesDbContext>(), target.Id, file);
+                    });
+                    return new KnxImportResult();
+                }, finish: false);
+                if (plan == null || source == null) return;
+
+                var panel = new StackPanel { Spacing = 10, MinWidth = 340 };
+                void Line(string message) => panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+                Line($"{source.Project.Name} ({source.Project.Id}) → {target.Name} ({target.Number})");
+                if (plan.Legacy) Line(Text("Legacy"));
+                Line(plan.Identical ? Text("Identical") : plan.CanApply ? Text("Explain") : Text("Blocked"));
+                var counts = plan.Changes.GroupBy(c => c.Change).Select(g => $"{Text(g.Key.ToString())} {g.Count()}");
+                Line($"{Text("Unchanged")} {plan.Unchanged} · {Text("Warnings")} {source.Project.Warnings.Count}\n" +
+                    string.Join(" · ", counts));
+                var details = plan.Changes.OrderByDescending(c => c.Change == ImportChange.Conflict)
+                    .Select(c => $"{Text(c.Change.ToString())} · {c.Description}\n{c.Key}")
+                    .Concat(source.Project.Warnings.GroupBy(w => w.Code)
+                        .Select(g => $"{_resourceLoader.GetString("KnxImport_" + g.Key)} ({g.Count()})")).ToArray();
+                if (details.Length > 0) panel.Children.Add(new ScrollViewer
+                {
+                    MaxHeight = 260, Content = new TextBlock { TextWrapping = TextWrapping.Wrap,
+                        IsTextSelectionEnabled = true, Text = string.Join("\n\n", details) }
+                });
+                var preview = new ContentDialog
+                {
+                    XamlRoot = root, Title = Text("Preview"), Content = panel,
+                    CloseButtonText = Text("Cancel"), DefaultButton = ContentDialogButton.Close,
+                    PrimaryButtonText = plan.CanApply ? Text("Apply") : ""
+                };
+                if (await preview.ShowAsync() != ContentDialogResult.Primary || !plan.CanApply) return;
+                await window.RunImportAsync(async progress =>
+                {
+                    progress.Report(90);
+                    await Task.Run(async () =>
+                    {
+                        using var scope = services.CreateScope();
+                        await plan.ApplyAsync(scope.ServiceProvider.GetRequiredService<ShesDbContext>());
+                    });
+                    return new KnxImportResult();
+                });
+                ShowImportMessage(InfoBarSeverity.Informational, Text("Done"));
+            }
+            catch (EtsImportException ex)
+            {
+                ShowImportMessage(InfoBarSeverity.Error, _resourceLoader.GetString("KnxImport_" + ex.Error));
+            }
+            catch (Exception)
+            {
+                ShowImportMessage(InfoBarSeverity.Error, Text("Failed"));
+            }
+        }
+
         private async Task ImportKnxProject()
         {
             if (KnxProject is null) return;
-            var options = new KnxImportOptions {
-                ImportStructure = ImportKnxStructure,
-                ImportDevices = ImportKnxDevices
-            };
+            var options = new KnxImportOptions();
 
-            var result = await this._knxImportService.ImportProjectAsync(this.KnxProject.Path, options, KnxProjectPassword);
+            if (App.MainWindow is not MainView window) return;
+            using var scope = App.Services.CreateScope();
+            var importer = scope.ServiceProvider.GetRequiredService<IKnxImportService>();
+            var result = await window.RunImportAsync(progress =>
+                importer.ImportProjectAsync(KnxProject.Path, options, KnxProjectPassword, progress));
 
             if (result.Successful)
             {
                 ProjectList.Add(result.Data.Project);
+                SelectedProject = result.Data.Project;
+                OpenProject();
                 var analysis = result.Data.Analysis;
                 var summary = result.Data.Warnings.GroupBy(w => w.Code)
                     .Select(group => $"{_resourceLoader.GetString("KnxImport_" + group.Key)} ({group.Count()})").ToList();
-                if (options.ImportDevices)
-                {
-                    summary.Add(string.Format(_resourceLoader.GetString("KnxAnalysis_Summary"),
-                        analysis.Signals.Count, analysis.Suggestions.Count));
-                    summary.AddRange(analysis.Findings.GroupBy(f => f.Kind)
-                        .Select(group => $"{_resourceLoader.GetString("KnxAnalysis_" + group.Key)} ({group.Count()})"));
-                }
-                if (summary.Count > 0)
-                {
-                    var warning = result.Data.Warnings.Count > 0 || analysis.Findings.Any(f =>
-                        f.Kind != KnxHelden.SHES.Knx.KnxFindingKind.UnusedAddress);
-                    ShowImportMessage(warning ? InfoBarSeverity.Warning : InfoBarSeverity.Informational,
-                        string.Join(", ", summary));
-                }
+                summary.Add(string.Format(_resourceLoader.GetString("KnxAnalysis_Summary"),
+                    analysis.Signals.Count, analysis.Suggestions.Count));
+                summary.AddRange(analysis.Findings.GroupBy(f => f.Kind)
+                    .Select(group => $"{_resourceLoader.GetString("KnxAnalysis_" + group.Key)} ({group.Count()})"));
+                var warning = result.Data.Warnings.Count > 0 || analysis.Findings.Any(f =>
+                    f.Kind != KnxHelden.SHES.Knx.KnxFindingKind.UnusedAddress);
+                ShowImportMessage(warning ? InfoBarSeverity.Warning : InfoBarSeverity.Informational,
+                    string.Join(", ", summary));
             }
             else
             {

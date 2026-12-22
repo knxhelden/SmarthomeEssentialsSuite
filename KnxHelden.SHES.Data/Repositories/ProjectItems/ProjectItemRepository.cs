@@ -30,49 +30,29 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         /// <returns>Returns the project items tree.</returns>
         public async Task<List<ProjectItem>> GetProjectItemTreeAsync(Guid projectId, bool includeDevices)
         {
-            return await Task.Run(() =>
-            {
-                return this.LoadProjectItemChildren(projectId, includeDevices).ToList();
-            });
-        }
-
-        #endregion
-
-        #region --- Helper ---
-
-        private IEnumerable<ProjectItem> LoadProjectItemChildren(Guid projectId, bool includeDevices)
-        {
-            IQueryable<ProjectItem> projectItems = this._dbContext.ProjectItems
-                .Where(item => item.ProjectId == projectId && item.ParentId == null);
-
+            IQueryable<ProjectItem> query = _dbContext.ProjectItems.AsNoTracking()
+                .Where(item => !item.EtsInactive);
             if (!includeDevices)
-                projectItems = projectItems.Where(item => !(item is Device));
+                query = query.Where(item => !(item is Device));
 
-            foreach (ProjectItem entity in projectItems)
+            var roots = await query.Where(item => item.ProjectId == projectId && item.ParentId == null)
+                .ToListAsync();
+            var level = roots;
+            while (level.Count > 0)
             {
-                if (entity.Children != null && entity.Children.Any())
-                    entity.Children = LoadProjectItemGrandchildren(entity, includeDevices).ToList();
-
-                yield return entity;
+                var ids = level.Select(item => item.Id).ToArray();
+                var children = await query.Where(item => item.ParentId.HasValue && ids.Contains(item.ParentId.Value)
+                    && (item.ProjectId == projectId || item.ProjectId == Guid.Empty)).ToListAsync();
+                var byParent = children.ToLookup(item => item.ParentId);
+                foreach (var item in level)
+                {
+                    // A proxy must not lazy-load a second copy into this explicitly assembled collection.
+                    _dbContext.Entry(item).Collection(x => x.Children).IsLoaded = true;
+                    item.Children = byParent[item.Id].ToList();
+                }
+                level = children;
             }
-        }
-
-        private IEnumerable<ProjectItem> LoadProjectItemGrandchildren(ProjectItem parent, bool includeDevices)
-        {
-            List<ProjectItem> children = this._dbContext.ProjectItems
-                .Where(pi => pi.ParentId == parent.Id)
-                .ToList();
-
-            if (!includeDevices)
-            {
-                children = children.Where(c => c is not Device).ToList();
-            }
-
-            foreach (ProjectItem entity in children)
-            {
-                entity.Children = LoadProjectItemGrandchildren(entity, includeDevices).ToList();
-                yield return entity;
-            }
+            return roots;
         }
 
         #endregion

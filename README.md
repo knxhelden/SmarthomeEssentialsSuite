@@ -2,7 +2,7 @@
 
 Smarthome Essentials Suite is a Windows desktop application for managing smart home projects locally. The ETS importer reads topology, devices, product and application metadata, the building structure, group addresses, communication objects, their links and datapoint types. openHAB export is under development, and a graphical cabinet layout editor is planned.
 
-Project documentation is written in English. See the [KNX data model](docs/knx-data-model.md) for the Phase 2 design.
+Project documentation is written in English. See the [KNX data model](docs/knx-data-model.md) and the [Phase 2 acceptance checklist](docs/phase-2-acceptance.md).
 
 ## Development on Windows
 

@@ -2,8 +2,8 @@
 {
     public class KnxImportOptions
     {
-        public bool ImportStructure { get; set; }
+        public bool ImportStructure { get; set; } = true;
 
-        public bool ImportDevices { get; set; }
+        public bool ImportDevices { get; set; } = true;
     }
 }

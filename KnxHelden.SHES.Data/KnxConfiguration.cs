@@ -15,6 +15,45 @@ internal static class KnxConfiguration
             .HasForeignKey(x => x.ProjectId);
         installation.ToTable(t => t.HasCheckConstraint("CK_AddressStyle", "AddressStyle BETWEEN 0 AND 2"));
 
+        var run = model.Entity<KnxImportRun>();
+        run.HasOne<Project>().WithMany(x => x.KnxImports).HasForeignKey(x => x.ProjectId);
+        run.HasIndex(x => new { x.ProjectId, x.Revision }).IsUnique();
+
+        var function = model.Entity<BuildingFunction>();
+        function.HasOne<KnxInstallation>().WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.InstallationId })
+            .HasPrincipalKey(x => new { x.ProjectId, x.Id });
+        function.HasOne<ProjectItem>().WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.LocationId })
+            .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        function.HasIndex(x => new { x.InstallationId, x.SuggestionKey }).IsUnique();
+        function.Property(x => x.Status).HasConversion<string>();
+
+        var binding = model.Entity<KnxSignalBinding>();
+        binding.HasOne<BuildingFunction>().WithMany(f => f.Bindings)
+            .HasForeignKey(x => new { x.InstallationId, x.FunctionId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        binding.HasOne<KnxGroupAddress>().WithMany()
+            .HasForeignKey(x => new { x.InstallationId, x.GroupAddressId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        binding.HasOne<KnxAssociation>().WithMany()
+            .HasForeignKey(x => new { x.ComObjectId, x.GroupAddressId }).OnDelete(DeleteBehavior.NoAction);
+        binding.HasOne<KnxDpt>().WithMany().HasForeignKey(x => x.DptId).OnDelete(DeleteBehavior.NoAction);
+        binding.HasIndex(x => new { x.FunctionId, x.Role, x.GroupAddressId }).IsUnique();
+        binding.HasIndex(x => new { x.FunctionId, x.Role }).IsUnique().HasFilter("IsTarget = 1");
+
+        var port = model.Entity<FunctionPort>();
+        port.HasOne<BuildingFunction>().WithMany(f => f.Ports)
+            .HasForeignKey(x => new { x.InstallationId, x.FunctionId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id });
+        port.HasOne<KnxParticipant>().WithMany()
+            .HasForeignKey(x => new { x.InstallationId, x.ParticipantId })
+            .HasPrincipalKey(x => new { x.InstallationId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        port.HasOne<KnxChannel>().WithMany()
+            .HasForeignKey(x => new { x.ParticipantId, x.ChannelId })
+            .HasPrincipalKey(x => new { x.ParticipantId, x.Id }).OnDelete(DeleteBehavior.NoAction);
+        port.HasIndex(x => new { x.FunctionId, x.ParticipantId, x.Output }).IsUnique();
+
         var area = model.Entity<KnxArea>();
         area.HasIndex(x => new { x.InstallationId, x.Number }).IsUnique();
         area.ToTable(t => t.HasCheckConstraint("CK_AreaNumber", "Number BETWEEN 0 AND 15"));
@@ -71,7 +110,8 @@ internal static class KnxConfiguration
         obj.HasOne(x => x.Channel).WithMany()
             .HasForeignKey(x => new { x.ParticipantId, x.ChannelId })
             .HasPrincipalKey(x => new { x.ParticipantId, x.Id }).OnDelete(DeleteBehavior.NoAction);
-        obj.HasIndex(x => new { x.ParticipantId, x.Number }).IsUnique();
+        // ETS references on the same device can resolve to the same object number.
+        obj.HasIndex(x => new { x.ParticipantId, x.Number });
         obj.HasMany(x => x.DatapointTypes).WithMany().UsingEntity("KnxObjectDpts");
         obj.ToTable(t => t.HasCheckConstraint("CK_Object", "Number >= 0 AND BitLength > 0"));
 

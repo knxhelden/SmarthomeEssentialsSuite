@@ -234,18 +234,6 @@
   <data name="ProjectView_KnxImportDialog_Password.Header" xml:space="preserve">
     <value>Password</value>
   </data>
-  <data name="ProjectView_KnxImportDialog_ImportFilter.Text" xml:space="preserve">
-    <value>Which data should be imported:</value>
-  </data>
-  <data name="ProjectView_KnxImportDialog_MasterData.Content" xml:space="preserve">
-    <value>Project master data</value>
-  </data>
-  <data name="ProjectView_KnxImportDialog_Structure.Content" xml:space="preserve">
-    <value>Building structure</value>
-  </data>
-  <data name="ProjectView_KnxImportDialog_Devices.Content" xml:space="preserve">
-    <value>Devices</value>
-  </data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Devices</value>
   </data>
@@ -461,5 +449,476 @@
   </data>
   <data name="KnxAnalysis_AmbiguousSignals" xml:space="preserve">
     <value>Ambiguous signals</value>
+  </data>
+  <data name="AppNavigation_Knx.Content" xml:space="preserve">
+    <value>KNX analysis</value>
+  </data>
+  <data name="Explorer_Topology" xml:space="preserve">
+    <value>Topology</value>
+  </data>
+  <data name="Explorer_Devices" xml:space="preserve">
+    <value>Devices and channels</value>
+  </data>
+  <data name="Explorer_Groups" xml:space="preserve">
+    <value>Addresses and ranges</value>
+  </data>
+  <data name="Explorer_Objects" xml:space="preserve">
+    <value>Communication objects</value>
+  </data>
+  <data name="Explorer_Findings" xml:space="preserve">
+    <value>Findings</value>
+  </data>
+  <data name="Explorer_Suggestions" xml:space="preserve">
+    <value>Functions</value>
+  </data>
+  <data name="Explorer_Search" xml:space="preserve">
+    <value>Search name, address or DPT</value>
+  </data>
+  <data name="Explorer_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Explorer_Filter" xml:space="preserve">
+    <value>Filter by type</value>
+  </data>
+  <data name="Explorer_NoMatches" xml:space="preserve">
+    <value>No matching entries.</value>
+  </data>
+  <data name="Explorer_Empty" xml:space="preserve">
+    <value>No KNX data for this project.</value>
+  </data>
+  <data name="Explorer_Summary" xml:space="preserve">
+    <value>{0} areas · {1} lines · {2} devices · {3} group addresses · {4} signals</value>
+  </data>
+  <data name="Explorer_Error" xml:space="preserve">
+    <value>Could not load KNX data.</value>
+  </data>
+  <data name="Explorer_All" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="Explorer_Links" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="Explorer_Installation" xml:space="preserve">
+    <value>Installation</value>
+  </data>
+  <data name="Explorer_Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Explorer_Line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="Explorer_Segment" xml:space="preserve">
+    <value>Segment</value>
+  </data>
+  <data name="Explorer_Range" xml:space="preserve">
+    <value>Address range</value>
+  </data>
+  <data name="Explorer_Address" xml:space="preserve">
+    <value>Group address</value>
+  </data>
+  <data name="Explorer_Device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Explorer_Channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Explorer_Object" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="Explorer_Communication" xml:space="preserve">
+    <value>Communication</value>
+  </data>
+  <data name="Explorer_Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Explorer_Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Explorer_Transmit" xml:space="preserve">
+    <value>Transmit</value>
+  </data>
+  <data name="Explorer_Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Explorer_Init" xml:space="preserve">
+    <value>Read at startup</value>
+  </data>
+  <data name="Explorer_Sending" xml:space="preserve">
+    <value>Sending address</value>
+  </data>
+  <data name="Explorer_Receiving" xml:space="preserve">
+    <value>Receive address</value>
+  </data>
+  <data name="Explorer_Review" xml:space="preserve">
+    <value>Automatic suggestion. Review before use.</value>
+  </data>
+  <data name="Explorer_Switching" xml:space="preserve">
+    <value>Switching</value>
+  </data>
+  <data name="Explorer_Dimming" xml:space="preserve">
+    <value>Dimming</value>
+  </data>
+  <data name="Explorer_Blinds" xml:space="preserve">
+    <value>Blinds</value>
+  </data>
+  <data name="Explorer_Heating" xml:space="preserve">
+    <value>Heating</value>
+  </data>
+  <data name="Explorer_Switch" xml:space="preserve">
+    <value>Switch command</value>
+  </data>
+  <data name="Explorer_SwitchState" xml:space="preserve">
+    <value>Switch state</value>
+  </data>
+  <data name="Explorer_DimRelative" xml:space="preserve">
+    <value>Relative dimming</value>
+  </data>
+  <data name="Explorer_Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="Explorer_BrightnessState" xml:space="preserve">
+    <value>Brightness state</value>
+  </data>
+  <data name="Explorer_Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Explorer_Stop" xml:space="preserve">
+    <value>Stop / step</value>
+  </data>
+  <data name="Explorer_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Explorer_PositionState" xml:space="preserve">
+    <value>Position state</value>
+  </data>
+  <data name="Explorer_MovementState" xml:space="preserve">
+    <value>Movement state</value>
+  </data>
+  <data name="Explorer_Setpoint" xml:space="preserve">
+    <value>Setpoint</value>
+  </data>
+  <data name="Explorer_SetpointState" xml:space="preserve">
+    <value>Setpoint state</value>
+  </data>
+  <data name="Explorer_Temperature" xml:space="preserve">
+    <value>Temperature</value>
+  </data>
+  <data name="Explorer_HintUnusedAddress" xml:space="preserve">
+    <value>No object linked. Check whether this address is reserved.</value>
+  </data>
+  <data name="Explorer_HintMissingType" xml:space="preserve">
+    <value>Neither address nor objects specify a DPT.</value>
+  </data>
+  <data name="Explorer_HintIncompatibleTypes" xml:space="preserve">
+    <value>The linked DPTs have no common main type.</value>
+  </data>
+  <data name="Explorer_HintDifferentSubtypes" xml:space="preserve">
+    <value>Subtypes differ. Review telegram semantics in ETS.</value>
+  </data>
+  <data name="Explorer_HintIncompatibleSize" xml:space="preserve">
+    <value>Compare object sizes with the expected DPT length.</value>
+  </data>
+  <data name="Explorer_HintUnlinkedObject" xml:space="preserve">
+    <value>No group address linked.</value>
+  </data>
+  <data name="Explorer_HintDisabledCommunication" xml:space="preserve">
+    <value>Check the object communication flag.</value>
+  </data>
+  <data name="Explorer_HintAmbiguousSignals" xml:space="preserve">
+    <value>Multiple objects share the same role on this channel.</value>
+  </data>
+  <data name="KnxAnalysis_DuplicateObjectNumber" xml:space="preserve">
+    <value>Objects with repeated numbers</value>
+  </data>
+  <data name="Explorer_HintDuplicateObjectNumber" xml:space="preserve">
+    <value>Several objects on this device resolve to the same number. Compare ETS references and links before use.</value>
+  </data>
+  <data name="ProjectEdit.Title" xml:space="preserve">
+    <value>Edit project details</value>
+  </data>
+  <data name="ProjectEdit.CloseButtonText" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ProjectEdit_State.Header" xml:space="preserve">
+    <value>Project status</value>
+  </data>
+  <data name="ProjectEdit_Saving" xml:space="preserve">
+    <value>Saving …</value>
+  </data>
+  <data name="ProjectEdit_Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="ProjectEdit_Discard" xml:space="preserve">
+    <value>Discard unsaved changes</value>
+  </data>
+  <data name="Import_Reading" xml:space="preserve">
+    <value>Reading ETS project</value>
+  </data>
+  <data name="Import_Resolving" xml:space="preserve">
+    <value>Resolving references</value>
+  </data>
+  <data name="Import_Analyzing" xml:space="preserve">
+    <value>Analyzing KNX data</value>
+  </data>
+  <data name="Import_Saving" xml:space="preserve">
+    <value>Saving project</value>
+  </data>
+  <data name="Import_Done" xml:space="preserve">
+    <value>Import complete</value>
+  </data>
+  <data name="ProjectState_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="ProjectState_Planning" xml:space="preserve">
+    <value>Planning</value>
+  </data>
+  <data name="ProjectState_Implementation" xml:space="preserve">
+    <value>Implementation</value>
+  </data>
+  <data name="ProjectState_Commissioning" xml:space="preserve">
+    <value>Commissioning</value>
+  </data>
+  <data name="ProjectState_Testing" xml:space="preserve">
+    <value>Testing</value>
+  </data>
+  <data name="ProjectState_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="ProjectDelete.Title" xml:space="preserve">
+    <value>Delete project?</value>
+  </data>
+  <data name="ProjectDelete.PrimaryButtonText" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ProjectDelete.CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ProjectDelete_Question" xml:space="preserve">
+    <value>Permanently delete project “{0}” ({1}) and all its associated data? This action cannot be undone.</value>
+  </data>
+  <data name="ProjectView_KnxImportDialog_All.Text" xml:space="preserve">
+    <value>Project details, building structure and all KNX devices will be imported.</value>
+  </data>
+  <data name="ActiveProject_Close" xml:space="preserve">
+    <value>Close project (Ctrl+W)</value>
+  </data>
+  <data name="ActiveProject_Edit" xml:space="preserve">
+    <value>Edit project details</value>
+  </data>
+  <data name="Explorer_NewFunction" xml:space="preserve">
+    <value>New function</value>
+  </data>
+  <data name="Explorer_EditFunction" xml:space="preserve">
+    <value>Edit function</value>
+  </data>
+  <data name="Explorer_FunctionName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Explorer_FunctionKind" xml:space="preserve">
+    <value>Function type</value>
+  </data>
+  <data name="Explorer_Location" xml:space="preserve">
+    <value>Building or room (optional)</value>
+  </data>
+  <data name="Explorer_Status" xml:space="preserve">
+    <value>Review status</value>
+  </data>
+  <data name="Explorer_Suggested" xml:space="preserve">
+    <value>Suggested</value>
+  </data>
+  <data name="Explorer_Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Explorer_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Explorer_Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="Explorer_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Explorer_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Explorer_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Explorer_Ready" xml:space="preserve">
+    <value>KNX export checks passed</value>
+  </data>
+  <data name="Explorer_Target" xml:space="preserve">
+    <value>Command target</value>
+  </data>
+  <data name="Explorer_Listen" xml:space="preserve">
+    <value>Listen</value>
+  </data>
+  <data name="Explorer_AllowRead" xml:space="preserve">
+    <value>Allow reading</value>
+  </data>
+  <data name="Explorer_SignalsHelp" xml:space="preserve">
+    <value>Signals · Select one target per command role. Other addresses are monitored. Remove signals before changing type.</value>
+  </data>
+  <data name="Explorer_PortHelp" xml:space="preserve">
+    <value>Physical outputs · Assign verified connections only. The ETS channel is optional.</value>
+  </data>
+  <data name="Explorer_Role" xml:space="preserve">
+    <value>Signal role</value>
+  </data>
+  <data name="Explorer_Dpt" xml:space="preserve">
+    <value>Datapoint type</value>
+  </data>
+  <data name="Explorer_Output" xml:space="preserve">
+    <value>Output label, e.g. A1</value>
+  </data>
+  <data name="Explorer_AddSignal" xml:space="preserve">
+    <value>Add signal</value>
+  </data>
+  <data name="Explorer_AddPort" xml:space="preserve">
+    <value>Assign output</value>
+  </data>
+  <data name="Explorer_IssueLocation" xml:space="preserve">
+    <value>Check installation and location.</value>
+  </data>
+  <data name="Explorer_IssueName" xml:space="preserve">
+    <value>Name and function type are required.</value>
+  </data>
+  <data name="Explorer_IssuePort" xml:space="preserve">
+    <value>Check device, channel and unique output label.</value>
+  </data>
+  <data name="Explorer_IssueDuplicate" xml:space="preserve">
+    <value>This role already uses the address.</value>
+  </data>
+  <data name="Explorer_IssueLink" xml:space="preserve">
+    <value>Check the group address and associated object.</value>
+  </data>
+  <data name="Explorer_IssueTarget" xml:space="preserve">
+    <value>Choose exactly one target per command role.</value>
+  </data>
+  <data name="Explorer_IssueType" xml:space="preserve">
+    <value>Missing or conflicting DPT. Check the KNX analysis.</value>
+  </data>
+  <data name="Explorer_IssueDirection" xml:space="preserve">
+    <value>No matching writable or transmitting object. Check flags and sending address.</value>
+  </data>
+  <data name="Explorer_IssueRead" xml:space="preserve">
+    <value>Read permission cannot be verified for this address.</value>
+  </data>
+  <data name="Explorer_IssueRequired" xml:space="preserve">
+    <value>Missing primary command. Add a switch, dim, move or setpoint target.</value>
+  </data>
+  <data name="Explorer_SaveFailed" xml:space="preserve">
+    <value>Could not save. Check entries and links.</value>
+  </data>
+  <data name="Explorer_AllStates" xml:space="preserve">
+    <value>All statuses</value>
+  </data>
+  <data name="Revision_Update.Text" xml:space="preserve">
+    <value>Update from ETS …</value>
+  </data>
+  <data name="Revision_History.Text" xml:space="preserve">
+    <value>Import history</value>
+  </data>
+  <data name="Revision_Empty" xml:space="preserve">
+    <value>No import history yet.</value>
+  </data>
+  <data name="Revision_Warnings" xml:space="preserve">
+    <value>Warnings</value>
+  </data>
+  <data name="Revision_Legacy" xml:space="preserve">
+    <value>First link without previous source metadata. Verify the project and complete room paths. Apply only for the same ETS source.</value>
+  </data>
+  <data name="Revision_Identical" xml:space="preserve">
+    <value>This file has already been applied.</value>
+  </data>
+  <data name="Revision_Blocked" xml:space="preserve">
+    <value>Ambiguous identity or incomplete source. The previous revision will be retained.</value>
+  </data>
+  <data name="Revision_Explain" xml:space="preserve">
+    <value>Missing elements remain inactive. Affected confirmed functions return to draft. Local project details are preserved.</value>
+  </data>
+  <data name="Revision_Unchanged" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="Revision_Added" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Revision_Changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="Revision_Preserved" xml:space="preserve">
+    <value>Kept local</value>
+  </data>
+  <data name="Revision_Missing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="Revision_Review" xml:space="preserve">
+    <value>Review function</value>
+  </data>
+  <data name="Revision_Conflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+  <data name="Revision_Preview" xml:space="preserve">
+    <value>Review ETS changes</value>
+  </data>
+  <data name="Revision_Apply" xml:space="preserve">
+    <value>Apply revision</value>
+  </data>
+  <data name="Revision_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Revision_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Revision_Done" xml:space="preserve">
+    <value>ETS changes saved. Review affected functions in KNX analysis.</value>
+  </data>
+  <data name="Revision_Failed" xml:space="preserve">
+    <value>Update failed. Check source and current revision and compare again.</value>
+  </data>
+  <data name="EtsInactive.Text" xml:space="preserve">
+    <value>(inactive)</value>
+  </data>
+  <data name="Settings_Appearance.Text" xml:space="preserve">
+    <value>Appearance and behaviour</value>
+  </data>
+  <data name="Settings_Theme.Header" xml:space="preserve">
+    <value>App theme</value>
+  </data>
+  <data name="Settings_Theme.Description" xml:space="preserve">
+    <value>Choose the appearance of the app</value>
+  </data>
+  <data name="Settings_Navigation.Header" xml:space="preserve">
+    <value>Navigation position</value>
+  </data>
+  <data name="Settings_About.Text" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Settings_Clone.Header" xml:space="preserve">
+    <value>Clone this repository</value>
+  </data>
+  <data name="Settings_Bug.Header" xml:space="preserve">
+    <value>Report a bug or request a feature</value>
+  </data>
+  <data name="Settings_Warranty.Header" xml:space="preserve">
+    <value>This code and information are provided as is, without any express or implied warranty, including warranties of merchantability or fitness for a particular purpose.</value>
+  </data>
+  <data name="Settings_Agreement.Content" xml:space="preserve">
+    <value>Microsoft Services Agreement</value>
+  </data>
+  <data name="Settings_System" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="Settings_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings_Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Settings_Top" xml:space="preserve">
+    <value>Top</value>
   </data>
 </root>

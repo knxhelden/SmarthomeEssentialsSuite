@@ -79,6 +79,38 @@ public sealed class DatabaseTests
     }
 
     [TestMethod]
+    public async Task NestedProjectTreeLoadsEachCabinetOnce()
+    {
+        await using var db = await OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var project = new Project { Name = "Test", Number = "01" };
+        var building = new Building { Name = "House" };
+        var room = new Room { Name = "Garage", ProjectId = project.Id };
+        building.Children.Add(room);
+        for (int i = 0; i < 2; i++)
+        {
+            var cabinet = new Cabinet { Name = "Distribution", ProjectId = project.Id };
+            cabinet.Children.Add(new Device { Name = "Switch", ProjectId = project.Id });
+            room.Children.Add(cabinet);
+        }
+        project.Items.Add(building);
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        foreach (var includeDevices in new[] { true, false, true })
+        {
+            var roots = await repository.GetProjectItemTreeAsync(project.Id, includeDevices);
+            var cabinets = roots.Single().Children.Single().Children;
+            Assert.HasCount(2, cabinets);
+            Assert.AreEqual(2, cabinets.Select(x => x.Id).Distinct().Count());
+            foreach (var cabinet in cabinets)
+                Assert.HasCount(includeDevices ? 1 : 0, cabinet.Children);
+        }
+    }
+
+    [TestMethod]
     public async Task ProjectTreeCanExcludeDeviceProxies()
     {
         await using var db = await OpenDatabaseAsync();

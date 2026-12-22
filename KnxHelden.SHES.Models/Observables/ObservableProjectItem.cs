@@ -26,6 +26,8 @@ namespace KnxHelden.SHES.Models.Observables
             get => _icon;
         }
 
+        public bool IsInactive => entity.EtsInactive;
+
         public string Description
         {
             get => entity.Description;

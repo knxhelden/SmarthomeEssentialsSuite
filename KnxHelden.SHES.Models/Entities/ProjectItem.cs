@@ -7,6 +7,8 @@ namespace KnxHelden.SHES.Models.Entities
 {
     public class ProjectItem : EntityBase
     {
+        public string EtsSpaceKey { get; set; }
+        public bool EtsInactive { get; set; }
         public Guid ProjectId { get; set; }
         public virtual Project Project { get; set; }
 

@@ -124,6 +124,11 @@ namespace KnxHelden.SHES.App.ComponentModels
                 return;
             }
             var projectItems = await this._projectItemService.GetItemsForProjectAsync(this.CurrentProject, true);
+            // The user may have closed or switched projects while the tree was loading.
+            if (sender is FrameworkElement { IsLoaded: false } ||
+                WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response?.Id != CurrentProject.Id)
+                return;
+            this.ProjectItems.Clear();
             this.ProjectItems.AddRange(projectItems);
             this.SelectedProjectItem = projectItems.FirstOrDefault();
             this.IsTreeLoading = false;

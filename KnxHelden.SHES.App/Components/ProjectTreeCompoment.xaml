@@ -9,14 +9,14 @@
     xmlns:observables="using:KnxHelden.SHES.Models.Observables"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     mc:Ignorable="d"
-    Loaded="{x:Bind ViewModel.OnLoaded}"
-    SizeChanged="UserControl_SizeChanged">
+    Loaded="{x:Bind ViewModel.OnLoaded}">
 
     <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="InactiveVisibility"/>
         <converters:BoolNegationConverter x:Key="BoolNegationConverter"/>
     </UserControl.Resources>
 
-    <StackPanel>
+    <Grid RowDefinitions="Auto,*">
         <CommandBar HorizontalAlignment="Left" Background="Transparent" IsOpen="False" DefaultLabelPosition="Right">
             <AppBarButton x:Uid="StructureView_ProjectTree_AddButton" Icon="Add"
                   Command="{x:Bind ViewModel.AddProjectItemDialogCommand}"
@@ -27,7 +27,7 @@
             </AppBarButton>
         </CommandBar>
 
-        <ScrollViewer x:Name="ProjectTreeScrollViewer" HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled">
+        <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled">
             <StackPanel>
                 <TreeView ItemsSource="{x:Bind ViewModel.ProjectItems, Mode=OneWay}"
                           SelectedItem="{x:Bind ViewModel.SelectedProjectItem, Mode=TwoWay}">
@@ -37,6 +37,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon}" Margin="0 0 5 0" />
                                     <TextBlock Text="{x:Bind Name, Mode=OneWay}" />
+                                    <TextBlock Margin="6,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
                                 </StackPanel>
                             </TreeViewItem>
                         </DataTemplate>
@@ -68,5 +69,5 @@
                  Width="300" />
             </StackPanel>
         </ContentDialog>
-    </StackPanel>
+    </Grid>
 </UserControl>

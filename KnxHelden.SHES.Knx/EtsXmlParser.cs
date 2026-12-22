@@ -89,6 +89,7 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
             installations.SelectMany(i => i.Devices).ToList().AsReadOnly(),
             products.Values.ToList().AsReadOnly(), warnings.AsReadOnly())
         {
+            FullImport = options.ImportStructure && options.ImportDevices,
             GroupAddressStyle = Text(projects[0].Element(ns + "ProjectInformation"), "GroupAddressStyle"),
             Installations = installations.AsReadOnly(),
             Applications = applications.Values.ToList().AsReadOnly()

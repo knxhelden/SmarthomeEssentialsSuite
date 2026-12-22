@@ -3,7 +3,7 @@ namespace KnxHelden.SHES.Knx;
 public enum KnxFindingKind
 {
     UnusedAddress, MissingType, IncompatibleTypes, DifferentSubtypes, IncompatibleSize,
-    UnlinkedObject, DisabledCommunication, AmbiguousSignals
+    UnlinkedObject, DisabledCommunication, AmbiguousSignals, DuplicateObjectNumber
 }
 
 public enum KnxFunctionKind { Switching, Dimming, Blinds, Heating }
@@ -41,10 +41,19 @@ public static class KnxAnalyzer
         {
             var endpoints = site.Devices.SelectMany(d => d.Objects.SelectMany(o =>
                 o.Associations.Select(a => new Endpoint(d, o, a)))).ToLookup(e => e.Link.GroupAddressId);
+            var ambiguous = new HashSet<(string Device, string Object)>();
             foreach (var device in site.Devices)
+            {
+                foreach (var group in device.Objects.GroupBy(o => o.Number).Where(g => g.Skip(1).Any()))
+                    foreach (var obj in group)
+                    {
+                        ambiguous.Add((device.Id, obj.Id));
+                        findings.Add(new(KnxFindingKind.DuplicateObjectNumber, site.Id, null, device.Id, obj.Id));
+                    }
                 foreach (var obj in device.Objects)
                     if (obj.Associations.Count == 0)
                         findings.Add(new(KnxFindingKind.UnlinkedObject, site.Id, null, device.Id, obj.Id));
+            }
 
             var local = new List<KnxSignal>();
             foreach (var address in site.GroupAddresses)
@@ -57,6 +66,7 @@ public static class KnxAnalyzer
                 }
                 CheckAddress(site.Id, address, links, findings, local);
             }
+            local.RemoveAll(s => ambiguous.Contains((s.DeviceId, s.ObjectId)));
             signals.AddRange(local);
             GroupSignals(site, local, findings, suggestions);
         }

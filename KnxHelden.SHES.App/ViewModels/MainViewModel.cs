@@ -16,6 +16,8 @@ namespace KnxHelden.SHES.App.ViewModels
     {
         #region --- Properties ---
 
+        public event EventHandler? ProjectOpened;
+
         private ObservableProject? _currentProject;
         public ObservableProject? CurrentProject
         {
@@ -29,6 +31,13 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public bool IsCurrentProject => _currentProject != null;
 
+        public void CloseProject()
+        {
+            if (!IsCurrentProject) return;
+            WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(null));
+            WeakReferenceMessenger.Default.Send(new CurrentProjectSenderMessage(null));
+        }
+
         private AppInfoBarViewModel _applicationInfoBarOptions = new AppInfoBarViewModel();
         public AppInfoBarViewModel ApplicationInfoBarOptions
         {
@@ -39,7 +48,7 @@ namespace KnxHelden.SHES.App.ViewModels
             }
         }
 
-        private NavigationViewPaneDisplayMode _navigationViewPaneDisplayMode;
+        private NavigationViewPaneDisplayMode _navigationViewPaneDisplayMode = NavigationViewPaneDisplayMode.LeftCompact;
         public NavigationViewPaneDisplayMode NavigationViewPaneDisplayMode
         {
             get => _navigationViewPaneDisplayMode;
@@ -62,7 +71,11 @@ namespace KnxHelden.SHES.App.ViewModels
             });
 
             // Current Project Sender
-            WeakReferenceMessenger.Default.Register<MainViewModel, CurrentProjectSenderMessage>(this, (r, m) => r.CurrentProject = m.Value);
+            WeakReferenceMessenger.Default.Register<MainViewModel, CurrentProjectSenderMessage>(this, (r, m) =>
+            {
+                r.CurrentProject = m.Value;
+                if (m.Value != null) r.ProjectOpened?.Invoke(r, EventArgs.Empty);
+            });
             WeakReferenceMessenger.Default.Register<MainViewModel, NavigationViewPaneDisplayModeSenderMessage>(this, (r, m) => r.NavigationViewPaneDisplayMode = m.Value);
 
             // Current Project Receiver
@@ -80,7 +93,9 @@ namespace KnxHelden.SHES.App.ViewModels
         {
             if (ApplicationInfoBarOptions.IsOpen)
             {
+                var message = ApplicationInfoBarOptions;
                 await Task.Delay(10000);
+                if (!ReferenceEquals(message, ApplicationInfoBarOptions)) return;
                 ApplicationInfoBarOptions.IsOpen = false;
                 OnPropertyChanged(nameof(ApplicationInfoBarOptions));
             }

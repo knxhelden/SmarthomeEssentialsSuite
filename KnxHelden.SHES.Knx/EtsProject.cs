@@ -1,12 +1,16 @@
 namespace KnxHelden.SHES.Knx;
 
-public sealed record EtsImportOptions(bool ImportStructure = true, bool ImportDevices = true);
+public sealed record EtsImportOptions(bool ImportStructure = true, bool ImportDevices = true)
+{
+    public IProgress<int>? Progress { get; init; }
+}
 
 public sealed record EtsProject(
     string Id, string Name, int SchemaVersion,
     IReadOnlyList<EtsSpace> Spaces, IReadOnlyList<EtsDevice> Devices,
     IReadOnlyList<EtsProduct> Products, IReadOnlyList<EtsWarning> Warnings)
 {
+    public bool FullImport { get; init; } = true;
     public string? GroupAddressStyle { get; init; }
     public IReadOnlyList<EtsInstallation> Installations { get; init; } = [];
     public IReadOnlyList<EtsApplication> Applications { get; init; } = [];

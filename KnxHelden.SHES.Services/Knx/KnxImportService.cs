@@ -1,3 +1,4 @@
+using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Data.Repositories.Manufacturers;
 using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Knx;
@@ -11,21 +12,24 @@ using System.Threading.Tasks;
 namespace KnxHelden.SHES.Services.Knx;
 
 public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImportService> logger,
-    IProjectRepository projects, IManufacturerRepository manufacturers, EtsProjectReader reader)
+    IProjectRepository projects, IManufacturerRepository manufacturers, EtsProjectReader reader, ShesDbContext db)
     : ServiceBase(resources, logger), IKnxImportService
 {
     public Task<bool> ProtectionCheckAsync(string path) => reader.IsProtectedAsync(path);
 
-    public async Task<KnxImportResult> ImportProjectAsync(string path, KnxImportOptions options, string password = "")
+    public async Task<KnxImportResult> ImportProjectAsync(string path, KnxImportOptions options, string password = "", System.IProgress<int> progress = null)
     {
         try
         {
-            var selection = new EtsImportOptions(options.ImportStructure, options.ImportDevices);
-            var source = await reader.ReadAsync(path, selection, password);
-            if (await projects.ExistsAsync(source.Name))
+            var selection = new EtsImportOptions(options.ImportStructure, options.ImportDevices) { Progress = progress };
+            var file = await EtsFile.ReadAsync(path, password, selection);
+            var source = file.Project;
+            progress?.Report(70);
+            if (await Task.Run(() => projects.ExistsAsync(source.Name)))
                 return Error("AlreadyExists");
 
-            var existing = await manufacturers.GetAllAsync();
+            var existing = await Task.Run(() => manufacturers.GetAllAsync());
+            progress?.Report(75);
             var (project, analysis) = await Task.Run(() =>
                 (KnxProjectMapper.Map(source, existing), KnxAnalyzer.Analyze(source)));
             var data = new KnxImportData
@@ -39,7 +43,12 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
                     Id = p.Id, Name = p.Name, OrderNumber = p.OrderNumber
                 }).ToList()
             };
-            await projects.CreateAsync(project);
+            progress?.Report(90);
+            await Task.Run(async () =>
+            {
+                KnxRevision.RecordInitial(db, project, file, options.ImportDevices && options.ImportStructure);
+                await projects.CreateAsync(project);
+            });
             return new KnxImportResult { Data = data };
         }
         catch (EtsImportException ex)

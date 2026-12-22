@@ -17,7 +17,7 @@
 
     <Grid VerticalAlignment="Stretch">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition MinWidth="200" Width="200" />
+            <ColumnDefinition MinWidth="200" Width="320" />
             <ColumnDefinition Width="10" />
             <ColumnDefinition MinWidth="300" Width="*" />
         </Grid.ColumnDefinitions>

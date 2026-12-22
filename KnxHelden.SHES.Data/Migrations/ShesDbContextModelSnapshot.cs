@@ -32,6 +32,84 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.ToTable("KnxAddressDpts");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuggestionKey")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstallationId", "SuggestionKey")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId", "InstallationId");
+
+                    b.HasIndex("ProjectId", "LocationId");
+
+                    b.ToTable("BuildingFunctions");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.FunctionPort", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ChannelId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FunctionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Output")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstallationId", "FunctionId");
+
+                    b.HasIndex("InstallationId", "ParticipantId");
+
+                    b.HasIndex("ParticipantId", "ChannelId");
+
+                    b.HasIndex("FunctionId", "ParticipantId", "Output")
+                        .IsUnique();
+
+                    b.ToTable("FunctionPort");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxAdditionalAddress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -249,8 +327,7 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.HasIndex("ParticipantId", "ChannelId");
 
-                    b.HasIndex("ParticipantId", "Number")
-                        .IsUnique();
+                    b.HasIndex("ParticipantId", "Number");
 
                     b.ToTable("KnxComObjects", t =>
                         {
@@ -413,6 +490,58 @@ namespace KnxHelden.SHES.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Range", "ParentId <> Id AND Start BETWEEN 0 AND 65535 AND End BETWEEN 0 AND 65535 AND Start <= End");
                         });
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxImportRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("FullImport")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ImportedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Manifest")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SourceId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WarningCount")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("KnxImportRuns");
                 });
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxInstallation", b =>
@@ -721,6 +850,57 @@ namespace KnxHelden.SHES.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxSignalBinding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("AllowRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ComObjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DptId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FunctionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GroupAddressId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsTarget")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DptId");
+
+                    b.HasIndex("ComObjectId", "GroupAddressId");
+
+                    b.HasIndex("FunctionId", "Role")
+                        .IsUnique()
+                        .HasFilter("IsTarget = 1");
+
+                    b.HasIndex("InstallationId", "FunctionId");
+
+                    b.HasIndex("InstallationId", "GroupAddressId");
+
+                    b.HasIndex("FunctionId", "Role", "GroupAddressId")
+                        .IsUnique();
+
+                    b.ToTable("KnxSignalBinding");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Manufacturer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -807,6 +987,12 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EtsInactive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EtsSpaceKey")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -1024,6 +1210,45 @@ namespace KnxHelden.SHES.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxInstallation", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "InstallationId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.ProjectItem", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "LocationId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.FunctionPort", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", null)
+                        .WithMany("Ports")
+                        .HasForeignKey("InstallationId", "FunctionId")
+                        .HasPrincipalKey("InstallationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxParticipant", null)
+                        .WithMany()
+                        .HasForeignKey("InstallationId", "ParticipantId")
+                        .HasPrincipalKey("InstallationId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxChannel", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipantId", "ChannelId")
+                        .HasPrincipalKey("ParticipantId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxAdditionalAddress", b =>
                 {
                     b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxParticipant", "Participant")
@@ -1148,6 +1373,15 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxImportRun", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Project", null)
+                        .WithMany("KnxImports")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxInstallation", b =>
                 {
                     b.HasOne("KnxHelden.SHES.Models.Entities.Project", "Project")
@@ -1242,6 +1476,33 @@ namespace KnxHelden.SHES.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Line");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxSignalBinding", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxDpt", null)
+                        .WithMany()
+                        .HasForeignKey("DptId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxAssociation", null)
+                        .WithMany()
+                        .HasForeignKey("ComObjectId", "GroupAddressId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", null)
+                        .WithMany("Bindings")
+                        .HasForeignKey("InstallationId", "FunctionId")
+                        .HasPrincipalKey("InstallationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxGroupAddress", null)
+                        .WithMany()
+                        .HasForeignKey("InstallationId", "GroupAddressId")
+                        .HasPrincipalKey("InstallationId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.ProjectItem", b =>
@@ -1410,6 +1671,13 @@ namespace KnxHelden.SHES.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", b =>
+                {
+                    b.Navigation("Bindings");
+
+                    b.Navigation("Ports");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.KnxArea", b =>
                 {
                     b.Navigation("Lines");
@@ -1465,6 +1733,8 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("KnxApplications");
+
+                    b.Navigation("KnxImports");
 
                     b.Navigation("KnxInstallations");
 

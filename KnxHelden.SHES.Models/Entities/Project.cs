@@ -34,6 +34,7 @@ namespace KnxHelden.SHES.Models.Entities
         public ItemState State { get; set; }
 
         public virtual ICollection<ProjectItem> Items { get; set; } = [];
+        public virtual ICollection<KnxImportRun> KnxImports { get; set; } = [];
         public virtual ICollection<KnxInstallation> KnxInstallations { get; set; } = [];
 
         public virtual ICollection<KnxProductInfo> KnxProducts { get; set; } = [];

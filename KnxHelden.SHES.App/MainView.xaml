@@ -8,7 +8,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <NavigationView
+    <Grid>
+    <NavigationView IsPaneOpen="False"
         x:Name="AppNavigation"
         SelectionChanged="AppNavigation_SelectionChanged"
         IsSettingsVisible="True"
@@ -17,17 +18,21 @@
         Background="{ThemeResource SystemControlBackgroundAltHighBrush}">
         <NavigationView.Header />
         <NavigationView.MenuItems>
-            <NavigationViewItem x:Uid="AppNavigation_Projects" Tag="ProjectsView">
+            <NavigationViewItem x:Name="ProjectsNavigation" x:Uid="AppNavigation_Projects" Tag="ProjectsView">
                 <NavigationViewItem.Icon>
                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF0222;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Uid="AppNavigation_Structure"
+            <NavigationViewItem x:Name="StructureNavigation" x:Uid="AppNavigation_Structure"
                                 Tag="StructureView"
                                 IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">
                 <NavigationViewItem.Icon>
                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF01D7;" />
                 </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Uid="AppNavigation_Knx" Tag="KnxView"
+                                IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem x:Uid="AppNavigation_MasterData"
                     Tag="MasterDataView"
@@ -39,19 +44,61 @@
         </NavigationView.MenuItems>
         <Grid>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition />
-                <RowDefinition Height="50" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Frame Margin="36,36,36,0" x:Name="ContentFrame" />
+            <Grid Margin="36,12,36,0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock x:Name="PageTitle" Style="{ThemeResource TitleTextBlockStyle}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                            Visibility="{x:Bind ProjectVisibility(ViewModel.IsCurrentProject), Mode=OneWay}">
+                    <Button x:Name="ProjectDetails" Click="EditCurrentProject" MaxWidth="320"
+                            Style="{ThemeResource SubtleButtonStyle}" Padding="12,5"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.CurrentProject.Name, Mode=OneWay}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <FontIcon Glyph="&#xE838;" FontSize="18"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Bind ViewModel.CurrentProject.Name, Mode=OneWay}"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{x:Bind ViewModel.CurrentProject.Number, Mode=OneWay}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button x:Name="CloseProjectButton" Click="CloseProject" Style="{ThemeResource SubtleButtonStyle}"
+                            Width="36" Height="36">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="W" Modifiers="Control" Invoked="CloseShortcut"/>
+                        </Button.KeyboardAccelerators>
+                        <FontIcon Glyph="&#xE711;" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Frame Grid.Row="1" Margin="36,20,36,0" x:Name="ContentFrame" IsNavigationStackEnabled="False"/>
 
-            <StackPanel Grid.Row="1" Margin="36,0,0,0">
-                <InfoBar IsOpen="{x:Bind ViewModel.ApplicationInfoBarOptions.IsOpen, Mode=OneWay}"
+            <InfoBar Grid.Row="2" IsOpen="{x:Bind ViewModel.ApplicationInfoBarOptions.IsOpen, Mode=OneWay}"
                          Severity="{x:Bind ViewModel.ApplicationInfoBarOptions.Severity, Mode=OneWay}"
                          Title="{x:Bind ViewModel.ApplicationInfoBarOptions.Title, Mode=OneWay}"
                          Message="{x:Bind ViewModel.ApplicationInfoBarOptions.Message, Mode=OneWay}"
-                         Margin="16,0,16,0"/>
-            </StackPanel>
+                     Margin="36,8,36,12"/>
         </Grid>
     </NavigationView>
+    <Grid x:Name="ImportOverlay" Visibility="Collapsed" Background="#85000000">
+        <Border Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="16"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,30" MinWidth="320">
+            <StackPanel Spacing="16">
+                <Grid Width="112" Height="112">
+                    <ProgressRing x:Name="ImportRing" IsIndeterminate="False" IsActive="True"
+                                  Minimum="0" Maximum="100" Width="112" Height="112"/>
+                    <TextBlock x:Name="Percent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                </Grid>
+                <TextBlock x:Name="Phase" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+    </Grid>
 </Window>

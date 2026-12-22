@@ -121,7 +121,7 @@ internal static class KnxProjectMapper
                 devices.Add(item.Id, device);
             }
             foreach (var space in site.Spaces)
-                project.Items.Add(MapSpace(space, project, devices));
+                project.Items.Add(MapSpace(space, project, devices, site.Id, site.Id));
             foreach (var unassigned in devices.Values)
                 project.Items.Add(unassigned);
         }
@@ -217,7 +217,7 @@ internal static class KnxProjectMapper
         }
     }
 
-    private static ProjectItem MapSpace(EtsSpace space, Project project, Dictionary<string, Device> devices)
+    private static ProjectItem MapSpace(EtsSpace space, Project project, Dictionary<string, Device> devices, string site, string path)
     {
         ProjectItem item = space.Kind switch
         {
@@ -232,8 +232,10 @@ internal static class KnxProjectMapper
         };
         item.ProjectId = project.Id;
         item.Name = space.Name;
+        item.EtsSpaceKey = space.Id == null ? path + "/~" + space.Kind + "/" + Uri.EscapeDataString(space.Name)
+            : site + "/" + space.Id;
         foreach (var child in space.Children)
-            item.Children.Add(MapSpace(child, project, devices));
+            item.Children.Add(MapSpace(child, project, devices, site, item.EtsSpaceKey));
         foreach (var id in space.DeviceIds)
         {
             item.Children.Add(devices[id]);

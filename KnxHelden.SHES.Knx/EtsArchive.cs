@@ -45,9 +45,13 @@ internal sealed class EtsArchive(CancellationToken cancellation)
             zip.Password = password;
         }
 
+        long processed = 0;
+        var last = 0;
         foreach (ZipEntry entry in zip)
         {
             cancellation.ThrowIfCancellationRequested();
+            var progress = 5 + (int)(50 * processed++ / zip.Count);
+            if (progress != last) options.Progress?.Report(last = progress);
             if (!entry.IsFile) continue;
             if (Nested.IsMatch(entry.Name))
             {
@@ -81,6 +85,7 @@ internal sealed class EtsArchive(CancellationToken cancellation)
             }
         }
         cancellation.ThrowIfCancellationRequested();
+        options.Progress?.Report(60);
         return parser.Resolve();
 
         void ReadDocument(ZipFile archive, ZipEntry entry)

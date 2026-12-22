@@ -1,0 +1,78 @@
+<ContentDialog
+    x:Class="KnxHelden.SHES.App.Views.ProjectEditDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Uid="ProjectEdit" Closing="EditorClosing">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">1096</x:Double>
+    </ContentDialog.Resources>
+    <Grid x:Name="EditorForm" RowDefinitions="*,Auto" RowSpacing="12">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="6" Padding="0,0,12,8">
+            <TextBox x:Uid="ProjectView_Project_Name"
+                     x:Name="EditName" LostFocus="SaveOnLeave"
+                     MaxLength="50" />
+
+            <TextBox x:Uid="ProjectView_Project_Number"
+                     x:Name="EditNumber" LostFocus="SaveOnLeave"
+                     MaxLength="12"
+                     Margin="0,16,0,0" />
+
+            <TextBlock x:Uid="ProjectView_Project_BuildingOwner"
+                       Style="{StaticResource SubtitleTextBlockStyle}"
+                       Margin="0,24,0,24" />
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Uid="ProjectView_Project_FirstName"
+                         x:Name="EditClientFirstName" LostFocus="SaveOnLeave"
+                         MaxLength="50"
+                         Margin="0,0,24,0" />
+
+                <TextBox x:Uid="ProjectView_Project_LastName"
+                         Grid.Column="1"
+                         x:Name="EditClientSurname" LostFocus="SaveOnLeave"
+                         MaxLength="50" />
+
+            </Grid>
+
+            <TextBox x:Uid="ProjectView_Project_Phone"
+                     x:Name="EditClientPhone" LostFocus="SaveOnLeave"
+                     MaxLength="15" />
+
+            <TextBox x:Uid="ProjectView_Project_Email"
+                     x:Name="EditClientEmail" LostFocus="SaveOnLeave"
+                     Margin="0,16,0,0" />
+
+            <TextBlock x:Uid="ProjectView_Project_ConstructionSite"
+                       Style="{StaticResource SubtitleTextBlockStyle}"
+                       Margin="0,24,0,24" />
+            <TextBox x:Uid="ProjectView_Project_Street"
+                     x:Name="EditConstructionStreet" LostFocus="SaveOnLeave"
+                     MaxLength="50" />
+
+            <Grid Margin="0,16,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Uid="ProjectView_Project_Zip"
+                         x:Name="EditConstructionPostalCode" LostFocus="SaveOnLeave"
+                         MaxLength="8"
+                         Margin="0,0,24,0" />
+
+                <TextBox x:Uid="ProjectView_Project_City"
+                         Grid.Column="1"
+                         x:Name="EditConstructionCity" LostFocus="SaveOnLeave"
+                         MaxLength="50" />
+
+            </Grid>
+
+            <ComboBox x:Name="EditState" x:Uid="ProjectEdit_State" HorizontalAlignment="Stretch"
+                      SelectionChanged="StateChanged"/>
+        </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="1" x:Name="SaveStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    </Grid>
+</ContentDialog>

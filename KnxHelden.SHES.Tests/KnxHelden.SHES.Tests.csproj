@@ -13,5 +13,9 @@
     <ProjectReference Include="../KnxHelden.SHES.Data/KnxHelden.SHES.Data.csproj" />
     <!-- Exercise the exact mapper without loading the Windows-only service assembly. -->
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs" Link="Adapters/KnxProjectMapper.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/KnxExplorer.cs" Link="Adapters/KnxExplorer.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/FunctionCatalog.cs" Link="Adapters/FunctionCatalog.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/KnxRevision.cs" Link="Adapters/KnxRevision.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/KnxReimport.cs" Link="Adapters/KnxReimport.cs" />
   </ItemGroup>
 </Project>

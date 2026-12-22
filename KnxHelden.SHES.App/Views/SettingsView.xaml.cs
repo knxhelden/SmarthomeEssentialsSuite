@@ -1,4 +1,5 @@
 using System;
+using CommunityToolkit.WinUI;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,9 +21,15 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace KnxHelden.SHES.App.Views
 {
-    /// <summary>
-    /// An empty page that can be used on its own or navigated to within a Frame.
-    /// </summary>
+    public sealed class SettingsOptionConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language) =>
+            value == null ? string.Empty : ("Settings_" + value).GetLocalized() ?? string.Empty;
+
+        public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+            throw new NotSupportedException();
+    }
+
     public sealed partial class SettingsView : Page
     {
         public SettingsViewModel ViewModel { get; }

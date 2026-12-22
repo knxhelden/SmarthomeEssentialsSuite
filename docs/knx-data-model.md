@@ -1,20 +1,44 @@
 # Central KNX data model for SHES
 
-**Phase 2 draft** · December 21, 2026
+**Phase 2 implementation and target design**
 
-## Implementation status for phases 2.1 through 2.6
+## Implementation status for phases 2.1 through 2.10
 
-The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Confirmed function mappings, export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
+The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
+
+If multiple references on one participant resolve to the same object number, SHES keeps each instance with its original number, ETS reference and links. The analyzer reports each affected object and excludes it from signal detection pending review. The AllowRepeatedKnxObjectNumbers migration replaces the unique participant/number index with a non-unique lookup index. Downgrading requires resolving any repeated numbers first.
 
 The reader resolves short and full group address IDs within each installation. It preserves link order and treats the first Links entry as the sending address. Legacy Send and Receive elements carry the direction explicitly. Object and address DPT lists are independent. Missing types remain unset. The project repository reuses the shared DPT catalog by main number and optional subtype when saving a new project.
 
 ### Semantic analysis during import
 
-Call [KnxAnalyzer.Analyze](../KnxHelden.SHES.Knx/KnxAnalysis.cs) on the reader result. The desktop import service returns the analysis in KnxImportData.Analysis and displays counts after device import. Analysis is read-only and scoped to each installation. Suggestions are transient and require review before use for export or cabinet planning.
+Call [KnxAnalyzer.Analyze](../KnxHelden.SHES.Knx/KnxAnalysis.cs) on the reader result. The desktop import service returns the analysis in KnxImportData.Analysis and displays counts after device import. Analysis is read-only and scoped to each installation. The analyzer returns transient suggestions. Opening KNX analysis stores new suggestions for review.
 
 - An unused address has no imported association. An address with linked objects can still lack a known type. The analyzer compares alternative DPT sets across the address and all linked objects, allowing a main type to match a specific subtype. Different subtypes are reported separately from incompatible main types and lengths. A mismatch alone cannot establish faulty operation.
 - Signals identify the source device, object, channel, address, selected type, sending indicator and function text. The analyzer uses object flags and German or English text cues to distinguish writable commands from transmitting status objects. A signal is counted per classified object-address link. Type conflicts, ambiguous type choices and disabled communication prevent automatic classification of the affected links.
 - Suggestions group commands and related signals for switching, dimming, blinds and heating by device and channel. Without a channel only links of the same object can be combined. Multiple addresses of one object are preserved without choosing an export target. Competing objects for the same role suppress that family on the channel. A suggestion can consist of a single command and does not establish a physical circuit, room assignment or verified feedback pair.
+
+### KNX project analysis
+
+Open a project, then select **KNX analysis**. The project overview shows topology counts, device and address counts, and detected signals. Each of the six sections displays its number of entries. Devices include channel rows and group addresses include range rows. Use the type filter to select just devices or addresses. Search terms match the title, details or category together. Follow links between the topology, devices, channels, objects, addresses, findings and suggestions. Back restores the previous selection and filters.
+
+[KnxExplorer](../KnxHelden.SHES.Services/Knx/KnxExplorer.cs) loads a project snapshot from SQLite. It reconstructs the inputs to KnxAnalyzer with local IDs so the ETS archive and password are unnecessary. Only previously imported data can be analyzed. Opening the view never confirms a function.
+
+### Function management and manual assignments
+
+[FunctionCatalog](../KnxHelden.SHES.Services/Knx/FunctionCatalog.cs) synchronizes suggestions without overwriting existing decisions. BuildingFunction belongs to one installation and has an optional primary location. Each KnxSignalBinding links a role to an address and optionally an object and DPT. FunctionPort records a participant, optional logical channel and output label. A label describes a physical output for planning purposes. It does not establish a verified electrical connection.
+
+Use Functions to create or edit a mapping. Save incomplete work as a draft. Choose one explicit target per command role when several addresses are available. Feedback is separate. Confirmation requires valid assignments. Reject unwanted suggestions to preserve the decision. Readiness means that a confirmed mapping passes local validation. Export and graphical cabinet planning are separate future features.
+
+### Updating an existing project
+
+Select the update action on the existing project. [KnxReimport](../KnxHelden.SHES.Services/Knx/KnxReimport.cs) compares a complete export to the accepted source and shows changes before writing. Each KnxImportRun records the source ID and name, SHA-256, UTC timestamp, schema version, warning count, summary and a manifest of identities and fingerprints. Neither archive contents nor passwords are needed to reopen the project.
+
+The service checks the preview again in a transaction. Identical full archives require no action. Different source IDs, ambiguous identities, incomplete references, unsafe address reuse and conflicting hardware identities block updates. Correct conflicts in ETS or import a separate project. Missing records retain their local identity for possible recovery and are excluded from active KNX analysis. Affected confirmed functions return to draft for review. Local assignments survive the update.
+
+For older projects without history, check the first association carefully. Locations without source keys can only be matched by an unambiguous path and type. Review renamed or moved rooms before accepting. Local names and placement are preserved when they differ from the previous source baseline.
+
+See the [acceptance checklist](phase-2-acceptance.md) for a manual test sequence.
 
 ### Standalone ETS reader
 
@@ -86,6 +110,10 @@ ORDER BY p.Name, i.Name;
 ### Data types
 
 `KnxIndividualAddress` handles physical addresses. `KnxGroupAddressValue` stores a nonzero numeric address independently of its display format. `KnxDptId` accepts bare main numbers, dotted codes and ETS identifiers such as `DPT-1` and `DPST-1-1`. The catalog is extensible. Resolve existing entries by main number and optional subtype before adding new ones. A missing subtype is distinct from zero.
+
+## Target design
+
+The numbered sections below describe the longer-term architecture, including planned extensions beyond the current implementation.
 
 ## 1. Core design decision
 

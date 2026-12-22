@@ -30,9 +30,5 @@ namespace KnxHelden.SHES.App.Components
             this.InitializeComponent();
         }
 
-        private void UserControl_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            ProjectTreeScrollViewer.Height = e.NewSize.Height - 50;
-        }
     }
 }

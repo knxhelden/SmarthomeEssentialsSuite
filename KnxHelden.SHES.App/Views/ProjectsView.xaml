@@ -8,8 +8,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     xmlns:observables="using:KnxHelden.SHES.Models.Observables"
-    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
-    xmlns:validation="using:WinUIValidation"
     mc:Ignorable="d"
     Loaded="{x:Bind ViewModel.OnLoaded}">
 
@@ -19,14 +17,8 @@
     </Page.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition MinWidth="350" Width="2*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition MinWidth="250" Width="1*" />
-        </Grid.ColumnDefinitions>
-
         <!-- PROJECT LIST -->
-        <StackPanel Padding="16">
+        <Grid Padding="16" RowDefinitions="Auto,*">
             <StackPanel Orientation="Horizontal"
                         Margin="0,0,0,16">
                 <SplitButton Command="{x:Bind ViewModel.OpenAddProjectDialogCommand}"
@@ -52,19 +44,27 @@
                     </StackPanel>
                     <SplitButton.Flyout>
                         <MenuFlyout>
-                            <MenuFlyoutItem Icon="Edit" Text="Bearbeiten" Command="{x:Bind ViewModel.EnableProjectEditingCommand}" />
-                            <MenuFlyoutItem Icon="Delete" Text="Löschen" Command="{x:Bind ViewModel.DeleteProjectCommand}" />
+                            <MenuFlyoutItem Icon="Edit" Text="Bearbeiten" Click="EditProject" />
+                            <MenuFlyoutItem x:Uid="Revision_Update" Click="Reimport"/>
+                            <MenuFlyoutItem x:Uid="Revision_History" Click="History"/>
+                            <MenuFlyoutSeparator/>
+                            <MenuFlyoutItem Icon="Delete" Text="Löschen" Command="{x:Bind ViewModel.DeleteProjectCommand}" CommandParameter="{x:Bind DeleteDialog}" />
                         </MenuFlyout>
                     </SplitButton.Flyout>
                 </SplitButton>
             </StackPanel>
-            <ListView x:Name="ProjectList"
+            <ListView Grid.Row="1" x:Name="ProjectList"
                       ItemsSource="{x:Bind ViewModel.ProjectList}"
                       SelectedItem="{x:Bind ViewModel.SelectedProject, Mode=TwoWay}"
                       SelectionMode="Single">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="observables:ObservableProject">
-                        <Grid Padding="8">
+                        <Grid Padding="8" DoubleTapped="OpenRow" Background="Transparent">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -97,92 +97,17 @@
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
-        </StackPanel>
+        </Grid>
 
-        <controls:GridSplitter Grid.Column="1"
-                       Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
-
-        <!-- PROJECT DETAILS -->
-        <ScrollViewer Grid.Column="2"
-                      HorizontalScrollMode="Disabled"
-                      VerticalScrollMode="Enabled"
-                      VerticalScrollBarVisibility="Auto"
-                      Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                      CornerRadius="0,10,10,0"
-                      Padding="16">
-            <validation:Form Model="{x:Bind ViewModel}" IsEnabled="{x:Bind ViewModel.IsProjectEditable, Mode=OneWay}" OnValidSubmit="{x:Bind ViewModel.UpdateProjectCommand}">
-            <StackPanel>
-
-                    <TextBlock x:Uid="ProjectView_Project_Details"
-                               Style="{StaticResource SubtitleTextBlockStyle}"
-                               Margin="0,0,0,24" />
-                    <TextBox x:Uid="ProjectView_Project_Name"
-                             Text="{x:Bind ViewModel.SelectedProject.Name, Mode=TwoWay}"
-                             MaxLength="50" />
-                    <validation:ValidationFor PropertyName="SelectedProject.Name" Margin="0,5,0,0" />
-                    <TextBox x:Uid="ProjectView_Project_Number"
-                             Text="{x:Bind ViewModel.SelectedProject.Number, Mode=TwoWay}"
-                             MaxLength="12"
-                             Margin="0,16,0,0" />
-                    <validation:ValidationFor PropertyName="SelectedProject.Number" Margin="0,5,0,0" />
-
-                    <TextBlock x:Uid="ProjectView_Project_BuildingOwner"
-                               Style="{StaticResource SubtitleTextBlockStyle}"
-                               Margin="0,24,0,24" />
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1*" />
-                            <ColumnDefinition Width="1*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Uid="ProjectView_Project_FirstName"
-                                 Text="{x:Bind ViewModel.SelectedProject.ClientFirstName, Mode=TwoWay}"
-                                 MaxLength="50"
-                                 Margin="0,0,24,0" />
-                        <validation:ValidationFor PropertyName="SelectedProject.ClientFirstName" Margin="0,5,0,0" />
-                        <TextBox x:Uid="ProjectView_Project_LastName"
-                                 Grid.Column="1"
-                                 Text="{x:Bind ViewModel.SelectedProject.ClientSurname, Mode=TwoWay}"
-                                 MaxLength="50" />
-                        <validation:ValidationFor PropertyName="SelectedProject.ClientSurname" Margin="0,5,0,0" />
-                    </Grid>
-
-                    <TextBox x:Uid="ProjectView_Project_Phone"
-                             Text="{x:Bind ViewModel.SelectedProject.ClientPhone, Mode=TwoWay}"
-                             MaxLength="15" />
-                    <validation:ValidationFor PropertyName="SelectedProject.ClientPhone" Margin="0,5,0,0" />
-                    <TextBox x:Uid="ProjectView_Project_Email"
-                             Text="{x:Bind ViewModel.SelectedProject.ClientEmail, Mode=TwoWay}"
-                             Margin="0,16,0,0" />
-                    <validation:ValidationFor PropertyName="SelectedProject.ClientEmail" Margin="0,5,0,0" />
-
-                    <TextBlock x:Uid="ProjectView_Project_ConstructionSite"
-                               Style="{StaticResource SubtitleTextBlockStyle}"
-                               Margin="0,24,0,24" />
-                    <TextBox x:Uid="ProjectView_Project_Street"
-                             Text="{x:Bind ViewModel.SelectedProject.ConstructionStreet, Mode=TwoWay}"
-                             MaxLength="50" />
-                    <validation:ValidationFor PropertyName="SelectedProject.ConstructionStreet" Margin="0,5,0,0" />
-                    <Grid Margin="0,16,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1*" />
-                            <ColumnDefinition Width="2*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Uid="ProjectView_Project_Zip"
-                                 Text="{x:Bind ViewModel.SelectedProject.ConstructionPostalCode, Mode=TwoWay}"
-                                 MaxLength="8"
-                                 Margin="0,0,24,0" />
-                        <validation:ValidationFor PropertyName="SelectedProject.ConstructionPostalCode" Margin="0,5,0,0" />
-                        <TextBox x:Uid="ProjectView_Project_City"
-                                 Grid.Column="1"
-                                 Text="{x:Bind ViewModel.SelectedProject.ConstructionCity, Mode=TwoWay}"
-                                 MaxLength="50" />
-                        <validation:ValidationFor PropertyName="SelectedProject.ConstructionCity" Margin="0,5,0,0" />
-                    </Grid>
-
-                    <validation:SubmitButton Content="Submit" HorizontalAlignment="Stretch" Margin="0,20,0,10"/>
-                </StackPanel>
-            </validation:Form>
-        </ScrollViewer>
+        <ContentDialog x:Name="DeleteDialog" x:Uid="ProjectDelete" DefaultButton="None" CloseButtonStyle="{StaticResource DefaultButtonStyle}">
+            <ContentDialog.PrimaryButtonStyle>
+                <Style TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                    <Setter Property="Background" Value="#B91C1C" />
+                    <Setter Property="BorderBrush" Value="#B91C1C" />
+                    <Setter Property="Foreground" Value="White" />
+                </Style>
+            </ContentDialog.PrimaryButtonStyle>
+        </ContentDialog>
 
         <!-- ADD PROJECT DIALOG-->
         <ContentDialog x:Uid="ProjectView_AddProjectDialog"
@@ -216,17 +141,8 @@
                          Margin="0 10 0 0" />
                 </StackPanel>
 
-                <!-- IMPORT DATA -->
-                <StackPanel Margin="0 20 0 0">
-                    <TextBlock x:Uid="ProjectView_KnxImportDialog_ImportFilter" />
-                    <CheckBox x:Uid="ProjectView_KnxImportDialog_MasterData"
-                      IsChecked="True"
-                      IsEnabled="False" Margin="0 10 0 0" />
-                    <CheckBox x:Uid="ProjectView_KnxImportDialog_Structure"
-                      IsChecked="{x:Bind ViewModel.ImportKnxStructure, Mode=TwoWay}" />
-                    <CheckBox x:Uid="ProjectView_KnxImportDialog_Devices"
-                      IsChecked="{x:Bind ViewModel.ImportKnxDevices, Mode=TwoWay}" />
-                </StackPanel>
+                <TextBlock Text="{x:Bind ViewModel.KnxProject.Name, Mode=OneWay}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                <TextBlock x:Uid="ProjectView_KnxImportDialog_All" TextWrapping="Wrap" Margin="0,6,0,0"/>
             </StackPanel>
         </ContentDialog>
     </Grid>
