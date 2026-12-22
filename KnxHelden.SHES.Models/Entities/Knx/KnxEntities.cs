@@ -173,6 +173,7 @@ public class KnxGroupRange : EntityBase
     public virtual KnxGroupRange Parent { get; set; }
     public virtual ICollection<KnxGroupRange> Children { get; set; } = [];
     public string Name { get; set; }
+    public string Description { get; set; }
     public string ExternalId { get; set; }
     public int SortOrder { get; set; }
     public int? Start { get; set; }

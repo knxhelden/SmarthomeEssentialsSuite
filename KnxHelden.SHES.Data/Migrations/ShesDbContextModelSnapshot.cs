@@ -499,6 +499,9 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("End")
                         .HasColumnType("INTEGER");
 

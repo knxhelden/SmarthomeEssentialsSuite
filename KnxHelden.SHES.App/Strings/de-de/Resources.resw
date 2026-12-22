@@ -726,4 +726,7 @@
   <data name="StructureView_EmptyFunctions.Text" xml:space="preserve">
     <value>Diesem Element sind keine Funktionen zugeordnet.</value>
   </data>
+  <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Gruppenadressen</value></data>
+  <data name="GroupAddresses_Middle" xml:space="preserve"><value>Mittelgruppen</value></data>
+  <data name="GroupAddresses_Associations" xml:space="preserve"><value>Assoziationen</value></data>
 </root>

@@ -153,6 +153,7 @@ namespace KnxHelden.SHES.App
             services.AddTransient<MasterDataViewModel>();
             services.AddTransient<CompanyViewModel>();
             services.AddTransient<ManufacturerViewModel>();
+            services.AddTransient<KnxHelden.SHES.Data.Repositories.GroupAddressRepository>();
             services.AddTransient<StructureViewModel>();
             services.AddTransient<ProjectTreeComponentModel>();
             services.AddTransient<ProjectItemCabinetComponentModel>();

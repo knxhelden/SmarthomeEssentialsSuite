@@ -54,6 +54,7 @@ namespace KnxHelden.SHES.App
             Title = _resourceLoader.GetString("AppDisplayName");
             ProjectsNavigation.Content = _resourceLoader.GetString("AppNavigation_Projects/Content");
             StructureNavigation.Content = _resourceLoader.GetString("AppNavigation_Structure/Content");
+            GroupAddressesNavigation.Content = _resourceLoader.GetString("AppNavigation_GroupAddresses/Content");
             MasterDataNavigation.Content = _resourceLoader.GetString("AppNavigation_MasterData/Content");
             PageTitle.Text = _resourceLoader.GetString("AppNavigation_Settings");
             if (AppNavigation.SettingsItem is NavigationViewItem settings)
@@ -172,6 +173,7 @@ namespace KnxHelden.SHES.App
                 pageType = pageName switch
                 {
                     nameof(ProjectsView) => typeof(ProjectsView),
+                    nameof(GroupAddressesView) => typeof(GroupAddressesView),
                     nameof(StructureView) => typeof(StructureView),
                     nameof(MasterDataView) => typeof(MasterDataView),
                     _ => null

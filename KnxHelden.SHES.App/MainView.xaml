@@ -30,6 +30,13 @@
                     <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF01D7;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Name="GroupAddressesNavigation" x:Uid="AppNavigation_GroupAddresses"
+                                Tag="GroupAddressesView"
+                                IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE71B;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem x:Name="MasterDataNavigation" x:Uid="AppNavigation_MasterData"
                     Tag="MasterDataView"
                     IsEnabled="{x:Bind ViewModel.IsCurrentProject, Mode=OneWay}">
