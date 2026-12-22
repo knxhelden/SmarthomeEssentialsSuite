@@ -9,6 +9,29 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public async Task GroupAddressesListOnlyTheirOwnAndSharedObjects()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        using var stream = CommunicationArchive("""
+            <ComObjectInstanceRef RefId="O-1_R-2" Links="GA-1"/>
+            <ComObjectInstanceRef RefId="O-7" Number="5" Links="GA-1 GA-2"/>
+            <ComObjectInstanceRef RefId="O-8" Number="4" Links="GA-2"/>
+            <ComObjectInstanceRef RefId="O-9" Number="6"/>
+            """);
+        var id = await InsertRevision(db, new(new Knx.EtsProjectReader().Read(stream), "associations"));
+        var addresses = new GroupAddressRepository(db).Load(id).Single().Children.Single().Children;
+
+        var first = addresses.First().Associations;
+        var second = addresses.Last().Associations;
+        Assert.AreEqual(2, first.Count);
+        Assert.AreEqual(2, second.Count);
+        StringAssert.Contains(first.Except(second).Single(), "#0");
+        StringAssert.Contains(first.Intersect(second).Single(), "#5");
+        StringAssert.Contains(second.Except(first).Single(), "#4");
+    }
+
+    [TestMethod]
     public void MiddleGroupsListOnlyTheirOwnDirectAddresses()
     {
         var first = new GroupAddressNode(System.Guid.NewGuid(), "First", "");

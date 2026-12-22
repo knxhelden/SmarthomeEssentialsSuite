@@ -11,6 +11,12 @@
     mc:Ignorable="d">
 
     <Page.Resources>
+        <DataTemplate x:Key="AssociationTemplate">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+        <DataTemplate x:Key="GroupTemplate">
+            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
         <ControlTemplate x:Key="StructureSplitterTemplate" TargetType="controls:GridSplitter">
             <Grid Background="{TemplateBinding Background}">
                 <VisualStateManager.VisualStateGroups>

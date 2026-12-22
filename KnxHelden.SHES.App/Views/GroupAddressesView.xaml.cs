@@ -32,12 +32,19 @@ public sealed partial class GroupAddressesView : Page
 
         NameField.Text = selected.Name ?? "";
         DescriptionField.Text = selected.Description ?? "";
-        var showMiddle = selected.IsMainGroup && !selected.Children.Exists(c => c.IsAddress);
-        Details.Header = resources.GetString(selected.IsAddress ? "GroupAddresses_Associations" :
-            showMiddle ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
-        Rows.DisplayMemberPath = selected.IsAddress ? "" : nameof(GroupAddressNode.Label);
-        Rows.ItemsSource = selected.IsAddress ? selected.Associations :
-            selected.IsMainGroup ? selected.Children : selected.GroupAddresses;
+        if (selected.IsAddress)
+        {
+            Details.Header = resources.GetString("GroupAddresses_Associations");
+            Rows.ItemTemplate = (DataTemplate)Resources["AssociationTemplate"];
+            Rows.ItemsSource = selected.Associations;
+        }
+        else
+        {
+            var showMiddle = selected.IsMainGroup && !selected.Children.Exists(c => c.IsAddress);
+            Details.Header = resources.GetString(showMiddle ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
+            Rows.ItemTemplate = (DataTemplate)Resources["GroupTemplate"];
+            Rows.ItemsSource = selected.IsMainGroup ? selected.Children : selected.GroupAddresses;
+        }
         Tabs.SelectedItem = Details;
     }
 
