@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <ProjectReference Include="../KnxHelden.SHES.OpenHab/KnxHelden.SHES.OpenHab.csproj" />
     <ProjectReference Include="../KnxHelden.SHES.Knx/KnxHelden.SHES.Knx.csproj" />
     <ProjectReference Include="../KnxHelden.SHES.Data/KnxHelden.SHES.Data.csproj" />
     <Compile Include="../KnxHelden.SHES.App/Services/LanguageService.cs" Link="Adapters/LanguageService.cs" />

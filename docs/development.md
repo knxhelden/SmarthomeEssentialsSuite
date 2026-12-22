@@ -2,6 +2,30 @@
 
 Project documentation is written in English. See the [KNX data model](knx-data-model.md) and the [Phase 2 acceptance checklist](phase-2-acceptance.md).
 
+## Generating openHAB configuration
+
+`KnxHelden.SHES.OpenHab` targets .NET 10 and depends only on the dependency injection abstractions. The caller selects an approved revision and supplies stable identifiers and group addresses as described in the [KNX data model](knx-data-model.md). Each request describes one KNX device on an existing bridge.
+
+```csharp
+using KnxHelden.SHES.OpenHab;
+using Microsoft.Extensions.DependencyInjection;
+
+using var provider = new ServiceCollection().AddOpenHab().BuildServiceProvider();
+var generator = provider.GetRequiredService<IConfigurationGenerator>();
+var configuration = generator.Generate(new GenerationRequest(
+    new Version(5, 0), "home", "groundFloor",
+    [new SwitchMapping("ceiling", "GF_LivingRoom_CeilingLight", "Ceiling light",
+        "1/1/1", "1/1/2", "LivingRoom")]));
+```
+
+`IConfigurationGenerator` checks required identifiers and rejects duplicate item names or channel IDs within a request. The caller handles uniqueness across devices and validates address formats.
+
+- `IThingGenerator` builds switch channels with separate command and optional state addresses.
+- `IItemGenerator` links each switch item to its channel using the bridge, device and channel IDs.
+- `ISemanticModelGenerator` assigns items to existing location groups when supplied.
+
+All stages receive the target version. The initial switch model is version-neutral. Register a custom singleton before calling `AddOpenHab()` to specialize a stage for specific versions. The result stays in memory for later serialization and file export.
+
 ## Development on Windows
 
 - .NET 10 SDK as specified in `global.json` (tested with 10.0.401 and 10.0.405)
