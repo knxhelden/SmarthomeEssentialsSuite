@@ -35,6 +35,10 @@ public sealed class KnxDeviceTypeResolverTests
     [DataRow("Raumtemperaturregler", "Room temperature controller", DeviceType.RoomTemperatureController)]
     [DataRow("Logikmodul", "Logic module", DeviceType.LogicModule)]
     [DataRow("Kombiaktor", "Multi-function actuator", DeviceType.MultifunctionActuator)]
+    [DataRow("RGBW LED-Controller", "LED Controler 4 Ch", DeviceType.LedController)]
+    [DataRow("Rauchwarnmelder", "KNX smoke alarm device", DeviceType.SmokeAlarm)]
+    [DataRow("Glastaster mit Temperatursensor", "Glass Push-button with temperature sensor", DeviceType.Switch)]
+    [DataRow("KNX_Praesenzmelder_01", "Presence detector", DeviceType.MotionDetector)]
     public void RecognizesBothLanguages(string german, string english, DeviceType expected)
     {
         var resolver = new KnxDeviceTypeResolver();
@@ -51,6 +55,7 @@ public sealed class KnxDeviceTypeResolverTests
     [DataRow(null)]
     [DataRow("Faktor Sensortest Schalterabdeckung")]
     [DataRow("XDimmerPro")]
+    [DataRow("Glass LED Indicator")]
     public void IgnoresPartialWordsAndUserNames(string? name)
     {
         var result = new KnxDeviceTypeResolver().Resolve(Context(name));

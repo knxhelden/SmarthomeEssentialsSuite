@@ -762,6 +762,8 @@
   <data name="ItemInfo_Device_RoomTemperatureController" xml:space="preserve"><value>Room temperature controller</value></data>
   <data name="ItemInfo_Device_LogicModule" xml:space="preserve"><value>Logic module</value></data>
   <data name="ItemInfo_Device_MultifunctionActuator" xml:space="preserve"><value>Multifunction actuator</value></data>
+  <data name="ItemInfo_Device_LedController" xml:space="preserve"><value>LED controller</value></data>
+  <data name="ItemInfo_Device_SmokeAlarm" xml:space="preserve"><value>Smoke alarm</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>

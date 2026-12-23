@@ -1147,6 +1147,15 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TypeConfidence")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TypeSource")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TypeStatus")
+                        .HasColumnType("INTEGER");
+
                     b.HasIndex("ManufacturerId");
 
                     b.ToTable("Devices", (string)null);

@@ -21,8 +21,9 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
         (DeviceType.AnalogActuator, ["analogaktor", "analog aktor", "analogausgang", "analog actuator", "analog output"]),
         (DeviceType.BinaryInput, ["binäreingang", "binär eingang", "tasterschnittstelle", "binary input"]),
         (DeviceType.Switch, ["taster", "schalter", "tastsensor", "glastaster", "push button", "pushbutton", "wall switch"]),
-        (DeviceType.MotionDetector, ["präsenzmelder", "präsenz melder", "bewegungsmelder", "bewegungs melder", "presence detector", "motion detector", "motion sensor"]),
-        (DeviceType.OtherSensor, ["temperatursensor", "helligkeitssensor", "temperature sensor", "brightness sensor"]),
+        (DeviceType.MotionDetector, ["präsenzmelder", "praesenzmelder", "präsenz melder", "bewegungsmelder", "bewegungs melder", "presence detector", "motion detector", "motion sensor"]),
+        (DeviceType.LedController, ["led controller", "led controler", "ledcontroller"]),
+        (DeviceType.SmokeAlarm, ["rauchwarnmelder", "rauchmelder", "rauch warnmelder", "smoke alarm", "smoke detector"]),
         (DeviceType.Visualization, ["visualisierung", "visualization", "visualisation", "touchpanel", "touch panel"]),
         (DeviceType.PowerSupply, ["spannungsversorgung", "spannungs versorgung", "netzteil", "power supply"]),
         (DeviceType.LineAreaCoupler, ["linienkoppler", "linien koppler", "bereichskoppler", "bereichs koppler", "line coupler", "area coupler"]),
@@ -38,7 +39,8 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
     private static readonly (DeviceType Type, string[] Names)[] Generic =
     [
         (DeviceType.OtherActor, ["aktor", "actuator"]),
-        (DeviceType.OtherSensor, ["sensor"]),
+        // A temperature sensor is often a secondary feature of a push button.
+        (DeviceType.OtherSensor, ["sensor", "temperatursensor", "helligkeitssensor"]),
         (DeviceType.OtherGateway, ["gateway"])
     ];
 

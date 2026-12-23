@@ -762,6 +762,8 @@
   <data name="ItemInfo_Device_RoomTemperatureController" xml:space="preserve"><value>Raumtemperaturregler</value></data>
   <data name="ItemInfo_Device_LogicModule" xml:space="preserve"><value>Logikmodul</value></data>
   <data name="ItemInfo_Device_MultifunctionActuator" xml:space="preserve"><value>Multifunktionsaktor</value></data>
+  <data name="ItemInfo_Device_LedController" xml:space="preserve"><value>LED-Controller</value></data>
+  <data name="ItemInfo_Device_SmokeAlarm" xml:space="preserve"><value>Rauchwarnmelder</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Typ</value></data>
   <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Abbrechen</value></data>

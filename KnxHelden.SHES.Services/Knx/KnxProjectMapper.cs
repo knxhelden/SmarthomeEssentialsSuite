@@ -36,6 +36,9 @@ internal static class KnxProjectMapper
                 Version = app.Version, ProgramType = app.ProgramType, MaskVersion = app.MaskVersion
             });
 
+        var typeResolver = new KnxDeviceTypeResolver();
+        var etsProducts = source.Products.ToDictionary(p => p.Id);
+        var applications = source.Applications.ToDictionary(a => a.Id);
         var manufacturers = new ManufacturerLookup(existing ?? []);
         foreach (var site in source.Installations)
         {
@@ -57,8 +60,12 @@ internal static class KnxProjectMapper
             foreach (var item in site.Devices)
             {
                 products.TryGetValue(item.ProductId ?? "", out var product);
+                etsProducts.TryGetValue(item.ProductId ?? "", out var etsProduct);
+                var resolution = typeResolver.Resolve(new(item, etsProduct, applications));
                 var device = new Device
                 {
+                    Type = resolution.Type, TypeSource = resolution.Source,
+                    TypeConfidence = resolution.Confidence, TypeStatus = resolution.Status,
                     ProjectId = project.Id, BusType = BusType.Knx, Name = item.Name,
                     Comment = item.Comment, Description = item.Description,
                     OrderNumber = item.OrderNumber, IsRailMounted = product?.IsRailMounted == true

@@ -18,6 +18,11 @@ namespace KnxHelden.SHES.Models.Entities
 
         public DeviceType Type { get; set; }
 
+        // Null for devices created before type recognition was introduced.
+        public DeviceTypeSource? TypeSource { get; set; }
+        public DeviceTypeConfidence? TypeConfidence { get; set; }
+        public DeviceTypeStatus? TypeStatus { get; set; }
+
         public BusType BusType { get; set; }
 
         public virtual ICollection<KnxParticipant> KnxParticipants { get; set; } = [];

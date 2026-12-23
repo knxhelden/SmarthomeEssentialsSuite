@@ -179,6 +179,14 @@ internal sealed class RevisionGraph
             var types = dpts.Select(t => t.Code).OrderBy(t => t.Main).ThenBy(t => t.Sub).ToArray();
             var normalized = values.Where(p => p.Key is not ("Id" or "ManufacturerId" or "EtsInactive"))
                 .OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value is Guid fk ? Key(fk) : p.Value);
+            if (e.Entity is Device)
+            {
+                // Recognition is local, not an ETS change. Keep pre-recognition fingerprints compatible.
+                normalized[nameof(Device.Type)] = Models.Enumerations.DeviceType.Unknown;
+                normalized.Remove(nameof(Device.TypeSource));
+                normalized.Remove(nameof(Device.TypeConfidence));
+                normalized.Remove(nameof(Device.TypeStatus));
+            }
             var name = values.GetValueOrDefault("Name") as string;
             var label = e.Entity switch
             {

@@ -6,11 +6,6 @@ using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
 
-// Declaration order defines precedence. None is only used for the final fallback.
-internal enum DeviceTypeSource { None, Manual, PersonalCatalog, OfficialCatalog, Hardware, Text, CommunicationObjects }
-internal enum DeviceTypeConfidence { None, Low, High }
-internal enum DeviceTypeStatus { NoMatch, Matched, Ambiguous }
-
 internal sealed record DeviceTypeContext(
     EtsDevice Device, EtsProduct? Product, IReadOnlyDictionary<string, EtsApplication> Applications);
 

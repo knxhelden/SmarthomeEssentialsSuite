@@ -19,6 +19,8 @@ Use the following distinctions when selecting a type in the structure view.
 | 19 | Room temperature controller | Controls room temperature using a setpoint and measured temperature. A measurement-only device remains a sensor. |
 | 20 | Logic module | Primarily processes logic rules. Auxiliary logic in an actuator does not change its type. |
 | 21 | Multifunction actuator | Combines distinct actuator functions such as switching and shutter control. Multiple channels of one function retain the specific actuator type. |
+| 22 | LED controller | Controls LED lighting channels, including RGBW. LED indicators are separate display devices. |
+| 23 | Smoke alarm | Detects smoke and signals an alarm. |
 
 ## Implementation status for phases 2.1 through 2.10
 

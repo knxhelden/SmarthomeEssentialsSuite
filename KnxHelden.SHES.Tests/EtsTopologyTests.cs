@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Enumerations;
+using KnxHelden.SHES.Models.Observables;
 using Microsoft.Extensions.Logging.Abstractions;
 using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Services.Knx;
@@ -40,6 +42,45 @@ public sealed partial class EtsProjectReaderTests
           <UnassignedDevices><DeviceInstance Id="U" ProductRefId="P" Hardware2ProgramRefId="HP2"/></UnassignedDevices>
         </Topology></Installation></Installations></Project>
         """;
+
+    [TestMethod]
+    public async Task ImportedDeviceTypesSurviveReloadAndAppearInStructure()
+    {
+        var topology = Structure.Replace("ProductRefId=\"prod2\"", "ProductRefId=\"P\" Hardware2ProgramRefId=\"HP2\"");
+        using var stream = Archive(null,
+            ("P-0001/0.xml", Xml(topology)),
+            ("M-0001/Hardware.xml", Xml(ProductData)),
+            ("M-0001/M-0001_A-2.xml", Xml("<ApplicationProgram Id=\"A2\" Name=\"Dimmaktor\"/>")),
+            ("P-0001/project.xml", Metadata("Haus")), ("knx_master.xml", Xml("")));
+        var project = KnxProjectMapper.Map(new EtsProjectReader().Read(stream));
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var dimmer = await db.Devices.SingleAsync(d => d.OrderNumber == "123");
+        Assert.AreEqual(DeviceType.DimmingActuator, dimmer.Type);
+        Assert.AreEqual(DeviceTypeSource.Text, dimmer.TypeSource);
+        Assert.AreEqual(DeviceTypeConfidence.High, dimmer.TypeConfidence);
+        Assert.AreEqual(DeviceTypeStatus.Matched, dimmer.TypeStatus);
+        var reserve = await db.Devices.SingleAsync(d => d.Name == "Reserve");
+        Assert.AreEqual(DeviceType.Unknown, reserve.Type);
+        Assert.AreEqual(DeviceTypeSource.None, reserve.TypeSource);
+        Assert.AreEqual(DeviceTypeConfidence.None, reserve.TypeConfidence);
+        Assert.AreEqual(DeviceTypeStatus.NoMatch, reserve.TypeStatus);
+
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var building = (await repository.GetProjectItemTreeAsync(project.Id, true)).Single(b => b.Name == "Haus");
+        var selection = new StructureSelection(new ObservableProjectItem(building));
+        Assert.AreEqual(DeviceType.DimmingActuator, selection.Devices.Single().Device.Type);
+
+        repository.ChangeDeviceType(dimmer.Id, DeviceType.SwitchingActuator);
+        db.ChangeTracker.Clear();
+        var corrected = await db.Devices.SingleAsync(d => d.Id == dimmer.Id);
+        Assert.AreEqual(DeviceTypeSource.Manual, corrected.TypeSource);
+        Assert.IsNull(corrected.TypeConfidence);
+    }
 
     private const string ProductData = """
         <ManufacturerData><Manufacturer RefId="M-0001">
@@ -164,7 +205,7 @@ public sealed partial class EtsProjectReaderTests
         var obj = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"INSERT INTO Projects (Id,Name,Number,State) VALUES ({project},'Home','1',0)");
         await db.Database.ExecuteSqlAsync($"INSERT INTO ProjectItems (Id,ProjectId,Name) VALUES ({device},{project},'A')");
-        await db.Database.ExecuteSqlAsync($"INSERT INTO Devices (Id,Type,BusType,IsRailMounted,DivisionUnits) VALUES ({device},0,1,1,4)");
+        await db.Database.ExecuteSqlAsync($"INSERT INTO Devices (Id,Type,BusType,IsRailMounted,DivisionUnits) VALUES ({device},2,1,1,4)");
         await db.Database.ExecuteSqlAsync($"INSERT INTO KnxInstallations (Id,ProjectId,Name,AddressStyle) VALUES ({site},{project},'KNX',0)");
         await db.Database.ExecuteSqlAsync($"INSERT INTO KnxParticipants (Id,ProjectId,InstallationId,DeviceId,AddressIssue,ApplicationRefId) VALUES ({participant},{project},{site},{device},1,'old')");
         await db.Database.ExecuteSqlAsync($"INSERT INTO KnxComObjects (Id,InstallationId,ParticipantId,Number) VALUES ({obj},{site},{participant},7)");
@@ -173,5 +214,10 @@ public sealed partial class EtsProjectReaderTests
         var migrated = await db.KnxParticipants.SingleAsync();
         Assert.AreEqual("old", migrated.ApplicationRefId);
         Assert.AreEqual("old", migrated.ApplicationRefIds.Single());
+        var existing = await db.Devices.SingleAsync();
+        Assert.AreEqual(DeviceType.DimmingActuator, existing.Type);
+        Assert.IsNull(existing.TypeSource);
+        Assert.IsNull(existing.TypeConfidence);
+        Assert.IsNull(existing.TypeStatus);
     }
 }

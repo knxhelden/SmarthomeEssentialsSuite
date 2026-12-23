@@ -57,7 +57,11 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         public void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type)
         {
             if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
-            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET Type = {type} WHERE Id = {id}") != 1)
+            if (_dbContext.Database.ExecuteSql($"""
+                UPDATE Devices SET Type = {type}, TypeSource = {Models.Enumerations.DeviceTypeSource.Manual},
+                    TypeConfidence = NULL, TypeStatus = {Models.Enumerations.DeviceTypeStatus.Matched}
+                WHERE Id = {id}
+                """) != 1)
                 throw new DbUpdateConcurrencyException();
         }
 

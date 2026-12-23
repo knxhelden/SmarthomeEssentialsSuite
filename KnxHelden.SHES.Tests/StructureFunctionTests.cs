@@ -25,7 +25,8 @@ public sealed partial class EtsProjectReaderTests
             DeviceType.PowerSupply, DeviceType.LineAreaCoupler, DeviceType.IpRouter,
             DeviceType.IpInterface, DeviceType.DaliGateway, DeviceType.OtherGateway,
             DeviceType.WeatherStation, DeviceType.RoomTemperatureController,
-            DeviceType.LogicModule, DeviceType.MultifunctionActuator
+            DeviceType.LogicModule, DeviceType.MultifunctionActuator,
+            DeviceType.LedController, DeviceType.SmokeAlarm
         ];
         for (var i = 0; i < expected.Length; i++)
             Assert.AreEqual(i, (int)expected[i]);

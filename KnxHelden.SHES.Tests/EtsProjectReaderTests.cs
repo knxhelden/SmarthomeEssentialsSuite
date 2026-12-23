@@ -123,6 +123,12 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(spaces ? 1 : 0, project.Spaces.Count);
         Assert.AreEqual(devices ? 2 : 0, project.Devices.Count);
         Assert.AreEqual(devices ? 2 : 0, project.Products.Count);
+        if (spaces && !devices)
+        {
+            var mapped = KnxProjectMapper.Map(project);
+            Assert.IsNotEmpty(mapped.Items);
+            Assert.IsEmpty(mapped.KnxInstallations.SelectMany(i => i.Participants));
+        }
         if (!devices) Assert.IsFalse(project.Warnings.Any(w => w.Code == EtsWarningCode.MissingDevice));
     }
 

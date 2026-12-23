@@ -70,5 +70,11 @@ namespace KnxHelden.SHES.Models.Enumerations
 
         [Display(Name = "Multifunktionsaktor")]
         MultifunctionActuator = 21,
+
+        [Display(Name = "LED-Controller")]
+        LedController = 22,
+
+        [Display(Name = "Rauchwarnmelder")]
+        SmokeAlarm = 23,
     }
 }
