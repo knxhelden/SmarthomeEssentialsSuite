@@ -13,6 +13,9 @@ namespace KnxHelden.SHES.Models.Entities
 
         public string OrderNumber { get; set; }
 
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string ApplicationName { get; set; }
+
         public DeviceType Type { get; set; }
 
         public BusType BusType { get; set; }

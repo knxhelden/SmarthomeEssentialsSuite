@@ -682,7 +682,10 @@
     <value>Hersteller</value>
   </data>
   <data name="ItemInfo_OrderNumber.Text" xml:space="preserve">
-    <value>Hersteller Nr.</value>
+    <value>Bestellnummer</value>
+  </data>
+  <data name="ItemInfo_Application.Text" xml:space="preserve">
+    <value>Applikation</value>
   </data>
   <data name="ItemInfo_RailMounted.Text" xml:space="preserve">
     <value>Hutschienenmontage</value>

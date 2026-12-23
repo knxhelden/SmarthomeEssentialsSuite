@@ -53,6 +53,8 @@
                         <TextBlock Text="{x:Bind ViewModel.Editor.Manufacturer, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBlock x:Uid="ItemInfo_OrderNumber" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.OrderNumber, Mode=OneWay}" TextWrapping="Wrap" />
+                        <TextBlock x:Uid="ItemInfo_Application" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.Editor.ApplicationName, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBlock x:Uid="ItemInfo_RailMounted" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                         <TextBlock Text="{x:Bind ViewModel.RailMounted, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBlock x:Uid="ItemInfo_BusCurrent" Style="{ThemeResource BodyStrongTextBlockStyle}" />

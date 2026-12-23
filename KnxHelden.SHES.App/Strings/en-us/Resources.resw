@@ -682,7 +682,10 @@
     <value>Manufacturer</value>
   </data>
   <data name="ItemInfo_OrderNumber.Text" xml:space="preserve">
-    <value>Manufacturer no.</value>
+    <value>Order number</value>
+  </data>
+  <data name="ItemInfo_Application.Text" xml:space="preserve">
+    <value>Application</value>
   </data>
   <data name="ItemInfo_RailMounted.Text" xml:space="preserve">
     <value>DIN rail mounting</value>

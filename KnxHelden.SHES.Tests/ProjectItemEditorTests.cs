@@ -29,6 +29,7 @@ public class ProjectItemEditorTests
     {
         var editor = ReadInfo(new Device
         {
+            ApplicationName = "Switching",
             KnxParticipants =
             {
                 new KnxParticipant
@@ -43,10 +44,12 @@ public class ProjectItemEditorTests
         Assert.IsFalse(editor.IsContainer);
         Assert.AreEqual("MDT", editor.Manufacturer);
         Assert.AreEqual("BE-GT2Tx.01", editor.OrderNumber);
+        Assert.AreEqual("Switching", editor.ApplicationName);
         Assert.AreEqual("10 mA", editor.BusCurrent);
         var empty = ReadInfo(new Device());
         Assert.AreEqual("–", empty.Manufacturer);
         Assert.AreEqual("–", empty.OrderNumber);
+        Assert.AreEqual("–", empty.ApplicationName);
         Assert.AreEqual("–", empty.BusCurrent);
     }
 

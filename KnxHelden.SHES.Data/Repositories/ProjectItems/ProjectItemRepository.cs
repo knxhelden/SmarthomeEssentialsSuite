@@ -180,11 +180,25 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                     .Include(item => ((Device)item).KnxParticipants)
                     .ThenInclude(participant => participant.Product);
 
+            var applications = includeDevices
+                ? await _dbContext.KnxApplications.Where(a => a.ProjectId == projectId)
+                    .Select(a => new { a.ExternalId, a.Name }).ToDictionaryAsync(a => a.ExternalId, a => a.Name)
+                : null;
             var roots = await query.Where(item => item.ProjectId == projectId && item.ParentId == null)
                 .ToListAsync();
             var level = roots;
             while (level.Count > 0)
             {
+                if (applications != null)
+                {
+                    foreach (var device in level.OfType<Device>())
+                    {
+                        var names = device.KnxParticipants.SelectMany(p => p.ApplicationRefIds)
+                            .Select(id => applications.GetValueOrDefault(id))
+                            .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct();
+                        device.ApplicationName = string.Join(", ", names);
+                    }
+                }
                 var ids = level.Select(item => item.Id).ToArray();
                 var children = await query.Where(item => item.ParentId.HasValue && ids.Contains(item.ParentId.Value)
                     && (item.ProjectId == projectId || item.ProjectId == Guid.Empty)).ToListAsync();

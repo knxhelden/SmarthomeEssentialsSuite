@@ -26,6 +26,7 @@ public sealed partial class ProjectItemEditor(
 
     public string Manufacturer => SelectedDevice?.Manufacturer?.Name ?? Product?.ManufacturerName ?? "–";
     public string OrderNumber => SelectedDevice?.OrderNumber ?? Product?.OrderNumber ?? "–";
+    public string ApplicationName => string.IsNullOrWhiteSpace(SelectedDevice?.ApplicationName) ? "–" : SelectedDevice.ApplicationName;
     public string BusCurrent => Product?.BusCurrent is double current ? $"{current} mA" : "–";
 
     public string PhysicalAddress => Item.entity is Device device
