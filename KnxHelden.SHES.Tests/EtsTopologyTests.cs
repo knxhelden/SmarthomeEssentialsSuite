@@ -44,7 +44,7 @@ public sealed partial class EtsProjectReaderTests
         """;
 
     [TestMethod]
-    public async Task ImportedDeviceTypesSurviveReloadAndAppearInStructure()
+    public async Task ImportedDevicesRemainUnreviewedWithOrWithoutProductMetadata()
     {
         var topology = Structure.Replace("ProductRefId=\"prod2\"", "ProductRefId=\"P\" Hardware2ProgramRefId=\"HP2\"");
         using var stream = Archive(null,
@@ -60,20 +60,20 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
 
         var dimmer = await db.Devices.SingleAsync(d => d.OrderNumber == "123");
-        Assert.AreEqual(DeviceType.DimmingActuator, dimmer.Type);
-        Assert.AreEqual(DeviceTypeSource.Text, dimmer.TypeSource);
-        Assert.AreEqual(DeviceTypeConfidence.High, dimmer.TypeConfidence);
-        Assert.AreEqual(DeviceTypeStatus.Matched, dimmer.TypeStatus);
+        Assert.AreEqual("Dimmaktor", (await db.KnxApplications.SingleAsync()).Name);
         var reserve = await db.Devices.SingleAsync(d => d.Name == "Reserve");
-        Assert.AreEqual(DeviceType.Unknown, reserve.Type);
-        Assert.AreEqual(DeviceTypeSource.None, reserve.TypeSource);
-        Assert.AreEqual(DeviceTypeConfidence.None, reserve.TypeConfidence);
-        Assert.AreEqual(DeviceTypeStatus.NoMatch, reserve.TypeStatus);
+        foreach (var device in new[] { dimmer, reserve })
+        {
+            Assert.AreEqual(DeviceType.Unknown, device.Type);
+            Assert.IsNull(device.TypeSource);
+            Assert.IsNull(device.TypeConfidence);
+            Assert.IsNull(device.TypeStatus);
+        }
 
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         var building = (await repository.GetProjectItemTreeAsync(project.Id, true)).Single(b => b.Name == "Haus");
         var selection = new StructureSelection(new ObservableProjectItem(building));
-        Assert.AreEqual(DeviceType.DimmingActuator, selection.Devices.Single().Device.Type);
+        Assert.AreEqual(DeviceType.Unknown, selection.Devices.Single().Device.Type);
 
         repository.ChangeDeviceType(dimmer.Id, DeviceType.SwitchingActuator);
         db.ChangeTracker.Clear();

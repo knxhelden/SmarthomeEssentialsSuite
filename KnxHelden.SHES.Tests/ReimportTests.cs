@@ -5,6 +5,7 @@ using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Models.Entities.Knx;
+using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Services.Knx;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,6 +29,52 @@ public sealed partial class EtsProjectReaderTests
         if (!legacy) KnxRevision.RecordInitial(db, project, file, true);
         await new ProjectRepository(NullLogger<ProjectRepository>.Instance, db).CreateAsync(project);
         return project.Id;
+    }
+
+    [TestMethod]
+    [DataRow(DeviceType.DimmingActuator, DeviceTypeSource.Text, DeviceTypeConfidence.High, DeviceTypeStatus.Matched)]
+    [DataRow(DeviceType.Unknown, DeviceTypeSource.None, DeviceTypeConfidence.None, DeviceTypeStatus.NoMatch)]
+    public async Task ReimportPreservesPreviousRecognitionAndLeavesNewParticipantUnreviewed(
+        DeviceType type, DeviceTypeSource source, DeviceTypeConfidence confidence, DeviceTypeStatus status)
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var original = ReadRevision();
+        var id = await InsertRevision(db, original);
+        db.ChangeTracker.Clear();
+        var existing = await db.Devices.AsTracking().SingleAsync();
+        existing.Type = type;
+        existing.TypeSource = source;
+        existing.TypeConfidence = confidence;
+        existing.TypeStatus = status;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var project = original.Project;
+        var site = project.Installations.Single();
+        var first = site.Devices.Single();
+        var added = first with { Id = "D2", Number = 2, Objects = [], Channels = [] };
+        var changed = project with
+        {
+            Products = [project.Products.Single() with { Name = "Jalousieaktor" }],
+            Devices = [first, added],
+            Installations = [site with { Devices = [first, added] }]
+        };
+        var plan = await KnxReimport.PreviewAsync(db, id, new(changed, "added-participant"));
+        await plan.ApplyAsync(db);
+        db.ChangeTracker.Clear();
+
+        var saved = await db.Devices.SingleAsync(d => d.Id == existing.Id);
+        Assert.AreEqual(type, saved.Type);
+        Assert.AreEqual(source, saved.TypeSource);
+        Assert.AreEqual(confidence, saved.TypeConfidence);
+        Assert.AreEqual(status, saved.TypeStatus);
+        var next = await db.KnxParticipants.Where(p => p.ExternalId == "D2").Select(p => p.Device).SingleAsync();
+        Assert.AreNotEqual(existing.Id, next.Id);
+        Assert.AreEqual(DeviceType.Unknown, next.Type);
+        Assert.IsNull(next.TypeSource);
+        Assert.IsNull(next.TypeConfidence);
+        Assert.IsNull(next.TypeStatus);
     }
 
     [TestMethod]

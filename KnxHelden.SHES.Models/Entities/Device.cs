@@ -18,7 +18,7 @@ namespace KnxHelden.SHES.Models.Entities
 
         public DeviceType Type { get; set; }
 
-        // Null for devices created before type recognition was introduced.
+        // Null until reviewed, including legacy devices. NoMatch requires an actual recognition run.
         public DeviceTypeSource? TypeSource { get; set; }
         public DeviceTypeConfidence? TypeConfidence { get; set; }
         public DeviceTypeStatus? TypeStatus { get; set; }

@@ -18,7 +18,7 @@ public sealed partial class EtsProjectReaderTests
     [DataRow(DeviceType.Unknown)]
     [DataRow(DeviceType.Switch)]
     [DataRow(DeviceType.DimmingActuator)]
-    public async Task ManualTypeSurvivesDifferentAutomaticRecommendation(DeviceType choice)
+    public async Task ManualTypeSurvivesReimportWithChangedProductName(DeviceType choice)
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
@@ -29,15 +29,13 @@ public sealed partial class EtsProjectReaderTests
         var projectId = await InsertRevision(db, original with { Project = initial });
         db.ChangeTracker.Clear();
         var device = await db.Devices.SingleAsync();
-        Assert.AreEqual(DeviceType.DimmingActuator, device.Type);
+        Assert.AreEqual(DeviceType.Unknown, device.Type);
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         repository.ChangeDeviceType(device.Id, choice);
         db.ChangeTracker.Clear();
 
         var changed = project with { Products = [product with { Name = "Jalousieaktor" }] };
-        var automatic = KnxProjectMapper.Map(changed).KnxInstallations.Single().Participants.Single().Device;
-        Assert.AreEqual(DeviceType.BlindActuator, automatic.Type);
-        var plan = await KnxReimport.PreviewAsync(db, projectId, new(changed, "new-recommendation"));
+        var plan = await KnxReimport.PreviewAsync(db, projectId, new(changed, "changed-product"));
         await plan.ApplyAsync(db);
         db.ChangeTracker.Clear();
         var saved = await db.Devices.SingleAsync();
