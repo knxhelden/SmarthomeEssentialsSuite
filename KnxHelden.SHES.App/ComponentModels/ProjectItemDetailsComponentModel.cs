@@ -44,11 +44,13 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
 
     public void ChangeType(ObservableProjectItem item, TypeOption option)
     {
-        if (item.entity is Device device)
+        if (item.entity is Device)
         {
             var type = (DeviceType)option.Value;
             _repository.ChangeDeviceType(item.Id, type);
-            device.Type = type;
+            item.DeviceDetails.Type = type;
+            Select(item);
+            return;
         }
         else
         {
@@ -81,7 +83,7 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
             this, static (recipient, message) => recipient.Select(message.Value));
     }
 
-    private void Select(ObservableProjectItem? item)
+    public void Select(ObservableProjectItem? item)
     {
         if (ReferenceEquals(Editor?.Item, item))
         {

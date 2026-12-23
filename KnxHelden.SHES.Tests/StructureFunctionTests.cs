@@ -13,6 +13,26 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public void StructureDeviceRowsShareTheirTreeItemsAndTrackTypeChanges()
+    {
+        var root = new ObservableProjectItem(new Building());
+        var room = new ObservableProjectItem(new Room());
+        root.Children.Add(room);
+        room.Children.Add(new ObservableProjectItem(new Device { Name = "First" }));
+        room.Children.Add(new ObservableProjectItem(new Device { Name = "Second" }));
+
+        var rows = new StructureSelection(root).Devices;
+        Assert.AreSame(room, rows[1].Location);
+        Assert.AreSame(room.Children[0], rows[0].Item);
+        Assert.AreSame(room.Children[1], rows[1].Item);
+        var original = rows[0].Device.Type;
+        rows[1].Item.DeviceDetails.Type = Models.Enumerations.DeviceType.Switch;
+        Assert.AreEqual(original, rows[0].Device.Type);
+        Assert.AreEqual(Models.Enumerations.DeviceType.Switch, rows[1].Device.Type);
+        Assert.AreEqual(Models.Enumerations.DeviceType.Switch, new StructureSelection(room).Devices[1].Device.Type);
+    }
+
+    [TestMethod]
     public async Task StructureTypesRespectHierarchyAndPreserveReferences()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
@@ -32,6 +52,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual("Keep", stair.Description);
         Assert.AreEqual(building.Id, stair.ParentId);
         repository.ChangeDeviceType(device.Id, Models.Enumerations.DeviceType.Switch);
+        db.ChangeTracker.Clear();
         var saved = await db.ProjectItems.OfType<Device>().SingleAsync(p => p.Id == device.Id);
         Assert.AreEqual(stair.Id, saved.ParentId);
         Assert.AreEqual(Models.Enumerations.DeviceType.Switch, saved.Type);

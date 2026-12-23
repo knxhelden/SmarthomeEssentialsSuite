@@ -31,6 +31,9 @@ namespace KnxHelden.SHES.Models.Observables
             OnPropertyChanged(nameof(Icon));
         }
 
+        private ObservableDevice _device;
+        public ObservableDevice DeviceDetails => entity is Device device ? _device ??= new ObservableDevice(device) : null;
+
         public bool IsInactive => entity.EtsInactive;
 
         public string Description

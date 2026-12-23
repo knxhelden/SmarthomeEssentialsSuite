@@ -11,7 +11,7 @@
 
     <Grid>
         <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-            <ListView MinWidth="440" ItemsSource="{Binding Devices}" SelectionMode="None">
+            <ListView MinWidth="440" ItemsSource="{Binding Devices}" x:Name="DeviceList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnDeviceClick">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -44,8 +44,8 @@
 
                             <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon}" HorizontalAlignment="Left" />
                             <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
-                            <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Device.ProjectItem.Name}" />
-                            <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind Device.Type}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Item.Name, Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind Device.Type, Mode=OneWay}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

@@ -55,6 +55,15 @@ namespace KnxHelden.SHES.App.Views
         private readonly StandardFunctionType[] types = Enum.GetValues<StandardFunctionType>();
         private FunctionEditor? editor;
 
+        private void EditDevice(object sender, ItemClickEventArgs args)
+        {
+            if (args.ClickedItem is not StructureDevice row) return;
+            if (ProjectTreeCompoment.ViewModel.SelectedNode is StructureFunction)
+                ProjectTreeCompoment.ViewModel.SelectedNode = ViewModel.Selection.Location;
+            ShowFunction(null);
+            ItemDetails.ViewModel.Select(row.Item);
+        }
+
         private void EditFunction(object sender, ItemClickEventArgs args)
         {
             if (args.ClickedItem is not StructureFunction function || function.Id == editor?.Value.Id)
@@ -81,6 +90,8 @@ namespace KnxHelden.SHES.App.Views
             FunctionList.SelectedItem = function;
             if (function == null) return;
 
+            Devices.ClearSelection();
+            ItemDetails.ViewModel.Select(currentLocation);
             var location = currentLocation!;
             var next = drafts.TryGetValue(function.Id, out var draft) ? draft :
                 new FunctionEditor(function, edit => ViewModel.SaveAsync(location, edit));

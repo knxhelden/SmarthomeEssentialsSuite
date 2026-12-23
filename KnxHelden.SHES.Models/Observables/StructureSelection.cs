@@ -6,7 +6,10 @@ using System.Collections.ObjectModel;
 
 namespace KnxHelden.SHES.Models.Observables;
 
-public sealed record StructureDevice(ObservableProjectItem Location, ObservableDevice Device);
+public sealed record StructureDevice(ObservableProjectItem Location, ObservableProjectItem Item)
+{
+    public ObservableDevice Device => Item.DeviceDetails;
+}
 
 public interface IStructureNode
 {
@@ -53,8 +56,8 @@ public sealed class StructureSelection
     {
         foreach (var child in parent.Children)
         {
-            if (child.entity is Device device)
-                devices.Add(new StructureDevice(parent, new ObservableDevice(device)));
+            if (child.entity is Device)
+                devices.Add(new StructureDevice(parent, child));
 
             CollectDevices(child, devices);
         }
