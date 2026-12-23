@@ -20,14 +20,29 @@ public sealed class StructureViewModel : ObservableRecipient
 
     private readonly IProjectItemRepository repository;
 
-    public async Task SaveAsync(StructureFunction function, string name, StandardFunctionType type, string description)
+    private readonly System.Threading.SemaphoreSlim writes = new(1);
+
+    public async Task SaveAsync(ObservableProjectItem location, StructureFunction function)
     {
-        var location = Selection.Location!;
-        await repository.SaveFunctionAsync(location.Id, function.InstallationId, function.Id, name, type, description);
-        if (Selection.Location == location)
-            Selection = new StructureSelection(location, repository.GetFunctions);
+        await writes.WaitAsync();
+        try
+        {
+            await repository.SaveFunctionAsync(location.Id, function.InstallationId, function.Id,
+                function.Name, function.StandardType, function.Description ?? string.Empty);
+        }
+        finally
+        {
+            writes.Release();
+        }
     }
 
+    public void RefreshFunctions(ObservableProjectItem location)
+    {
+        if (Selection.Location == location)
+            Selection = new StructureSelection(location, repository.GetFunctions);
+        else
+            location.SetFunctions(repository.GetFunctions(location.Id));
+    }
     public StructureViewModel(IProjectItemRepository repository)
     {
         this.repository = repository;

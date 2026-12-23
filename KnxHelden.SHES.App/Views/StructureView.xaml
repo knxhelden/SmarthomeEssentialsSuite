@@ -118,12 +118,11 @@
                     </TabViewItem.IconSource>
                     <ScrollViewer Padding="12,12,12,16">
                         <StackPanel Spacing="12">
-                            <TextBox x:Name="FunctionName" TextChanged="ValidateFunction" />
+                            <TextBox x:Name="FunctionName" LostFocus="CommitFunction" PreviewKeyDown="FunctionKeyDown" />
                             <TextBox x:Name="FunctionDescription" x:Uid="StructureView_ProjectItemMetadata_Description"
-                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
+                                     LostFocus="CommitFunction" PreviewKeyDown="FunctionKeyDown" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
                             <ComboBox x:Name="FunctionType" HorizontalAlignment="Stretch"
-                                      SelectionChanged="ValidateFunction" />
-                            <Button x:Name="SaveFunctionButton" Click="SaveFunction" />
+                                      SelectionChanged="CommitFunction" />
                             <TextBlock x:Name="FunctionError" Visibility="Collapsed" TextWrapping="Wrap" />
                         </StackPanel>
                     </ScrollViewer>

@@ -1,3 +1,9 @@
+using KnxHelden.SHES.App.ComponentModels;
+using System.Collections.Generic;
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml.Input;
+using Windows.System;
+using Windows.UI.Core;
 using KnxHelden.SHES.App.ViewModels;
 using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Observables;
@@ -27,11 +33,10 @@ namespace KnxHelden.SHES.App.Views
             FunctionName.Header = resources.GetString("Function_Name");
             FunctionType.Header = resources.GetString("Function_Type");
             FunctionType.ItemsSource = types.Select(Label).ToArray();
-            SaveFunctionButton.Content = resources.GetString("Function_Save");
             FunctionError.Text = resources.GetString("Function_Error");
             ViewModel.PropertyChanged += (_, args) =>
             {
-                if (args.PropertyName == nameof(StructureViewModel.Selection))
+                if (!refreshing && args.PropertyName == nameof(StructureViewModel.Selection))
                     UpdateTabs();
             };
             UpdateTabs();
@@ -48,11 +53,11 @@ namespace KnxHelden.SHES.App.Views
         }
 
         private readonly StandardFunctionType[] types = Enum.GetValues<StandardFunctionType>();
-        private StructureFunction? currentFunction;
+        private FunctionEditor? editor;
 
         private void EditFunction(object sender, ItemClickEventArgs args)
         {
-            if (args.ClickedItem is not StructureFunction function || function.Id == currentFunction?.Id)
+            if (args.ClickedItem is not StructureFunction function || function.Id == editor?.Value.Id)
                 return;
             var tree = ProjectTreeCompoment.ViewModel;
             if (tree.SelectedNode is StructureFunction && ViewModel.Selection.Location is { } location)
@@ -61,61 +66,97 @@ namespace KnxHelden.SHES.App.Views
                 ShowFunction(function);
         }
 
+        private ObservableProjectItem? currentLocation;
+        private bool refreshing;
+        private readonly Dictionary<Guid, FunctionEditor> drafts = new();
+
         private void ShowFunction(StructureFunction? function)
         {
-            currentFunction = function;
+            // The tree can change selection before the old text box loses focus.
+            CommitFunction(this, null);
+            editor = null;
+            currentLocation = ViewModel.Selection.Location;
             ItemDetails.Visibility = function == null ? Visibility.Visible : Visibility.Collapsed;
             FunctionDetails.Visibility = function == null ? Visibility.Collapsed : Visibility.Visible;
             FunctionList.SelectedItem = function;
             if (function == null) return;
 
+            var location = currentLocation!;
+            var next = drafts.TryGetValue(function.Id, out var draft) ? draft :
+                new FunctionEditor(function, edit => ViewModel.SaveAsync(location, edit));
+            var value = next.Value;
             FunctionDetails.SelectedIndex = 0;
-            FunctionName.Text = function.Name;
-            FunctionDescription.Text = function.Description ?? string.Empty;
-            FunctionType.SelectedIndex = Array.IndexOf(types, function.StandardType);
+            FunctionName.Text = value.Name;
+            FunctionDescription.Text = value.Description ?? string.Empty;
+            FunctionType.SelectedIndex = Array.IndexOf(types, value.StandardType);
             FunctionError.Visibility = Visibility.Collapsed;
+            editor = next;
+            if (next.SaveFailed) ShowSaveError();
         }
 
-        private void ValidateFunction(object sender, RoutedEventArgs args)
+        private void FunctionKeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (SaveFunctionButton != null)
-                SaveFunctionButton.IsEnabled = !string.IsNullOrWhiteSpace(FunctionName.Text)
-                    && FunctionType.SelectedIndex >= 0;
-        }
-
-        private async void SaveFunction(object sender, RoutedEventArgs args)
-        {
-            if (currentFunction is not { } function || ViewModel.Selection.Location is not { } location)
+            if (e.Key != VirtualKey.Enter) return;
+            if (sender is TextBox { AcceptsReturn: true } &&
+                InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down))
                 return;
-            var tree = ProjectTreeCompoment.ViewModel;
-            var treeFunction = tree.SelectedNode as StructureFunction;
-            ProjectTreeCompoment.IsEnabled = false;
-            FunctionDetails.IsEnabled = false;
-            FunctionList.IsEnabled = false;
+
+            e.Handled = true;
+            CommitFunction(sender, e);
+        }
+
+        private async void CommitFunction(object sender, RoutedEventArgs? args)
+        {
+            if (editor is not { } active || currentLocation is not { } location ||
+                FunctionType.SelectedIndex < 0) return;
+
+            if (string.IsNullOrWhiteSpace(FunctionName.Text))
+            {
+                FunctionError.Text = resources.GetString("StructureView_InvalidName/Message");
+                FunctionError.Visibility = Visibility.Visible;
+                return;
+            }
+
             FunctionError.Visibility = Visibility.Collapsed;
+            var id = active.Value.Id;
+            var commit = active.CommitAsync(FunctionName.Text, FunctionDescription.Text,
+                types[FunctionType.SelectedIndex]);
+            if (!commit.IsCompleted || active.SaveFailed) drafts[id] = active;
+            if (await commit)
+            {
+                drafts.Remove(id);
+                RefreshFunctions(location);
+            }
+            else if (active.SaveFailed && editor == active)
+                ShowSaveError();
+        }
+
+        private void ShowSaveError()
+        {
+            FunctionError.Text = resources.GetString("Function_Error");
+            FunctionError.Visibility = Visibility.Visible;
+        }
+        private void RefreshFunctions(ObservableProjectItem location)
+        {
+            // Rebuilding the tree replaces its function nodes. Keep the active editor intact.
+            var tree = ProjectTreeCompoment.ViewModel;
+            var sameLocation = ViewModel.Selection.Location == location;
+            var selected = tree.SelectedNode as StructureFunction;
+            refreshing = true;
             try
             {
-                await ViewModel.SaveAsync(function, FunctionName.Text, types[FunctionType.SelectedIndex],
-                    FunctionDescription.Text);
-                if (treeFunction != null && (tree.SelectedNode == null || ReferenceEquals(tree.SelectedNode, treeFunction)))
+                ViewModel.RefreshFunctions(location);
+                if (!sameLocation) return;
+                if (selected != null)
                     tree.SelectedNode = location.TreeChildren.OfType<StructureFunction>()
-                        .FirstOrDefault(f => f.Id == treeFunction.Id);
-                if (ViewModel.Selection.Location == location)
-                    ShowFunction(ViewModel.Selection.Functions.FirstOrDefault(f => f.Id == function.Id));
-            }
-            catch (Exception)
-            {
-                if (currentFunction == function)
-                    FunctionError.Visibility = Visibility.Visible;
+                        .FirstOrDefault(f => f.Id == selected.Id);
+                FunctionList.SelectedItem = ViewModel.Selection.Functions.FirstOrDefault(f => f.Id == editor?.Value.Id);
             }
             finally
             {
-                ProjectTreeCompoment.IsEnabled = true;
-                FunctionDetails.IsEnabled = true;
-                FunctionList.IsEnabled = true;
+                refreshing = false;
             }
         }
-
         private void UpdateTabs()
         {
             var selection = ViewModel.Selection;
@@ -129,7 +170,7 @@ namespace KnxHelden.SHES.App.Views
             Tabs.Visibility = selection.IsContainer ? Visibility.Visible : Visibility.Collapsed;
             if (!selection.IsContainer)
                 Tabs.SelectedItem = null;
-            else if (currentFunction != null)
+            else if (editor != null)
                 Tabs.SelectedItem = FunctionsTab;
             else if (selected is TabViewItem tab && tab.Visibility == Visibility.Visible)
                 Tabs.SelectedItem = tab;

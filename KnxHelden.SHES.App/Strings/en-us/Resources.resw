@@ -739,7 +739,6 @@
   <data name="Function_Name" xml:space="preserve"><value>Name</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
-  <data name="Function_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Function_Error" xml:space="preserve"><value>Could not save the function.</value></data>
   <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Group addresses</value></data>
