@@ -237,11 +237,24 @@
   <data name="DeviceMapping_Action.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Assign device types</value></data>
   <data name="DeviceMapping_Label.Text" xml:space="preserve"><value>Assign device types</value></data>
   <data name="DeviceMapping_Title.Text" xml:space="preserve"><value>Assign device types</value></data>
-  <data name="DeviceMapping_Dialog.PrimaryButtonText" xml:space="preserve"><value>Start detection</value></data>
+  <data name="DeviceMapping_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="DeviceMapping_Cancel.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="DeviceMapping_Review.Text" xml:space="preserve"><value>Manual follow-up</value></data>
+  <data name="DeviceMapping_Hint" xml:space="preserve"><value>Select Next to start detection. No changes will be saved yet.</value></data>
+  <data name="DeviceMapping_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="DeviceMapping_Finish" xml:space="preserve"><value>Finish</value></data>
+  <data name="DeviceMapping_Apply" xml:space="preserve"><value>Apply ({0})</value></data>
+  <data name="DeviceMapping_ClearCount" xml:space="preserve"><value>Clear suggestions ({0})</value></data>
+  <data name="DeviceMapping_ClearHint" xml:space="preserve"><value>Review the suggestions. Uncheck devices to edit them in the next step. Your selection is saved at the end.</value></data>
+  <data name="DeviceMapping_NoClear" xml:space="preserve"><value>All devices will be available for follow-up in the next step.</value></data>
+  <data name="DeviceMapping_Handoff" xml:space="preserve"><value>Selected to apply ({0}) · For follow-up ({1})</value></data>
+  <data name="DeviceMapping_ReworkCount" xml:space="preserve"><value>Devices for follow-up ({0})</value></data>
+  <data name="DeviceMapping_NoRework" xml:space="preserve"><value>No follow-up needed</value></data>
+  <data name="DeviceMapping_SelectionHint" xml:space="preserve"><value>Cancel discards the selection.</value></data>
+  <data name="DeviceMapping_SaveHint" xml:space="preserve"><value>Checked suggestions and target type changes are saved only when you click Apply.</value></data>
   <data name="DeviceMapping_Close.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close</value></data>
   <data name="DeviceMapping_Preparation.Text" xml:space="preserve"><value>Preparation</value></data>
-  <data name="DeviceMapping_Recognition.Text" xml:space="preserve"><value>Detection</value></data>
-  <data name="DeviceMapping_Review.Text" xml:space="preserve"><value>Review</value></data>
+  <data name="DeviceMapping_Recognition.Text" xml:space="preserve"><value>Automatic detection</value></data>
   <data name="DeviceMapping_Total.Text" xml:space="preserve"><value>Total devices</value></data>
   <data name="DeviceMapping_Selected.Text" xml:space="preserve"><value>To review</value></data>
   <data name="DeviceMapping_Reviewed.Text" xml:space="preserve"><value>Already reviewed</value></data>
@@ -252,17 +265,40 @@
   <data name="DeviceMapping_Address.Text" xml:space="preserve"><value>Address</value></data>
   <data name="DeviceMapping_Name.Text" xml:space="preserve"><value>Device name</value></data>
   <data name="DeviceMapping_Status.Text" xml:space="preserve"><value>Status</value></data>
-  <data name="DeviceMapping_Hint" xml:space="preserve"><value>Detection provides suggestions. Saved device types remain unchanged.</value></data>
   <data name="DeviceMapping_Empty" xml:space="preserve"><value>No devices in the selected branch.</value></data>
   <data name="DeviceMapping_Excluded" xml:space="preserve"><value>All devices are already assigned. Select the option above to review them again.</value></data>
-  <data name="DeviceMapping_Summary" xml:space="preserve"><value>Suggestions are available for {0} of {1} devices. Nothing was saved.</value></data>
+  <data name="DeviceMapping_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="DeviceMapping_Search.PlaceholderText" xml:space="preserve"><value>Search all columns</value></data>
+  <data name="DeviceMapping_Search.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search all columns</value></data>
+  <data name="DeviceMapping_AllStatuses" xml:space="preserve"><value>All statuses</value></data>
+  <data name="DeviceMapping_StatusClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="DeviceMapping_StatusUncertain" xml:space="preserve"><value>Uncertain</value></data>
+  <data name="DeviceMapping_StatusUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="DeviceMapping_StatusConflict" xml:space="preserve"><value>Conflict</value></data>
+  <data name="DeviceMapping_StatusProtected" xml:space="preserve"><value>Protected</value></data>
+  <data name="DeviceMapping_StatusManual" xml:space="preserve"><value>Edited</value></data>
+  <data name="DeviceMapping_Unlock.Content" xml:space="preserve"><value>Allow change</value></data>
+  <data name="DeviceMapping_SaveError.Message" xml:space="preserve"><value>The device type could not be saved. The previous assignment is unchanged.</value></data>
+  <data name="DeviceMapping_Checked" xml:space="preserve"><value>Selected</value></data>
+  <data name="DeviceMapping_UncheckedRow" xml:space="preserve"><value>Not selected</value></data>
+  <data name="DeviceMapping_SelectAll.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Select or clear all suggestions</value></data>
+  <data name="DeviceMapping_ColumnAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="DeviceMapping_ColumnName" xml:space="preserve"><value>Device name</value></data>
+  <data name="DeviceMapping_ColumnManufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="DeviceMapping_ColumnOrderNumber" xml:space="preserve"><value>Order number</value></data>
+  <data name="DeviceMapping_ColumnCurrent" xml:space="preserve"><value>Current type</value></data>
+  <data name="DeviceMapping_ColumnProposal" xml:space="preserve"><value>Suggestion</value></data>
+  <data name="DeviceMapping_ColumnSource" xml:space="preserve"><value>Source</value></data>
+  <data name="DeviceMapping_ColumnConfidence" xml:space="preserve"><value>Confidence</value></data>
+  <data name="DeviceMapping_ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="DeviceMapping_ColumnTarget" xml:space="preserve"><value>Target type</value></data>
+  <data name="DeviceMapping_ReviewCount" xml:space="preserve"><value>{0} of {1} selected · {2} visible</value></data>
+  <data name="DeviceMapping_NoRows.Text" xml:space="preserve"><value>No matching devices. Change the search or status filter.</value></data>
   <data name="DeviceMapping_Error" xml:space="preserve"><value>Detection failed. Nothing was saved.</value></data>
   <data name="DeviceMapping_Running.Text" xml:space="preserve"><value>Detecting device types</value></data>
   <data name="DeviceMapping_Progress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Detection progress</value></data>
-  <data name="DeviceMapping_Stop.Content" xml:space="preserve"><value>Stop detection</value></data>
   <data name="DeviceMapping_Current.Text" xml:space="preserve"><value>Current type</value></data>
   <data name="DeviceMapping_Proposal.Text" xml:space="preserve"><value>Suggestion</value></data>
-  <data name="DeviceMapping_Back" xml:space="preserve"><value>Back to preparation</value></data>
   <data name="DeviceMapping_Processed" xml:space="preserve"><value>{0} of {1} devices checked</value></data>
   <data name="DeviceMapping_Loading" xml:space="preserve"><value>Loading product data…</value></data>
   <data name="DeviceMapping_ManualType" xml:space="preserve"><value>{0} (manual)</value></data>

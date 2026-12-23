@@ -54,6 +54,8 @@ namespace KnxHelden.SHES.App.Views
 
             var dialog = new DeviceMappingDialog(preparation) { XamlRoot = XamlRoot };
             await dialog.OpenAsync();
+            if (ItemDetails.ViewModel.Editor is { ShowPhysicalAddress: true } editor)
+                ItemDetails.ViewModel.Select(editor.Item);
         }
 
         private string Label(StandardFunctionType type) => resources.GetString("Function_" + type);

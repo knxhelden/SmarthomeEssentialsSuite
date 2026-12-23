@@ -7,10 +7,15 @@ using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 {
+    public sealed record DeviceTypeUpdate(Guid Id, Models.Enumerations.DeviceType PreviousType,
+        Models.Enumerations.DeviceTypeSource? PreviousSource, Models.Enumerations.DeviceType Type,
+        Models.Enumerations.DeviceTypeSource Source, Models.Enumerations.DeviceTypeConfidence? Confidence);
+
     public interface IProjectItemRepository : IRepository<ProjectItem>
     {
         IReadOnlyList<Type> GetContainerTypes(ProjectItem item);
         void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type);
+        void ApplyDeviceTypes(Guid projectId, IReadOnlyList<DeviceTypeUpdate> updates);
         ProjectItem ChangeContainerType(Guid id, Type type);
         Task<System.Linq.ILookup<Guid, StructureFunction>> GetProjectFunctionsAsync(Guid projectId);
         IReadOnlyList<StructureFunction> GetFunctions(Guid locationId);

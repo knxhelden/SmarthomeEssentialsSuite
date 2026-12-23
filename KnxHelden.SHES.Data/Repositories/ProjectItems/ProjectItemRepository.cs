@@ -65,6 +65,24 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 throw new DbUpdateConcurrencyException();
         }
 
+        public void ApplyDeviceTypes(Guid projectId, IReadOnlyList<DeviceTypeUpdate> updates)
+        {
+            if (updates.Count == 0) return;
+            using var transaction = _dbContext.Database.BeginTransaction();
+            foreach (var update in updates)
+            {
+                var count = _dbContext.Database.ExecuteSql($"""
+                    UPDATE Devices SET Type = {update.Type}, TypeSource = {update.Source},
+                        TypeConfidence = {update.Confidence}, TypeStatus = {Models.Enumerations.DeviceTypeStatus.Matched}
+                    WHERE Id = {update.Id} AND Type = {update.PreviousType} AND TypeSource IS {update.PreviousSource}
+                        AND EXISTS (SELECT 1 FROM ProjectItems
+                            WHERE Id = {update.Id} AND ProjectId = {projectId} AND EtsInactive = 0)
+                    """);
+                if (count != 1) throw new DbUpdateConcurrencyException();
+            }
+            transaction.Commit();
+        }
+
         public ProjectItem ChangeContainerType(Guid id, Type type)
         {
             using var transaction = _dbContext.Database.BeginTransaction();

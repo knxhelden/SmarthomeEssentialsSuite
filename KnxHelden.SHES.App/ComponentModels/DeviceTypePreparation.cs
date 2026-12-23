@@ -4,18 +4,48 @@ using System.Linq;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Models.Observables;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
 
 namespace KnxHelden.SHES.App.ComponentModels;
 
 public enum MappingStatus { Open, Uncertain, Assigned }
 
 public sealed record MappingDevice(Guid Id, string Address, string Manufacturer, string OrderNumber,
-    string Name, MappingStatus Status, bool Reviewed, DeviceType CurrentType, bool IsManual);
+    string Name, MappingStatus Status, bool Reviewed, DeviceType CurrentType, bool IsManual,
+    DeviceTypeSource? CurrentSource = null);
 
 public sealed record MappingScope(int Total, int Reviewed, IReadOnlyList<MappingDevice> Selected);
 
 public sealed record DeviceTypePreparation(Guid ProjectId, StructureSelection Selection)
 {
+    public void ApplySelected(IProjectItemRepository repository, DeviceMappingReview review)
+    {
+        var items = Selection.Devices.Select(d => d.Item).Append(Selection.Location!)
+            .DistinctBy(i => i.Id).ToDictionary(i => i.Id);
+        var updates = review.Rows.Where(r => r.HasChange || (r.Selected && r.CanSelect)).Select(row =>
+        {
+            var device = row.Device;
+            if (!items.TryGetValue(device.Id, out var item) || item.entity is not Device)
+                throw new InvalidOperationException();
+            if (row.HasChange)
+                return new DeviceTypeUpdate(device.Id, device.CurrentType, device.CurrentSource,
+                    row.Target!.Type, DeviceTypeSource.Manual, null);
+            var proposal = row.Comparison.Proposal;
+            return new DeviceTypeUpdate(device.Id, device.CurrentType, device.CurrentSource,
+                proposal.Type, proposal.Source, proposal.Confidence);
+        }).ToArray();
+        repository.ApplyDeviceTypes(ProjectId, updates);
+        foreach (var update in updates)
+        {
+            var item = items[update.Id];
+            var device = (Device)item.entity;
+            device.TypeSource = update.Source;
+            device.TypeConfidence = update.Confidence;
+            device.TypeStatus = DeviceTypeStatus.Matched;
+            item.DeviceDetails.Type = update.Type;
+        }
+    }
+
     public IReadOnlyList<MappingDevice> Collect()
     {
         var devices = new List<MappingDevice>();
@@ -33,7 +63,7 @@ public sealed record DeviceTypePreparation(Guid ProjectId, StructureSelection Se
                 devices.Add(new(device.Id, string.IsNullOrWhiteSpace(address) ? "–" : address,
                     device.Manufacturer?.Name ?? product?.ManufacturerName ?? "–",
                     device.OrderNumber ?? product?.OrderNumber ?? "–", item.Name, status, reviewed,
-                    device.Type, device.TypeSource == DeviceTypeSource.Manual));
+                    device.Type, device.TypeSource == DeviceTypeSource.Manual, device.TypeSource));
             }
             foreach (var child in item.Children) Visit(child);
         }

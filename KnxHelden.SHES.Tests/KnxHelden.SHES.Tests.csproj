@@ -16,6 +16,7 @@
     <Compile Include="../KnxHelden.SHES.App/ComponentModels/ProjectItemEditor.cs" Link="Adapters/ProjectItemEditor.cs" />
     <Compile Include="../KnxHelden.SHES.App/ComponentModels/DeviceTypePreparation.cs" Link="Adapters/DeviceTypePreparation.cs" />
     <Compile Include="../KnxHelden.SHES.App/ComponentModels/DeviceMappingRun.cs" Link="Adapters/DeviceMappingRun.cs" />
+    <Compile Include="../KnxHelden.SHES.App/ComponentModels/DeviceMappingReview.cs" Link="Adapters/DeviceMappingReview.cs" />
     <Compile Include="../KnxHelden.SHES.App/ComponentModels/FunctionEditor.cs" Link="Adapters/FunctionEditor.cs" />
     <Compile Include="../KnxHelden.SHES.Services/IService.cs;../KnxHelden.SHES.Services/ServiceBase.cs" Link="Adapters/%(Filename)%(Extension)" />
     <Compile Include="../KnxHelden.SHES.Services/IEntityService.cs;../KnxHelden.SHES.Services/EntityServiceBase.cs" Link="Adapters/%(Filename)%(Extension)" />

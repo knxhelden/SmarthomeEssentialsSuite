@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.App.Components;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Services.Knx;
@@ -25,14 +26,15 @@ public sealed partial class DeviceMappingDialog : ContentDialog
     private bool closed;
 
     public sealed record Row(MappingDevice Device, string Status);
-    public sealed record ComparisonRow(MappingDevice Device, string Current, string Proposal);
+    private DeviceMappingReview? review;
 
     public DeviceMappingDialog(DeviceTypePreparation preparation)
     {
         this.preparation = preparation;
         devices = preparation.Collect();
         InitializeComponent();
-        startLabel = PrimaryButtonText;
+        startLabel = Label("Next");
+        NextButton.Content = startLabel;
         Closing += (_, _) =>
         {
             closed = true;
@@ -62,9 +64,10 @@ public sealed partial class DeviceMappingDialog : ContentDialog
 
     private void Resize(XamlRoot root, XamlRootChangedEventArgs? args)
     {
-        Form.Width = Math.Clamp(root.Size.Width - 120, 740, 920);
+        var maxWidth = review?.Rework is { Count: > 0 } ? 1480 : 920;
+        Form.Width = Math.Clamp(root.Size.Width - 120, 740, maxWidth);
         Viewport.MaxHeight = Math.Clamp(root.Size.Height - 220, 180, 640);
-        Viewport.MaxWidth = Math.Clamp(root.Size.Width - 108, 200, 930);
+        Viewport.MaxWidth = Math.Clamp(root.Size.Width - 108, 200, maxWidth + 10);
     }
 
     private void Refresh()
@@ -76,7 +79,7 @@ public sealed partial class DeviceMappingDialog : ContentDialog
         SelectedCount.Text = scope.Selected.Count.ToString();
         selected = scope.Selected;
         Rows.ItemsSource = scope.Selected.Select(d => new Row(d, Label(d.Status.ToString()))).ToArray();
-        IsPrimaryButtonEnabled = selected.Count > 0;
+        NextButton.IsEnabled = selected.Count > 0;
         Notice.Text = Label(scope.Total == 0 ? "Empty" : selected.Count == 0 ? "Excluded" : "Hint");
     }
 
@@ -84,17 +87,22 @@ public sealed partial class DeviceMappingDialog : ContentDialog
     {
         Steps.ShowStep(step);
         PreparationPanel.Visibility = step == MappingStep.Preparation ? Visibility.Visible : Visibility.Collapsed;
-        DetectionPanel.Visibility = step == MappingStep.Detection ? Visibility.Visible : Visibility.Collapsed;
+        ClearPanel.Visibility = step == MappingStep.Detection && review != null ? Visibility.Visible : Visibility.Collapsed;
+        DetectionPanel.Visibility = step == MappingStep.Detection && review == null ? Visibility.Visible : Visibility.Collapsed;
         ReviewPanel.Visibility = step == MappingStep.Review ? Visibility.Visible : Visibility.Collapsed;
-        PrimaryButtonText = step == MappingStep.Review ? Label("Back") : startLabel;
-        IsPrimaryButtonEnabled = step != MappingStep.Detection && selected.Count > 0;
+        if (step != MappingStep.Review) NextButton.Content = startLabel;
+        Resize(XamlRoot, null);
+        NextButton.IsEnabled = review != null;
         Viewport.ChangeView(0, 0, null, true);
     }
 
-    private void Stop(object sender, RoutedEventArgs args)
+    private void DetectionFailed(string key)
     {
-        StopButton.IsEnabled = false;
-        run.Cancel();
+        DetectionProgress.IsIndeterminate = false;
+        Processed.Text = string.Empty;
+        CurrentDevice.Text = Label(key);
+        NextButton.Content = Label("Retry");
+        NextButton.IsEnabled = true;
     }
 
     private void Report(DeviceDetectionProgress value)
@@ -109,33 +117,115 @@ public sealed partial class DeviceMappingDialog : ContentDialog
         }
     }
 
-    private ComparisonRow CreateRow(MappingComparison comparison)
+    private void OpenReview()
     {
-        var device = comparison.Device;
-        var current = ProjectItemDevicesComponent.GetDeviceTypeLabel(device.CurrentType);
-        if (device.IsManual) current = string.Format(Label("ManualType"), current);
-        var proposal = comparison.Proposal.Status switch
-        {
-            DeviceTypeStatus.Matched => ProjectItemDevicesComponent.GetDeviceTypeLabel(comparison.Proposal.Type),
-            DeviceTypeStatus.Ambiguous => Label("Conflict"),
-            _ => Label("NoProposal")
-        };
-        return new(device, current, proposal);
+        review = new DeviceMappingReview(run.Results, ProjectItemDevicesComponent.GetDeviceTypeLabel,
+            key => resources.GetString(key));
+        review.Changed += OnReviewChanged;
+        var count = review.ClearMatches.Count;
+        ClearRows.ItemsSource = review.ClearMatches;
+        ClearTable.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DetectionSummary.Text = string.Format(Label("ClearCount"), count);
+        DetectionHint.Text = Label(count > 0 ? "ClearHint" : "NoClear");
+        UpdateHandoff();
+        ShowStep(MappingStep.Detection);
     }
 
-    private async void Start(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    private void UpdateHandoff()
     {
-        args.Cancel = true;
-        if (closed || run.IsRunning || !IsPrimaryButtonEnabled) return;
-        if (ReviewPanel.Visibility == Visibility.Visible)
+        if (review == null) return;
+        var count = review.SelectedCount;
+        SelectAll.IsChecked = count == 0 ? false : count == review.ClearMatches.Count ? true : null;
+        HandoffCount.Text = string.Format(Label("Handoff"), review.SelectedCount, review.Rows.Count - review.SelectedCount);
+    }
+
+    private void ToggleAll(object sender, RoutedEventArgs args)
+    {
+        if (review != null) review.SelectAllClear(review.SelectedCount != review.ClearMatches.Count);
+    }
+
+    private void OnReviewChanged()
+    {
+        if (review?.Rework == null) { UpdateHandoff(); return; }
+        UpdateAction();
+        if (review.SortColumn is ReviewColumn.Target or ReviewColumn.Status)
+            DispatcherQueue.TryEnqueue(UpdateReview);
+    }
+
+    private void UpdateAction()
+    {
+        if (review == null) return;
+        NextButton.Content = review.PendingCount == 0 ? Label("Finish") : string.Format(Label("Apply"), review.PendingCount);
+    }
+
+    private void UpdateReview()
+    {
+        if (closed || review == null) return;
+        Comparisons.ItemsSource = review.Visible(null, string.Empty);
+        UpdateAction();
+    }
+
+    private void UpdateHeaders()
+    {
+        if (review == null) return;
+        foreach (var button in SortHeaders.Children.OfType<Button>())
         {
-            Comparisons.ItemsSource = null;
-            ShowStep(MappingStep.Preparation);
-            Refresh();
+            var column = Enum.Parse<ReviewColumn>((string)button.Tag);
+            var label = Label("Column" + column);
+            var arrow = review.SortColumn != column ? "" : review.Descending ? " ↓" : " ↑";
+            button.Content = new TextBlock { Text = (column == ReviewColumn.Selected ? "☑" : label) + arrow,
+                TextWrapping = TextWrapping.Wrap };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label + arrow);
+            ToolTipService.SetToolTip(button, label);
+        }
+    }
+
+    private void SortReview(object sender, RoutedEventArgs args)
+    {
+        if (review == null) return;
+        review.Sort(Enum.Parse<ReviewColumn>((string)((Button)sender).Tag));
+        UpdateHeaders();
+        UpdateReview();
+    }
+
+    private void UnlockRow(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: DeviceReviewRow row }) return;
+        row.Unlock();
+    }
+
+    private async void Start(object sender, RoutedEventArgs args)
+    {
+        if (closed || run.IsRunning || !NextButton.IsEnabled) return;
+        if (review != null)
+        {
+            if (review.Rework == null)
+            {
+                review.BeginRework();
+                ClearRows.ItemsSource = null;
+                var count = review.Rework!.Count;
+                ReworkTable.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                ReworkSummary.Text = count > 0 ? string.Format(Label("ReworkCount"), count) : Label("NoRework");
+                SaveHint.Text = Label(count > 0 ? "SaveHint" : "SelectionHint");
+                UpdateHeaders();
+                UpdateReview();
+                ShowStep(MappingStep.Review);
+                return;
+            }
+
+            try
+            {
+                preparation.ApplySelected(App.Services.GetRequiredService<IProjectItemRepository>(), review);
+                Hide();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                SaveError.IsOpen = true;
+            }
             return;
         }
 
-        StopButton.IsEnabled = true;
         DetectionProgress.Maximum = selected.Count;
         DetectionProgress.Value = 0;
         DetectionProgress.IsIndeterminate = true;
@@ -153,23 +243,18 @@ public sealed partial class DeviceMappingDialog : ContentDialog
                 return await service.SuggestAsync(projectId, ids, token, progress);
             }, Report);
             if (closed) return;
-            var matches = run.Results.Count(r => r.Proposal.Status == DeviceTypeStatus.Matched);
-            Summary.Text = string.Format(Label("Summary"), matches, selected.Count);
-            Comparisons.ItemsSource = run.Results.Select(CreateRow).ToArray();
-            ShowStep(MappingStep.Review);
+            OpenReview();
         }
         catch (OperationCanceledException)
         {
             if (closed) return;
-            ShowStep(MappingStep.Preparation);
-            Notice.Text = Label("Cancelled");
+            DetectionFailed("Cancelled");
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(ex);
             if (closed) return;
-            ShowStep(MappingStep.Preparation);
-            Notice.Text = Label("Error");
+            DetectionFailed("Error");
         }
     }
 }
