@@ -20,6 +20,8 @@
     <Compile Include="../KnxHelden.SHES.Services/ProjectItems/*.cs" Link="Adapters/%(Filename)%(Extension)" />
     <!-- Exercise the exact mapper without loading the Windows-only service assembly. -->
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs" Link="Adapters/KnxProjectMapper.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/KnxDeviceTypeResolver.cs" Link="Adapters/KnxDeviceTypeResolver.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/TextDeviceTypeRule.cs" Link="Adapters/TextDeviceTypeRule.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxRevision.cs" Link="Adapters/KnxRevision.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxReimport.cs" Link="Adapters/KnxReimport.cs" />
   </ItemGroup>
