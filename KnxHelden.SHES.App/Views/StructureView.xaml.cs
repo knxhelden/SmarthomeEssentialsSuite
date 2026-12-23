@@ -173,17 +173,21 @@ namespace KnxHelden.SHES.App.Views
             var selection = ViewModel.Selection;
             var node = ProjectTreeCompoment.ViewModel.SelectedNode as StructureFunction;
             ShowFunction(selection.Functions.FirstOrDefault(f => f.Id == node?.Id));
+            // A function uses its parent location for editing, but has no tabs of its own.
+            if (node != null || !selection.IsContainer)
+            {
+                Tabs.Visibility = Visibility.Collapsed;
+                Tabs.SelectedItem = null;
+                return;
+            }
+
             var selected = Tabs.SelectedItem;
-            FunctionsTab.Visibility = selection.IsContainer ? Visibility.Visible : Visibility.Collapsed;
+            FunctionsTab.Visibility = Visibility.Visible;
             var hasDevices = selection.Devices.Count > 0;
             DevicesTab.Visibility = hasDevices ? Visibility.Visible : Visibility.Collapsed;
             CabinetTab.Visibility = selection.ShowCabinet ? Visibility.Visible : Visibility.Collapsed;
-            Tabs.Visibility = selection.IsContainer ? Visibility.Visible : Visibility.Collapsed;
-            if (!selection.IsContainer)
-                Tabs.SelectedItem = null;
-            else if (editor != null)
-                Tabs.SelectedItem = FunctionsTab;
-            else if (selected is TabViewItem tab && tab.Visibility == Visibility.Visible)
+            Tabs.Visibility = Visibility.Visible;
+            if (selected is TabViewItem tab && tab.Visibility == Visibility.Visible)
                 Tabs.SelectedItem = tab;
             else
                 Tabs.SelectedItem = hasDevices ? DevicesTab : selection.ShowCabinet ? CabinetTab : FunctionsTab;
