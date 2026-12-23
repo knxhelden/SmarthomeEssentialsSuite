@@ -10,7 +10,7 @@ namespace KnxHelden.SHES.App.ComponentModels;
 public enum MappingStatus { Open, Uncertain, Assigned }
 
 public sealed record MappingDevice(Guid Id, string Address, string Manufacturer, string OrderNumber,
-    string Name, MappingStatus Status, bool Reviewed);
+    string Name, MappingStatus Status, bool Reviewed, DeviceType CurrentType, bool IsManual);
 
 public sealed record MappingScope(int Total, int Reviewed, IReadOnlyList<MappingDevice> Selected);
 
@@ -32,7 +32,8 @@ public sealed record DeviceTypePreparation(Guid ProjectId, StructureSelection Se
                 var reviewed = status == MappingStatus.Assigned && device.TypeSource is not (null or DeviceTypeSource.None);
                 devices.Add(new(device.Id, string.IsNullOrWhiteSpace(address) ? "–" : address,
                     device.Manufacturer?.Name ?? product?.ManufacturerName ?? "–",
-                    device.OrderNumber ?? product?.OrderNumber ?? "–", item.Name, status, reviewed));
+                    device.OrderNumber ?? product?.OrderNumber ?? "–", item.Name, status, reviewed,
+                    device.Type, device.TypeSource == DeviceTypeSource.Manual));
             }
             foreach (var child in item.Children) Visit(child);
         }

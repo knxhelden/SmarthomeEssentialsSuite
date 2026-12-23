@@ -26,13 +26,16 @@ public enum DeviceTypeDataIssue
 public sealed record KnxDeviceTypeSuggestion(Guid DeviceId, Guid ParticipantId,
     DeviceTypeResolution Recommendation, DeviceTypeDataIssue Issues);
 
+public sealed record DeviceDetectionProgress(int Completed, int Total, Guid? CurrentDeviceId);
+
 /// <summary>Produces independent proposals without changing the saved project decisions.</summary>
 public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
 {
     private readonly KnxDeviceTypeResolver resolver = new();
 
     public async Task<IReadOnlyList<KnxDeviceTypeSuggestion>> SuggestAsync(Guid projectId,
-        IReadOnlyCollection<Guid>? deviceIds = null, CancellationToken cancellation = default)
+        IReadOnlyCollection<Guid>? deviceIds = null, CancellationToken cancellation = default,
+        IProgress<DeviceDetectionProgress>? progress = null)
     {
         var query = db.KnxParticipants.AsNoTracking()
             .Where(p => p.ProjectId == projectId && !p.Device.EtsInactive);
@@ -40,7 +43,9 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             query = query.Where(p => deviceIds.Contains(p.DeviceId));
 
         var participants = await query.ToListAsync(cancellation);
-        if (participants.Count == 0) return [];
+        var byDevice = participants.ToLookup(p => p.DeviceId);
+        var targets = deviceIds?.Distinct().ToArray() ?? byDevice.Select(g => g.Key).ToArray();
+        if (targets.Length == 0) return [];
 
         var products = await db.KnxProducts.AsNoTracking().Where(p => p.ProjectId == projectId)
             .ToDictionaryAsync(p => p.Id, p => ReadProduct(p), cancellation);
@@ -50,9 +55,23 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 a.Number, a.Version, a.MaskVersion, a.ProgramType), cancellation);
 
         var results = new List<KnxDeviceTypeSuggestion>(participants.Count);
-        foreach (var participant in participants)
+        for (var index = 0; index < targets.Length; index++)
         {
             cancellation.ThrowIfCancellationRequested();
+            var deviceId = targets[index];
+            progress?.Report(new(index, targets.Length, deviceId));
+            foreach (var participant in byDevice[deviceId])
+            {
+                cancellation.ThrowIfCancellationRequested();
+                results.Add(ResolveParticipant(participant));
+            }
+        }
+        cancellation.ThrowIfCancellationRequested();
+        progress?.Report(new(targets.Length, targets.Length, null));
+        return results;
+
+        KnxDeviceTypeSuggestion ResolveParticipant(KnxParticipant participant)
+        {
             var stored = participant.ProductId is Guid id
                 ? products.GetValueOrDefault(id)
                 : byReference.GetValueOrDefault(participant.ProductRefId ?? "");
@@ -96,9 +115,8 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 issues |= DeviceTypeDataIssue.MissingApplication;
 
             var recommendation = resolver.Resolve(new(product, programId, ids, applications));
-            results.Add(new(participant.DeviceId, participant.Id, recommendation, issues));
+            return new(participant.DeviceId, participant.Id, recommendation, issues);
         }
-        return results;
     }
 
     private sealed record StoredProduct(EtsProduct Product, DeviceTypeDataIssue Issues);

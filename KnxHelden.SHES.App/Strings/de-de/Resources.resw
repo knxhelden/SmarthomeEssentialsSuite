@@ -257,6 +257,18 @@
   <data name="DeviceMapping_Excluded" xml:space="preserve"><value>Alle Geräte sind bereits zugeordnet. Aktiviere die Option oben, um sie erneut zu prüfen.</value></data>
   <data name="DeviceMapping_Summary" xml:space="preserve"><value>Für {0} von {1} Geräten liegt ein Vorschlag vor. Es wurde nichts gespeichert.</value></data>
   <data name="DeviceMapping_Error" xml:space="preserve"><value>Die Erkennung ist fehlgeschlagen. Es wurde nichts gespeichert.</value></data>
+  <data name="DeviceMapping_Running.Text" xml:space="preserve"><value>Gerätetypen werden ermittelt</value></data>
+  <data name="DeviceMapping_Progress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Fortschritt der Erkennung</value></data>
+  <data name="DeviceMapping_Stop.Content" xml:space="preserve"><value>Erkennung stoppen</value></data>
+  <data name="DeviceMapping_Current.Text" xml:space="preserve"><value>Bisheriger Typ</value></data>
+  <data name="DeviceMapping_Proposal.Text" xml:space="preserve"><value>Vorschlag</value></data>
+  <data name="DeviceMapping_Back" xml:space="preserve"><value>Zurück zur Vorbereitung</value></data>
+  <data name="DeviceMapping_Processed" xml:space="preserve"><value>{0} von {1} Geräten geprüft</value></data>
+  <data name="DeviceMapping_Loading" xml:space="preserve"><value>Produktdaten werden geladen …</value></data>
+  <data name="DeviceMapping_ManualType" xml:space="preserve"><value>{0} (manuell)</value></data>
+  <data name="DeviceMapping_Conflict" xml:space="preserve"><value>Widersprüchliche Hinweise</value></data>
+  <data name="DeviceMapping_NoProposal" xml:space="preserve"><value>Kein Vorschlag</value></data>
+  <data name="DeviceMapping_Cancelled" xml:space="preserve"><value>Erkennung gestoppt. Es wurde nichts gespeichert.</value></data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Geräte</value>
   </data>

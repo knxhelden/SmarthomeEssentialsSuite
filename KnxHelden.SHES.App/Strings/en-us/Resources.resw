@@ -257,6 +257,18 @@
   <data name="DeviceMapping_Excluded" xml:space="preserve"><value>All devices are already assigned. Select the option above to review them again.</value></data>
   <data name="DeviceMapping_Summary" xml:space="preserve"><value>Suggestions are available for {0} of {1} devices. Nothing was saved.</value></data>
   <data name="DeviceMapping_Error" xml:space="preserve"><value>Detection failed. Nothing was saved.</value></data>
+  <data name="DeviceMapping_Running.Text" xml:space="preserve"><value>Detecting device types</value></data>
+  <data name="DeviceMapping_Progress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Detection progress</value></data>
+  <data name="DeviceMapping_Stop.Content" xml:space="preserve"><value>Stop detection</value></data>
+  <data name="DeviceMapping_Current.Text" xml:space="preserve"><value>Current type</value></data>
+  <data name="DeviceMapping_Proposal.Text" xml:space="preserve"><value>Suggestion</value></data>
+  <data name="DeviceMapping_Back" xml:space="preserve"><value>Back to preparation</value></data>
+  <data name="DeviceMapping_Processed" xml:space="preserve"><value>{0} of {1} devices checked</value></data>
+  <data name="DeviceMapping_Loading" xml:space="preserve"><value>Loading product data…</value></data>
+  <data name="DeviceMapping_ManualType" xml:space="preserve"><value>{0} (manual)</value></data>
+  <data name="DeviceMapping_Conflict" xml:space="preserve"><value>Conflicting evidence</value></data>
+  <data name="DeviceMapping_NoProposal" xml:space="preserve"><value>No suggestion</value></data>
+  <data name="DeviceMapping_Cancelled" xml:space="preserve"><value>Detection stopped. Nothing was saved.</value></data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Devices</value>
   </data>

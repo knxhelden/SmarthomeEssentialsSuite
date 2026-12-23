@@ -24,6 +24,7 @@
         <ScrollViewer Grid.Row="1" x:Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled">
         <StackPanel x:Name="Form" Spacing="12" Padding="0,0,12,4">
             <components:DeviceMappingStepper x:Name="Steps" />
+            <StackPanel x:Name="PreparationPanel" Spacing="12">
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                 <Grid.Resources>
                     <Style x:Key="MetricIcon" TargetType="FontIcon">
@@ -105,6 +106,43 @@
                     </ListView.ItemTemplate>
                 </ListView>
             </Grid>
+            </StackPanel>
+            <Grid x:Name="DetectionPanel" Visibility="Collapsed" Style="{StaticResource CardPanelStyle}" MinHeight="280">
+                <StackPanel Spacing="16" MaxWidth="580" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock x:Uid="DeviceMapping_Running" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="Processed" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                    <ProgressBar x:Name="DetectionProgress" x:Uid="DeviceMapping_Progress" Minimum="0" />
+                    <TextBlock x:Name="CurrentDevice" TextWrapping="Wrap" />
+                    <Button x:Name="StopButton" x:Uid="DeviceMapping_Stop" Click="Stop" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="ReviewPanel" Visibility="Collapsed" Spacing="12">
+                <TextBlock x:Name="Summary" TextWrapping="Wrap" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <Grid RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
+                    <Grid Padding="12,10,24,10" ColumnDefinitions="90,1.3*,*,*" ColumnSpacing="12">
+                        <TextBlock x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="2" x:Uid="DeviceMapping_Current" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Proposal" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    </Grid>
+                    <ListView Grid.Row="1" x:Name="Comparisons" SelectionMode="None" MaxHeight="390"
+                              ItemContainerStyle="{Binding ItemContainerStyle, ElementName=Rows}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="12,8,24,8" ColumnDefinitions="90,1.3*,*,*" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Device.Address}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Device.Name}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Current}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Proposal}" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </Grid>
