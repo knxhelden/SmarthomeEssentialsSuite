@@ -64,7 +64,7 @@ public sealed partial class DeviceMappingDialog : ContentDialog
 
     private void Resize(XamlRoot root, XamlRootChangedEventArgs? args)
     {
-        var maxWidth = review?.Rework is { Count: > 0 } ? 1480 : 920;
+        var maxWidth = review?.Rework is { Count: > 0 } ? 1280 : 920;
         Form.Width = Math.Clamp(root.Size.Width - 120, 740, maxWidth);
         Viewport.MaxHeight = Math.Clamp(root.Size.Height - 220, 180, 640);
         Viewport.MaxWidth = Math.Clamp(root.Size.Width - 108, 200, maxWidth + 10);
@@ -173,7 +173,7 @@ public sealed partial class DeviceMappingDialog : ContentDialog
             var column = Enum.Parse<ReviewColumn>((string)button.Tag);
             var label = Label("Column" + column);
             var arrow = review.SortColumn != column ? "" : review.Descending ? " ↓" : " ↑";
-            button.Content = new TextBlock { Text = (column == ReviewColumn.Selected ? "☑" : label) + arrow,
+            button.Content = new TextBlock { Text = label + arrow,
                 TextWrapping = TextWrapping.Wrap };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label + arrow);
             ToolTipService.SetToolTip(button, label);

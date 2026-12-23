@@ -151,7 +151,7 @@
                 <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
                               VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                     <Grid RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
-                        <Grid x:Name="SortHeaders" Padding="12,4,24,4" ColumnDefinitions="84,150,112,118,136,136,108,100,124,224" ColumnSpacing="8">
+                        <Grid x:Name="SortHeaders" Padding="12,4,24,4" ColumnDefinitions="88,160,116,120,144,144,156,232" ColumnSpacing="8">
                             <Grid.Resources>
                                 <Style x:Key="SortHeading" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
                                     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -166,29 +166,25 @@
                             <Button Grid.Column="3" Tag="OrderNumber" Style="{StaticResource SortHeading}" Click="SortReview" />
                             <Button Grid.Column="4" Tag="Current" Style="{StaticResource SortHeading}" Click="SortReview" />
                             <Button Grid.Column="5" Tag="Proposal" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="6" Tag="Source" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="7" Tag="Confidence" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="8" Tag="Status" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="9" Tag="Target" Style="{StaticResource SortHeading}" Click="SortReview" />
+                            <Button Grid.Column="6" Tag="Status" Style="{StaticResource SortHeading}" Click="SortReview" />
+                            <Button Grid.Column="7" Tag="Target" Style="{StaticResource SortHeading}" Click="SortReview" />
                         </Grid>
                         <ListView Grid.Row="1" x:Name="Comparisons" SelectionMode="None" MaxHeight="370"
                                   ItemContainerStyle="{Binding ItemContainerStyle, ElementName=Rows}">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="models:DeviceReviewRow">
-                                    <Grid Padding="12,10,24,10" ColumnDefinitions="84,150,112,118,136,136,108,100,124,224" ColumnSpacing="8">
+                                    <Grid Padding="12,10,24,10" ColumnDefinitions="88,160,116,120,144,144,156,232" ColumnSpacing="8">
                                         <TextBlock Grid.Column="0" Text="{Binding Device.Address}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Device.Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding Device.Manufacturer}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="3" Text="{Binding Device.OrderNumber}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="4" Text="{Binding Current}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="5" Text="{Binding Proposal}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="6" Text="{Binding Source}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="7" Text="{Binding Confidence}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <Grid Grid.Column="8" ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center">
+                                        <Grid Grid.Column="6" ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center">
                                             <FontIcon Glyph="{Binding Symbol}" FontSize="14" />
                                             <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
                                         </Grid>
-                                        <StackPanel Grid.Column="9" Spacing="4">
+                                        <StackPanel Grid.Column="7" Spacing="4">
                                             <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" PlaceholderText="{Binding Current}"
                                                       SelectedItem="{Binding Target, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
                                                       AutomationProperties.Name="{Binding Device.Name}" HorizontalAlignment="Stretch" />

@@ -8,7 +8,7 @@ using KnxHelden.SHES.Services.Knx;
 namespace KnxHelden.SHES.App.ComponentModels;
 
 public enum ReviewStatus { Clear, Uncertain, Unknown, Conflict, Protected, Manual }
-public enum ReviewColumn { Selected, Address, Name, Manufacturer, OrderNumber, Current, Proposal, Source, Confidence, Status, Target }
+public enum ReviewColumn { Address, Name, Manufacturer, OrderNumber, Current, Proposal, Status, Target }
 public sealed record ReviewTypeOption(DeviceType Type, string Label);
 
 public sealed class DeviceReviewRow : ObservableObject
@@ -116,15 +116,12 @@ public sealed class DeviceReviewRow : ObservableObject
 
     public string Cell(ReviewColumn column) => column switch
     {
-        ReviewColumn.Selected => Selected ? text("DeviceMapping_Checked") : text("DeviceMapping_UncheckedRow"),
         ReviewColumn.Address => Device.Address,
         ReviewColumn.Name => Device.Name,
         ReviewColumn.Manufacturer => Device.Manufacturer,
         ReviewColumn.OrderNumber => Device.OrderNumber,
         ReviewColumn.Current => Current,
         ReviewColumn.Proposal => Proposal,
-        ReviewColumn.Source => Source,
-        ReviewColumn.Confidence => Confidence,
         ReviewColumn.Status => StatusLabel,
         ReviewColumn.Target => Target?.Label ?? Proposal,
         _ => throw new ArgumentOutOfRangeException(nameof(column))

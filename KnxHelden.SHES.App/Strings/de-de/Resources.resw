@@ -288,8 +288,6 @@
   <data name="DeviceMapping_ColumnOrderNumber" xml:space="preserve"><value>Bestellnummer</value></data>
   <data name="DeviceMapping_ColumnCurrent" xml:space="preserve"><value>Bisheriger Typ</value></data>
   <data name="DeviceMapping_ColumnProposal" xml:space="preserve"><value>Vorschlag</value></data>
-  <data name="DeviceMapping_ColumnSource" xml:space="preserve"><value>Quelle</value></data>
-  <data name="DeviceMapping_ColumnConfidence" xml:space="preserve"><value>Sicherheit</value></data>
   <data name="DeviceMapping_ColumnStatus" xml:space="preserve"><value>Status</value></data>
   <data name="DeviceMapping_ColumnTarget" xml:space="preserve"><value>Zieltyp</value></data>
   <data name="DeviceMapping_ReviewCount" xml:space="preserve"><value>{0} von {1} ausgewählt · {2} sichtbar</value></data>
