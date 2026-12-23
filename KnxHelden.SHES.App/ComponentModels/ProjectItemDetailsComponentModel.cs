@@ -31,6 +31,17 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
 
     public sealed record TypeOption(string Label, object Value);
 
+    private Device? SelectedDevice => Editor?.Item.entity as Device;
+
+    public string TypeSourceLabel => _resources.GetString("DeviceReview_Source_" +
+        (SelectedDevice?.TypeSource?.ToString() ?? "Missing"));
+
+    public string TypeConfidenceLabel => _resources.GetString("DeviceReview_Confidence_" +
+        (SelectedDevice?.TypeStatus == DeviceTypeStatus.Ambiguous
+            ? "Ambiguous" : SelectedDevice?.TypeConfidence?.ToString() ?? "Missing"));
+
+    public bool CanConfirmType => SelectedDevice is { TypeSource: not DeviceTypeSource.Manual };
+
     public IReadOnlyList<TypeOption> GetTypes(ObservableProjectItem item)
     {
         if (item.entity is Device device)
@@ -44,10 +55,13 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
 
     public void ChangeType(ObservableProjectItem item, TypeOption option)
     {
-        if (item.entity is Device)
+        if (item.entity is Device device)
         {
             var type = (DeviceType)option.Value;
             _repository.ChangeDeviceType(item.Id, type);
+            device.TypeSource = DeviceTypeSource.Manual;
+            device.TypeStatus = DeviceTypeStatus.Matched;
+            device.TypeConfidence = null;
             item.DeviceDetails.Type = type;
             Select(item);
             return;

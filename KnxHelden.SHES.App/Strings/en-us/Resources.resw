@@ -675,6 +675,22 @@
   <data name="ItemInfo_DeviceCount.Text" xml:space="preserve">
     <value>Device count</value>
   </data>
+  <data name="DeviceReview_Source.Text" xml:space="preserve"><value>Recognition source</value></data>
+  <data name="DeviceReview_Confidence.Text" xml:space="preserve"><value>Confidence</value></data>
+  <data name="DeviceReview_Confirm.Content" xml:space="preserve"><value>Confirm device type</value></data>
+  <data name="DeviceReview_Source_Missing" xml:space="preserve"><value>Not recorded</value></data>
+  <data name="DeviceReview_Source_None" xml:space="preserve"><value>No match</value></data>
+  <data name="DeviceReview_Source_Manual" xml:space="preserve"><value>Set manually</value></data>
+  <data name="DeviceReview_Source_PersonalCatalog" xml:space="preserve"><value>Personal product catalog</value></data>
+  <data name="DeviceReview_Source_OfficialCatalog" xml:space="preserve"><value>Official product catalog</value></data>
+  <data name="DeviceReview_Source_Hardware" xml:space="preserve"><value>Hardware attributes</value></data>
+  <data name="DeviceReview_Source_Text" xml:space="preserve"><value>Text rules</value></data>
+  <data name="DeviceReview_Source_CommunicationObjects" xml:space="preserve"><value>Communication objects</value></data>
+  <data name="DeviceReview_Confidence_Missing" xml:space="preserve"><value>–</value></data>
+  <data name="DeviceReview_Confidence_None" xml:space="preserve"><value>No match</value></data>
+  <data name="DeviceReview_Confidence_Ambiguous" xml:space="preserve"><value>Conflicting evidence</value></data>
+  <data name="DeviceReview_Confidence_Low" xml:space="preserve"><value>Low</value></data>
+  <data name="DeviceReview_Confidence_High" xml:space="preserve"><value>High</value></data>
   <data name="ItemInfo_Type.Header" xml:space="preserve">
     <value>Type</value>
   </data>

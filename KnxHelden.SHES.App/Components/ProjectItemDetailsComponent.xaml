@@ -26,6 +26,13 @@
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
                     <ComboBox x:Name="ItemType" x:Uid="ItemInfo_Type" HorizontalAlignment="Stretch"
                               DisplayMemberPath="Label" SelectionChanged="TypeChanged" />
+                    <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
+                        <TextBlock x:Uid="DeviceReview_Source" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Name="SourceLabel" TextWrapping="Wrap" />
+                        <TextBlock x:Uid="DeviceReview_Confidence" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Name="ConfidenceLabel" TextWrapping="Wrap" />
+                        <Button x:Name="ConfirmType" x:Uid="DeviceReview_Confirm" Click="ConfirmDeviceType" />
+                    </StackPanel>
                     <InfoBar x:Name="TypeError" x:Uid="StructureView_SaveError" Severity="Error" />
                     <InfoBar x:Uid="StructureView_InvalidName" Severity="Error" IsClosable="False"
                              IsOpen="{x:Bind ViewModel.Editor.InvalidName, Mode=OneWay}" />

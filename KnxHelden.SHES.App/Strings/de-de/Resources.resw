@@ -675,6 +675,22 @@
   <data name="ItemInfo_DeviceCount.Text" xml:space="preserve">
     <value>Anzahl Geräte</value>
   </data>
+  <data name="DeviceReview_Source.Text" xml:space="preserve"><value>Erkennungsquelle</value></data>
+  <data name="DeviceReview_Confidence.Text" xml:space="preserve"><value>Erkennungssicherheit</value></data>
+  <data name="DeviceReview_Confirm.Content" xml:space="preserve"><value>Gerätetyp bestätigen</value></data>
+  <data name="DeviceReview_Source_Missing" xml:space="preserve"><value>Nicht erfasst</value></data>
+  <data name="DeviceReview_Source_None" xml:space="preserve"><value>Kein Treffer</value></data>
+  <data name="DeviceReview_Source_Manual" xml:space="preserve"><value>Manuell festgelegt</value></data>
+  <data name="DeviceReview_Source_PersonalCatalog" xml:space="preserve"><value>Persönlicher Produktkatalog</value></data>
+  <data name="DeviceReview_Source_OfficialCatalog" xml:space="preserve"><value>Offizieller Produktkatalog</value></data>
+  <data name="DeviceReview_Source_Hardware" xml:space="preserve"><value>Hardwaremerkmale</value></data>
+  <data name="DeviceReview_Source_Text" xml:space="preserve"><value>Textregeln</value></data>
+  <data name="DeviceReview_Source_CommunicationObjects" xml:space="preserve"><value>Kommunikationsobjekte</value></data>
+  <data name="DeviceReview_Confidence_Missing" xml:space="preserve"><value>–</value></data>
+  <data name="DeviceReview_Confidence_None" xml:space="preserve"><value>Keine Zuordnung</value></data>
+  <data name="DeviceReview_Confidence_Ambiguous" xml:space="preserve"><value>Widersprüchliche Hinweise</value></data>
+  <data name="DeviceReview_Confidence_Low" xml:space="preserve"><value>Gering</value></data>
+  <data name="DeviceReview_Confidence_High" xml:space="preserve"><value>Hoch</value></data>
   <data name="ItemInfo_Type.Header" xml:space="preserve">
     <value>Typ</value>
   </data>

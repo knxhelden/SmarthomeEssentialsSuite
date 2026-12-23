@@ -1,5 +1,6 @@
 using System.Linq;
 using KnxHelden.SHES.Models.Enumerations;
+using KnxHelden.SHES.Services.Knx;
 using KnxHelden.SHES.Models.Entities.Knx;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
@@ -13,6 +14,40 @@ namespace KnxHelden.SHES.Tests;
 
 public sealed partial class EtsProjectReaderTests
 {
+    [TestMethod]
+    [DataRow(DeviceType.Unknown)]
+    [DataRow(DeviceType.Switch)]
+    [DataRow(DeviceType.DimmingActuator)]
+    public async Task ManualTypeSurvivesDifferentAutomaticRecommendation(DeviceType choice)
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var original = ReadRevision();
+        var project = original.Project;
+        var product = project.Products.Single();
+        var initial = project with { Products = [product with { Name = "Dimmaktor" }] };
+        var projectId = await InsertRevision(db, original with { Project = initial });
+        db.ChangeTracker.Clear();
+        var device = await db.Devices.SingleAsync();
+        Assert.AreEqual(DeviceType.DimmingActuator, device.Type);
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        repository.ChangeDeviceType(device.Id, choice);
+        db.ChangeTracker.Clear();
+
+        var changed = project with { Products = [product with { Name = "Jalousieaktor" }] };
+        var automatic = KnxProjectMapper.Map(changed).KnxInstallations.Single().Participants.Single().Device;
+        Assert.AreEqual(DeviceType.BlindActuator, automatic.Type);
+        var plan = await KnxReimport.PreviewAsync(db, projectId, new(changed, "new-recommendation"));
+        await plan.ApplyAsync(db);
+        db.ChangeTracker.Clear();
+        var saved = await db.Devices.SingleAsync();
+        Assert.AreEqual(device.Id, saved.Id);
+        Assert.AreEqual(choice, saved.Type);
+        Assert.AreEqual(DeviceTypeSource.Manual, saved.TypeSource);
+        Assert.AreEqual(DeviceTypeStatus.Matched, saved.TypeStatus);
+        Assert.IsNull(saved.TypeConfidence);
+    }
+
     [TestMethod]
     public void DeviceTypesKeepTheirStoredValues()
     {

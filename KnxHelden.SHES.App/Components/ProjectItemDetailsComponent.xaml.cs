@@ -38,6 +38,9 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
             ItemType.ItemsSource = options;
             ItemType.SelectedIndex = 0;
             ItemType.IsEnabled = options.Count > 1;
+            SourceLabel.Text = ViewModel.TypeSourceLabel;
+            ConfidenceLabel.Text = ViewModel.TypeConfidenceLabel;
+            ConfirmType.IsEnabled = ViewModel.CanConfirmType;
         }
         catch (System.Exception ex)
         {
@@ -47,13 +50,24 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
         finally { refreshingTypes = false; }
     }
 
-    private async void TypeChanged(object sender, SelectionChangedEventArgs args)
+    private void TypeChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (refreshingTypes || ItemType.SelectedIndex <= 0 ||
+        if (ItemType.SelectedIndex > 0) SaveType();
+    }
+
+    private void ConfirmDeviceType(object sender, RoutedEventArgs args)
+    {
+        if (ViewModel.CanConfirmType) SaveType();
+    }
+
+    private async void SaveType()
+    {
+        if (refreshingTypes || !ItemType.IsEnabled ||
             ItemType.SelectedItem is not ProjectItemDetailsComponentModel.TypeOption option ||
             ViewModel.Editor is not { } editor) return;
 
         ItemType.IsEnabled = false;
+        ConfirmType.IsEnabled = false;
         try
         {
             await editor.CommitAsync();
