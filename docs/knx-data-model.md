@@ -2,6 +2,24 @@
 
 **Phase 2 implementation and target design**
 
+## Device type selection
+
+Each device has one type. Stored values 0–11 retain their original meaning.
+Use the following distinctions when selecting a type in the structure view.
+
+| Value | Type | Selection rule |
+| --- | --- | --- |
+| 12 | Power supply | Supplies bus power, including units with diagnostics. |
+| 13 | Line / area coupler | Connects KNX lines or areas without routing over IP. |
+| 14 | IP router | Routes KNX telegrams over IP, even if it also supports tunnelling. |
+| 15 | IP interface | Provides KNX access over IP without routing. |
+| 16 | DALI gateway | Connects KNX to DALI lighting devices. |
+| 17 | Other gateway | Bridges KNX to another system without a dedicated gateway type. |
+| 18 | Weather station | Provides weather measurements as its primary function. |
+| 19 | Room temperature controller | Controls room temperature using a setpoint and measured temperature. A measurement-only device remains a sensor. |
+| 20 | Logic module | Primarily processes logic rules. Auxiliary logic in an actuator does not change its type. |
+| 21 | Multifunction actuator | Combines distinct actuator functions such as switching and shutter control. Multiple channels of one function retain the specific actuator type. |
+
 ## Implementation status for phases 2.1 through 2.10
 
 The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.

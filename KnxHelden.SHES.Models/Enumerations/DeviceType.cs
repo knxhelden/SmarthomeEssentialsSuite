@@ -40,5 +40,35 @@ namespace KnxHelden.SHES.Models.Enumerations
 
         [Display(Name = "Visualisierung")]
         Visualization = 11,
+
+        [Display(Name = "Spannungsversorgung")]
+        PowerSupply = 12,
+
+        [Display(Name = "Linien- / Bereichskoppler")]
+        LineAreaCoupler = 13,
+
+        [Display(Name = "IP-Router")]
+        IpRouter = 14,
+
+        [Display(Name = "IP-Schnittstelle")]
+        IpInterface = 15,
+
+        [Display(Name = "DALI-Gateway")]
+        DaliGateway = 16,
+
+        [Display(Name = "Sonstiges Gateway")]
+        OtherGateway = 17,
+
+        [Display(Name = "Wetterstation")]
+        WeatherStation = 18,
+
+        [Display(Name = "Raumtemperaturregler")]
+        RoomTemperatureController = 19,
+
+        [Display(Name = "Logikmodul")]
+        LogicModule = 20,
+
+        [Display(Name = "Multifunktionsaktor")]
+        MultifunctionActuator = 21,
     }
 }

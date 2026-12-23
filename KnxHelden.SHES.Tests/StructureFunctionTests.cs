@@ -1,4 +1,5 @@
 using System.Linq;
+using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Models.Entities.Knx;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
@@ -12,6 +13,43 @@ namespace KnxHelden.SHES.Tests;
 
 public sealed partial class EtsProjectReaderTests
 {
+    [TestMethod]
+    public void DeviceTypesKeepTheirStoredValues()
+    {
+        DeviceType[] expected =
+        [
+            DeviceType.Unknown, DeviceType.SwitchingActuator, DeviceType.DimmingActuator,
+            DeviceType.ShutterActuator, DeviceType.HeatingActuator, DeviceType.AnalogActuator,
+            DeviceType.BinaryInput, DeviceType.OtherActor, DeviceType.Switch,
+            DeviceType.MotionDetector, DeviceType.OtherSensor, DeviceType.Visualization,
+            DeviceType.PowerSupply, DeviceType.LineAreaCoupler, DeviceType.IpRouter,
+            DeviceType.IpInterface, DeviceType.DaliGateway, DeviceType.OtherGateway,
+            DeviceType.WeatherStation, DeviceType.RoomTemperatureController,
+            DeviceType.LogicModule, DeviceType.MultifunctionActuator
+        ];
+        for (var i = 0; i < expected.Length; i++)
+            Assert.AreEqual(i, (int)expected[i]);
+    }
+
+    [TestMethod]
+    public async Task ExtendedDeviceTypesSurviveReload()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var projectId = await InsertRevision(db, FunctionFile("GA-1"));
+        var device = new Device { ProjectId = projectId, Name = "KNX" };
+        db.Add(device);
+        await db.SaveChangesAsync();
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        foreach (var type in System.Enum.GetValues<DeviceType>().Where(t => t > DeviceType.Visualization))
+        {
+            repository.ChangeDeviceType(device.Id, type);
+            db.ChangeTracker.Clear();
+            var saved = await db.ProjectItems.OfType<Device>().SingleAsync(p => p.Id == device.Id);
+            Assert.AreEqual(type, saved.Type);
+        }
+    }
+
     [TestMethod]
     public void StructureDeviceRowsShareTheirTreeItemsAndTrackTypeChanges()
     {

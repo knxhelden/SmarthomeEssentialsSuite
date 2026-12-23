@@ -749,6 +749,16 @@
   <data name="ItemInfo_Device_MotionDetector" xml:space="preserve"><value>Motion / presence detector</value></data>
   <data name="ItemInfo_Device_OtherSensor" xml:space="preserve"><value>Other sensor</value></data>
   <data name="ItemInfo_Device_Visualization" xml:space="preserve"><value>Visualization</value></data>
+  <data name="ItemInfo_Device_PowerSupply" xml:space="preserve"><value>Power supply</value></data>
+  <data name="ItemInfo_Device_LineAreaCoupler" xml:space="preserve"><value>Line / area coupler</value></data>
+  <data name="ItemInfo_Device_IpRouter" xml:space="preserve"><value>IP router</value></data>
+  <data name="ItemInfo_Device_IpInterface" xml:space="preserve"><value>IP interface</value></data>
+  <data name="ItemInfo_Device_DaliGateway" xml:space="preserve"><value>DALI gateway</value></data>
+  <data name="ItemInfo_Device_OtherGateway" xml:space="preserve"><value>Other gateway</value></data>
+  <data name="ItemInfo_Device_WeatherStation" xml:space="preserve"><value>Weather station</value></data>
+  <data name="ItemInfo_Device_RoomTemperatureController" xml:space="preserve"><value>Room temperature controller</value></data>
+  <data name="ItemInfo_Device_LogicModule" xml:space="preserve"><value>Logic module</value></data>
+  <data name="ItemInfo_Device_MultifunctionActuator" xml:space="preserve"><value>Multifunction actuator</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>
