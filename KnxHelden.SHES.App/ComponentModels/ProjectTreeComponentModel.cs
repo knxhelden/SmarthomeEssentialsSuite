@@ -1,4 +1,4 @@
-﻿using KnxHelden.SHES.Data.Repositories.ProjectItems;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -54,7 +54,9 @@ namespace KnxHelden.SHES.App.ComponentModels
             get => _selectedNode;
             set
             {
+                if (SelectedProjectItem != null) SelectedProjectItem.PropertyChanged -= OnItemChanged;
                 SetProperty(ref _selectedNode, value);
+                if (SelectedProjectItem != null) SelectedProjectItem.PropertyChanged += OnItemChanged;
                 this.UpdateProjectItemTypes();
 
                 AddProjectItemDialogCommand.NotifyCanExecuteChanged();
@@ -249,6 +251,15 @@ namespace KnxHelden.SHES.App.ComponentModels
         }
 
         #endregion
+
+        private void OnItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(ObservableProjectItem.Icon))
+            {
+                UpdateProjectItemTypes();
+                AddProjectItemDialogCommand.NotifyCanExecuteChanged();
+            }
+        }
 
         private void UpdateProjectItemTypes()
         {

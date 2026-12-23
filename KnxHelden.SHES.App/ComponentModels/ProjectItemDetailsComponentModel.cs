@@ -7,6 +7,9 @@ using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Services.ProjectItems;
 using System.Collections.Generic;
 using System.Linq;
+using System;
+using KnxHelden.SHES.Models.Enumerations;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.App.ComponentModels;
@@ -19,22 +22,40 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
-    [NotifyPropertyChangedFor(nameof(ContainerType), nameof(RailMounted))]
+    [NotifyPropertyChangedFor(nameof(RailMounted))]
     public partial ProjectItemEditor? Editor { get; private set; }
 
     public bool HasSelection => Editor != null;
 
-    public string ContainerType => Editor?.Item.entity switch
+    private readonly IProjectItemRepository _repository;
+
+    public sealed record TypeOption(string Label, object Value);
+
+    public IReadOnlyList<TypeOption> GetTypes(ObservableProjectItem item)
     {
-        Building => _resources.GetString("ItemInfo_Building"),
-        BuildingPart => _resources.GetString("ItemInfo_BuildingPart"),
-        Floor => _resources.GetString("ItemInfo_Floor"),
-        Room => _resources.GetString("ItemInfo_Room"),
-        Cabinet => _resources.GetString("ItemInfo_Cabinet"),
-        Corridor => _resources.GetString("ItemInfo_Corridor"),
-        Stair => _resources.GetString("ItemInfo_Stair"),
-        _ => _resources.GetString("ItemInfo_Container")
-    };
+        if (item.entity is Device device)
+            return Enum.GetValues<DeviceType>().Prepend(device.Type).Distinct()
+                .Select(t => new TypeOption(_resources.GetString("ItemInfo_Device_" + t), t)).ToArray();
+
+        return _repository.GetContainerTypes(item.entity)
+            .Select(t => new TypeOption(_resources.GetString("ItemInfo_" +
+                (t == typeof(ProjectItem) ? "Container" : t.Name)), t)).ToArray();
+    }
+
+    public void ChangeType(ObservableProjectItem item, TypeOption option)
+    {
+        if (item.entity is Device device)
+        {
+            var type = (DeviceType)option.Value;
+            _repository.ChangeDeviceType(item.Id, type);
+            device.Type = type;
+        }
+        else
+        {
+            item.ReplaceContainer(_repository.ChangeContainerType(item.Id, (Type)option.Value));
+        }
+        WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(item));
+    }
 
     public string RailMounted => Editor?.Item.entity is Device device
         ? _resources.GetString(device.IsRailMounted ? "ItemInfo_Yes" : "ItemInfo_No")
@@ -51,17 +72,23 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
             .Where(d => d != Editor && (d.InvalidName || d.SaveFailed))
             .Select(d => d.Item.Name));
 
-    public ProjectItemDetailsComponentModel(IProjectItemService service, ResourceLoader resources)
+    public ProjectItemDetailsComponentModel(IProjectItemService service, ResourceLoader resources, IProjectItemRepository repository)
     {
         _resources = resources;
         _service = service;
+        _repository = repository;
         WeakReferenceMessenger.Default.Register<ProjectItemDetailsComponentModel, CurrentProjectItemSenderMessage>(
             this, static (recipient, message) => recipient.Select(message.Value));
     }
 
     private void Select(ObservableProjectItem? item)
     {
-        if (ReferenceEquals(Editor?.Item, item)) return;
+        if (ReferenceEquals(Editor?.Item, item))
+        {
+            // Adding a child can restrict the types of the still-selected parent.
+            OnPropertyChanged(nameof(Editor));
+            return;
+        }
         // A tree selection can arrive before LostFocus.
         if (Editor is { } previous) _ = FinishAsync(previous);
         Editor = item == null ? null : _drafts.GetValueOrDefault(item) ?? new ProjectItemEditor(item, SaveAsync);

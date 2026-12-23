@@ -17,6 +17,57 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
     {
         ViewModel = App.Services.GetRequiredService<ProjectItemDetailsComponentModel>();
         InitializeComponent();
+        ViewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ViewModel.Editor)) RefreshTypes();
+        };
+        RefreshTypes();
+    }
+
+    private bool refreshingTypes;
+
+    private void RefreshTypes()
+    {
+        refreshingTypes = true;
+        TypeError.IsOpen = false;
+        try
+        {
+            ItemType.ItemsSource = null;
+            if (ViewModel.Editor is not { } editor) return;
+            var options = ViewModel.GetTypes(editor.Item);
+            ItemType.ItemsSource = options;
+            ItemType.SelectedIndex = 0;
+            ItemType.IsEnabled = options.Count > 1;
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            TypeError.IsOpen = true;
+        }
+        finally { refreshingTypes = false; }
+    }
+
+    private async void TypeChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (refreshingTypes || ItemType.SelectedIndex <= 0 ||
+            ItemType.SelectedItem is not ProjectItemDetailsComponentModel.TypeOption option ||
+            ViewModel.Editor is not { } editor) return;
+
+        ItemType.IsEnabled = false;
+        try
+        {
+            await editor.CommitAsync();
+            if (ViewModel.Editor != editor) return;
+            if (editor.HasChanges) RefreshTypes();
+            else ViewModel.ChangeType(editor.Item, option);
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            if (ViewModel.Editor != editor) return;
+            RefreshTypes();
+            TypeError.IsOpen = true;
+        }
     }
 
     private async void Commit(object sender, RoutedEventArgs e)

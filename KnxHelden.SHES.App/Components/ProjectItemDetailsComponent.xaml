@@ -24,6 +24,9 @@
                              LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
                              Text="{x:Bind ViewModel.Editor.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
+                    <ComboBox x:Name="ItemType" x:Uid="ItemInfo_Type" HorizontalAlignment="Stretch"
+                              DisplayMemberPath="Label" SelectionChanged="TypeChanged" />
+                    <InfoBar x:Name="TypeError" x:Uid="StructureView_SaveError" Severity="Error" />
                     <InfoBar x:Uid="StructureView_InvalidName" Severity="Error" IsClosable="False"
                              IsOpen="{x:Bind ViewModel.Editor.InvalidName, Mode=OneWay}" />
                     <InfoBar x:Uid="StructureView_SaveError" Severity="Error" IsClosable="False"
@@ -44,8 +47,6 @@
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.IsContainer, Mode=OneWay}">
                         <TextBlock x:Uid="ItemInfo_DeviceCount" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.DeviceCount, Mode=OneWay}" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="ItemInfo_ContainerType" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.ContainerType, Mode=OneWay}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
                         <TextBlock x:Uid="ItemInfo_Manufacturer" Style="{ThemeResource BodyStrongTextBlockStyle}" />

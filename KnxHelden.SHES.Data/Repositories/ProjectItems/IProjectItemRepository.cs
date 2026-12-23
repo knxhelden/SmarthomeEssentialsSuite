@@ -1,4 +1,4 @@
-﻿using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Models.Entities.Knx;
 using System;
@@ -9,6 +9,9 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 {
     public interface IProjectItemRepository : IRepository<ProjectItem>
     {
+        IReadOnlyList<Type> GetContainerTypes(ProjectItem item);
+        void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type);
+        ProjectItem ChangeContainerType(Guid id, Type type);
         Task<System.Linq.ILookup<Guid, StructureFunction>> GetProjectFunctionsAsync(Guid projectId);
         IReadOnlyList<StructureFunction> GetFunctions(Guid locationId);
         IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId);

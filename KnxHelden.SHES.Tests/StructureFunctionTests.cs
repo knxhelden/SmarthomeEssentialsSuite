@@ -13,6 +13,31 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public async Task StructureTypesRespectHierarchyAndPreserveReferences()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var projectId = await InsertRevision(db, FunctionFile("GA-1"));
+        var building = new Building { ProjectId = projectId, Name = "Building" };
+        var room = new Room { ProjectId = projectId, Name = "Office", Parent = building, Description = "Keep" };
+        var device = new Device { ProjectId = projectId, Name = "Device", Parent = room, EtsInactive = true };
+        db.Add(device);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        CollectionAssert.AreEquivalent(new[] { typeof(Room), typeof(Stair) }, repository.GetContainerTypes(room).ToArray());
+        Assert.Throws<System.InvalidOperationException>(() => repository.ChangeContainerType(room.Id, typeof(Floor)));
+        var stair = repository.ChangeContainerType(room.Id, typeof(Stair));
+        Assert.IsInstanceOfType<Stair>(stair);
+        Assert.AreEqual("Keep", stair.Description);
+        Assert.AreEqual(building.Id, stair.ParentId);
+        repository.ChangeDeviceType(device.Id, Models.Enumerations.DeviceType.Switch);
+        var saved = await db.ProjectItems.OfType<Device>().SingleAsync(p => p.Id == device.Id);
+        Assert.AreEqual(stair.Id, saved.ParentId);
+        Assert.AreEqual(Models.Enumerations.DeviceType.Switch, saved.Type);
+    }
+
+    [TestMethod]
     public async Task CustomFunctionAppearsInEmptyContainerAndSurvivesReload()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();

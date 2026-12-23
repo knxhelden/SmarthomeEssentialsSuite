@@ -37,7 +37,7 @@
                         <DataTemplate x:DataType="observables:IStructureNode">
                             <TreeViewItem ItemsSource="{x:Bind TreeChildren}">
                                 <StackPanel Orientation="Horizontal">
-                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{x:Bind Icon}" Margin="0 0 8 0" FontSize="16" />
+                                    <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="{Binding Icon, Mode=OneWay}" Margin="0 0 8 0" FontSize="16" />
                                     <TextBlock Text="{Binding Name, Mode=OneWay}" />
                                     <TextBlock Style="{ThemeResource DetailCaptionStyle}" Margin="8,0,0,0" x:Uid="EtsInactive" Visibility="{x:Bind IsInactive, Converter={StaticResource InactiveVisibility}}"/>
                                 </StackPanel>

@@ -1,4 +1,4 @@
-﻿using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Entities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.ComponentModel;
@@ -9,7 +9,7 @@ namespace KnxHelden.SHES.Models.Observables
 {
     public abstract class ObservableBase<TEntity> : ObservableValidator where TEntity : EntityBase
     {
-        public readonly TEntity entity;
+        public TEntity entity { get; protected set; }
 
         #region --- Properties ---
 

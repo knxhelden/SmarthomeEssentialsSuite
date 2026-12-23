@@ -1,4 +1,4 @@
-﻿using KnxHelden.SHES.Models.Attributes;
+using KnxHelden.SHES.Models.Attributes;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Strings;
 using KnxHelden.SHES.Shared.Extensions;
@@ -20,10 +20,15 @@ namespace KnxHelden.SHES.Models.Observables
             set => SetProperty(entity.Name, value, entity, (u, n) => u.Name = n, true);
         }
 
-        private readonly string _icon;
-        public string Icon
+        public string Icon => entity?.GetType().GetCustomAttributes(typeof(ProjectItemInfoAttribute), true)
+            .OfType<ProjectItemInfoAttribute>().FirstOrDefault()?.Icon;
+
+        public void ReplaceContainer(ProjectItem updated)
         {
-            get => _icon;
+            if (updated.Id != Id || updated is Device || entity is Device)
+                throw new ArgumentException(nameof(updated));
+            entity = updated;
+            OnPropertyChanged(nameof(Icon));
         }
 
         public bool IsInactive => entity.EtsInactive;
@@ -97,11 +102,6 @@ namespace KnxHelden.SHES.Models.Observables
         {
             if (projectItem != null)
             {
-                if (projectItem.GetType().GetCustomAttributes(typeof(ProjectItemInfoAttribute), true).FirstOrDefault() is ProjectItemInfoAttribute attribute)
-                {
-                    this._icon = attribute.Icon;
-                }
-
                 this.Children.AddRange(projectItem.Children.Select(pi => new ObservableProjectItem(pi)));
             }
         }

@@ -675,7 +675,7 @@
   <data name="ItemInfo_DeviceCount.Text" xml:space="preserve">
     <value>Device count</value>
   </data>
-  <data name="ItemInfo_ContainerType.Text" xml:space="preserve">
+  <data name="ItemInfo_Type.Header" xml:space="preserve">
     <value>Type</value>
   </data>
   <data name="ItemInfo_Manufacturer.Text" xml:space="preserve">
@@ -737,6 +737,18 @@
   <data name="Function_Option" xml:space="preserve"><value>Function</value></data>
   <data name="Function_Edit" xml:space="preserve"><value>Edit function</value></data>
   <data name="Function_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="ItemInfo_Device_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ItemInfo_Device_SwitchingActuator" xml:space="preserve"><value>Switching actuator</value></data>
+  <data name="ItemInfo_Device_DimmingActuator" xml:space="preserve"><value>Dimming actuator</value></data>
+  <data name="ItemInfo_Device_ShutterActuator" xml:space="preserve"><value>Shutter actuator</value></data>
+  <data name="ItemInfo_Device_HeatingActuator" xml:space="preserve"><value>Heating actuator</value></data>
+  <data name="ItemInfo_Device_AnalogActuator" xml:space="preserve"><value>Analog actuator</value></data>
+  <data name="ItemInfo_Device_BinaryInput" xml:space="preserve"><value>Binary input</value></data>
+  <data name="ItemInfo_Device_OtherActor" xml:space="preserve"><value>Other actuator</value></data>
+  <data name="ItemInfo_Device_Switch" xml:space="preserve"><value>Switch / push button</value></data>
+  <data name="ItemInfo_Device_MotionDetector" xml:space="preserve"><value>Motion / presence detector</value></data>
+  <data name="ItemInfo_Device_OtherSensor" xml:space="preserve"><value>Other sensor</value></data>
+  <data name="ItemInfo_Device_Visualization" xml:space="preserve"><value>Visualization</value></data>
   <data name="Function_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Function_Installation.Header" xml:space="preserve"><value>Installation</value></data>
   <data name="Function_Cancel" xml:space="preserve"><value>Cancel</value></data>

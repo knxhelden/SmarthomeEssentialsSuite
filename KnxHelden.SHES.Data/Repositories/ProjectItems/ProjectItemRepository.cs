@@ -1,9 +1,10 @@
-﻿using KnxHelden.SHES.Models.Entities;
+using KnxHelden.SHES.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Models.Entities.Knx;
 using System;
+using KnxHelden.SHES.Models.Extensions;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -25,6 +26,66 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         #endregion
 
         #region --- IProjectItemRepository ---
+
+        private static readonly Type[] ContainerTypes =
+            [typeof(Building), typeof(BuildingPart), typeof(Floor), typeof(Room),
+             typeof(Corridor), typeof(Stair), typeof(Cabinet)];
+
+        private static Type ContainerType(ProjectItem item) =>
+            ContainerTypes.FirstOrDefault(t => t.IsInstanceOfType(item)) ?? typeof(ProjectItem);
+
+        public IReadOnlyList<Type> GetContainerTypes(ProjectItem item)
+        {
+            var current = ContainerType(item);
+            if (item is Device) return [];
+            if (item is Cabinet { OrderNumber.Length: > 0 }) return [current];
+
+            var items = _dbContext.ProjectItems.AsNoTracking();
+            var allowed = item.ParentId is Guid parentId
+                ? items.Single(p => p.Id == parentId).GetRestrictChildrenTypes() ?? []
+                : ContainerTypes.ToList();
+            // Include inactive ETS children, which the visible tree omits.
+            var children = items.Where(p => p.ParentId == item.Id).ToList();
+            return ContainerTypes.Where(allowed.Contains).Where(type =>
+            {
+                var target = (ProjectItem)Activator.CreateInstance(type);
+                var childTypes = target.GetRestrictChildrenTypes();
+                return children.All(child => childTypes?.Any(t => t.IsInstanceOfType(child)) == true);
+            }).Prepend(current).Distinct().ToArray();
+        }
+
+        public void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type)
+        {
+            if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
+            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET Type = {type} WHERE Id = {id}") != 1)
+                throw new DbUpdateConcurrencyException();
+        }
+
+        public ProjectItem ChangeContainerType(Guid id, Type type)
+        {
+            using var transaction = _dbContext.Database.BeginTransaction();
+            var items = _dbContext.ProjectItems.AsNoTracking();
+            var item = items.Single(p => p.Id == id);
+            var current = ContainerType(item);
+            if (!ContainerTypes.Contains(type) || !GetContainerTypes(item).Contains(type))
+                throw new InvalidOperationException("Invalid container type.");
+            if (current == type) return item;
+
+            // TPT stores the subtype separately. Keep the ProjectItems row and all references.
+            if (current != typeof(ProjectItem))
+            {
+                var source = _dbContext.Model.FindEntityType(current).GetTableName();
+                var delete = $"DELETE FROM \"{source}\" WHERE Id = {{0}}";
+                if (_dbContext.Database.ExecuteSqlRaw(delete, id) != 1)
+                    throw new DbUpdateConcurrencyException();
+            }
+            var destination = _dbContext.Model.FindEntityType(type).GetTableName();
+            var insert = $"INSERT INTO \"{destination}\" (Id) VALUES ({{0}})";
+            _dbContext.Database.ExecuteSqlRaw(insert, id);
+            var updated = items.Single(p => p.Id == id);
+            transaction.Commit();
+            return updated;
+        }
 
         public override async Task DeleteAsync(ProjectItem entity)
         {
