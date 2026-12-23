@@ -6,8 +6,8 @@ using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
 
-internal sealed record DeviceTypeContext(
-    EtsDevice Device, EtsProduct? Product, IReadOnlyDictionary<string, EtsApplication> Applications);
+internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwareProgramId,
+    IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications);
 
 internal sealed record DeviceTypeMatch(DeviceType Type, DeviceTypeConfidence Confidence)
 {
@@ -22,7 +22,7 @@ internal interface IDeviceTypeRule
     DeviceTypeMatch? Evaluate(DeviceTypeContext context);
 }
 
-internal sealed record DeviceTypeResolution(DeviceType Type, DeviceTypeSource Source,
+public sealed record DeviceTypeResolution(DeviceType Type, DeviceTypeSource Source,
     DeviceTypeConfidence Confidence, DeviceTypeStatus Status);
 
 internal sealed class KnxDeviceTypeResolver

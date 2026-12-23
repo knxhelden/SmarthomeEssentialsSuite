@@ -9,9 +9,8 @@ namespace KnxHelden.SHES.Tests;
 [TestClass]
 public sealed class KnxDeviceTypeResolverTests
 {
-    private static readonly EtsDevice Device = new("id", "Dimmer", null, null, "p", null, null, null, null);
     private static DeviceTypeContext Context(string? name = null, EtsHardware? hardware = null) =>
-        new(Device, new EtsProduct("p", name, null) { Hardware = hardware }, new Dictionary<string, EtsApplication>());
+        new(new EtsProduct("p", name, null) { Hardware = hardware }, null, [], new Dictionary<string, EtsApplication>());
 
     [TestMethod]
     [DataRow("Schaltaktor", "Switching Actuator", DeviceType.SwitchingActuator)]
@@ -76,9 +75,8 @@ public sealed class KnxDeviceTypeResolverTests
             ["b"] = new("b", "Heating actuator", null, null, null, null)
         };
         var resolver = new KnxDeviceTypeResolver();
-        var active = Device with { HardwareProgramId = "on" };
-        Assert.AreEqual(DeviceType.OtherGateway, resolver.Resolve(new(active, product, apps)).Type);
-        var resolved = resolver.Resolve(new(active with { ApplicationIds = ["missing", "a"] }, product, apps));
+        Assert.AreEqual(DeviceType.OtherGateway, resolver.Resolve(new(product, "on", [], apps)).Type);
+        var resolved = resolver.Resolve(new(product, "on", ["missing", "a"], apps));
         Assert.AreEqual(DeviceType.DaliGateway, resolved.Type);
         Assert.AreEqual(DeviceTypeConfidence.High, resolved.Confidence);
     }
@@ -93,7 +91,7 @@ public sealed class KnxDeviceTypeResolverTests
         var context = Context() with { Product = product };
         var resolver = new KnxDeviceTypeResolver();
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, resolver.Resolve(context).Status);
-        var selected = context with { Device = Device with { HardwareProgramId = "two" } };
+        var selected = context with { HardwareProgramId = "two" };
         Assert.AreEqual(DeviceType.HeatingActuator, resolver.Resolve(selected).Type);
         Assert.AreEqual(DeviceTypeStatus.NoMatch, resolver.Resolve(context with { Product = null }).Status);
     }

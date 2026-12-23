@@ -67,8 +67,8 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
 
     private static IEnumerable<string?> GetNames(DeviceTypeContext context)
     {
-        var (device, product, applications) = context;
-        foreach (var id in device.ApplicationIds)
+        var (product, programId, applicationIds, applications) = context;
+        foreach (var id in applicationIds)
             if (applications.TryGetValue(id, out var app)) yield return app.Name;
 
         if (product == null) yield break;
@@ -80,8 +80,7 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
 
         foreach (var item in product.CatalogItems)
         {
-            if (device.HardwareProgramId != null && item.HardwareProgramId != null &&
-                item.HardwareProgramId != device.HardwareProgramId)
+            if (programId != null && item.HardwareProgramId != null && item.HardwareProgramId != programId)
                 continue;
             yield return item.Name;
             yield return item.Description;
