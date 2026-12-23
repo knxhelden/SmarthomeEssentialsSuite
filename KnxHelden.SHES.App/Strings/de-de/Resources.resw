@@ -236,12 +236,27 @@
   </data>
   <data name="DeviceMapping_Action.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Gerätetypen zuordnen</value></data>
   <data name="DeviceMapping_Label.Text" xml:space="preserve"><value>Gerätetypen zuordnen</value></data>
-  <data name="DeviceMapping_Dialog.Title" xml:space="preserve"><value>Gerätetypen zuordnen</value></data>
-  <data name="DeviceMapping_Dialog.CloseButtonText" xml:space="preserve"><value>Schließen</value></data>
+  <data name="DeviceMapping_Title.Text" xml:space="preserve"><value>Gerätetypen zuordnen</value></data>
+  <data name="DeviceMapping_Dialog.PrimaryButtonText" xml:space="preserve"><value>Erkennung starten</value></data>
+  <data name="DeviceMapping_Close.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Schließen</value></data>
   <data name="DeviceMapping_Preparation.Text" xml:space="preserve"><value>Vorbereitung</value></data>
-  <data name="DeviceMapping_Project.Text" xml:space="preserve"><value>Projekt</value></data>
-  <data name="DeviceMapping_Location.Text" xml:space="preserve"><value>Aktuelle Strukturauswahl</value></data>
-  <data name="DeviceMapping_Hint.Text" xml:space="preserve"><value>Beim Öffnen werden keine Gerätetypen ermittelt oder geändert.</value></data>
+  <data name="DeviceMapping_Recognition.Text" xml:space="preserve"><value>Erkennung</value></data>
+  <data name="DeviceMapping_Review.Text" xml:space="preserve"><value>Überprüfung</value></data>
+  <data name="DeviceMapping_Total.Text" xml:space="preserve"><value>Geräte gesamt</value></data>
+  <data name="DeviceMapping_Selected.Text" xml:space="preserve"><value>Zu prüfen</value></data>
+  <data name="DeviceMapping_Reviewed.Text" xml:space="preserve"><value>Bereits geprüft</value></data>
+  <data name="DeviceMapping_IncludeAssigned.Content" xml:space="preserve"><value>Bereits zugeordnete Geräte ebenfalls prüfen</value></data>
+  <data name="DeviceMapping_Open" xml:space="preserve"><value>Offen</value></data>
+  <data name="DeviceMapping_Uncertain" xml:space="preserve"><value>Unsicher</value></data>
+  <data name="DeviceMapping_Assigned" xml:space="preserve"><value>Zugeordnet</value></data>
+  <data name="DeviceMapping_Address.Text" xml:space="preserve"><value>Adresse</value></data>
+  <data name="DeviceMapping_Name.Text" xml:space="preserve"><value>Gerätename</value></data>
+  <data name="DeviceMapping_Status.Text" xml:space="preserve"><value>Status</value></data>
+  <data name="DeviceMapping_Hint" xml:space="preserve"><value>Die Erkennung liefert Vorschläge. Gespeicherte Gerätetypen bleiben unverändert.</value></data>
+  <data name="DeviceMapping_Empty" xml:space="preserve"><value>Die Strukturauswahl enthält keine Geräte.</value></data>
+  <data name="DeviceMapping_Excluded" xml:space="preserve"><value>Alle Geräte sind bereits zugeordnet. Aktiviere die Option oben, um sie erneut zu prüfen.</value></data>
+  <data name="DeviceMapping_Summary" xml:space="preserve"><value>Für {0} von {1} Geräten liegt ein Vorschlag vor. Es wurde nichts gespeichert.</value></data>
+  <data name="DeviceMapping_Error" xml:space="preserve"><value>Die Erkennung ist fehlgeschlagen. Es wurde nichts gespeichert.</value></data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Geräte</value>
   </data>

@@ -182,6 +182,8 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             else
                 query = query.Include(item => ((Device)item).Manufacturer)
                     .Include(item => ((Device)item).KnxParticipants)
+                    .ThenInclude(participant => participant.Line).ThenInclude(line => line.Area)
+                    .Include(item => ((Device)item).KnxParticipants)
                     .ThenInclude(participant => participant.Product);
 
             var applications = includeDevices

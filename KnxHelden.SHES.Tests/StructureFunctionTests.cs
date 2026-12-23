@@ -24,16 +24,13 @@ public sealed partial class EtsProjectReaderTests
         var preparation = DeviceTypePreparation.Create(project, selection);
         Assert.IsNotNull(preparation);
         Assert.AreEqual(project.Id, preparation.ProjectId);
-        Assert.AreEqual(project.Name, preparation.ProjectName);
         Assert.AreSame(selection, preparation.Selection);
 
         var switched = DeviceTypePreparation.Create(new ObservableProject(), selection);
-        Assert.IsNotNull(switched);
-        Assert.IsNull(switched.Selection);
+        Assert.IsNull(switched);
         Assert.IsNull(DeviceTypePreparation.Create(null, selection));
         var wholeProject = DeviceTypePreparation.Create(project, new StructureSelection(null));
-        Assert.IsNotNull(wholeProject);
-        Assert.IsNull(wholeProject.Selection);
+        Assert.IsNull(wholeProject);
     }
 
     [TestMethod]
@@ -66,6 +63,53 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(DeviceTypeSource.Manual, saved.TypeSource);
         Assert.AreEqual(DeviceTypeStatus.Matched, saved.TypeStatus);
         Assert.IsNull(saved.TypeConfidence);
+    }
+
+    [TestMethod]
+    public void PreparationUsesOnlyTheSelectedSubtreeAndProtectsManualUnknown()
+    {
+        var project = new ObservableProject();
+        var room = new ObservableProjectItem(new Room { ProjectId = project.Id, Name = "Kitchen" });
+        var cabinet = new ObservableProjectItem(new Cabinet { ProjectId = project.Id });
+        room.Children.Add(cabinet);
+        var manual = new Device { ProjectId = project.Id, TypeSource = DeviceTypeSource.Manual };
+        cabinet.Children.Add(new ObservableProjectItem(manual));
+        cabinet.Children.Add(new ObservableProjectItem(new Device { ProjectId = project.Id,
+            Type = DeviceType.OtherSensor, TypeSource = DeviceTypeSource.Text, TypeConfidence = DeviceTypeConfidence.Low }));
+        room.Children.Add(new ObservableProjectItem(new Device { ProjectId = project.Id, EtsInactive = true }));
+        room.Children.Add(new ObservableProjectItem(new Device { ProjectId = System.Guid.NewGuid() }));
+        var preparation = DeviceTypePreparation.Create(project, new StructureSelection(room))!;
+        var devices = preparation.Collect();
+        var branch = DeviceTypePreparation.Filter(devices);
+        Assert.AreEqual(2, branch.Total);
+        Assert.AreEqual(1, branch.Reviewed);
+        Assert.AreEqual(MappingStatus.Uncertain, branch.Selected.Single().Status);
+        Assert.HasCount(2, DeviceTypePreparation.Filter(devices, true).Selected);
+        var single = DeviceTypePreparation.Create(project, new StructureSelection(cabinet.Children.First()))!;
+        Assert.IsEmpty(DeviceTypePreparation.Filter(single.Collect()).Selected);
+        Assert.AreEqual(manual.Id, DeviceTypePreparation.Filter(single.Collect(), true).Selected.Single().Id);
+        Assert.AreEqual(DeviceType.Unknown, manual.Type);
+    }
+
+    [TestMethod]
+    public void PreparationProtectsKnownTypesAndIncludesUnresolvedDevices()
+    {
+        var project = new ObservableProject();
+        var room = new ObservableProjectItem(new Room { ProjectId = project.Id });
+        Device[] devices =
+        [
+            new() { Type = DeviceType.Switch },
+            new() { Type = DeviceType.PowerSupply, TypeConfidence = DeviceTypeConfidence.High, TypeSource = DeviceTypeSource.Hardware },
+            new() { TypeStatus = DeviceTypeStatus.NoMatch },
+            new() { TypeStatus = DeviceTypeStatus.Ambiguous }
+        ];
+        foreach (var device in devices) room.Children.Add(new ObservableProjectItem(device));
+        var rows = DeviceTypePreparation.Create(project, new StructureSelection(room))!.Collect();
+        var scope = DeviceTypePreparation.Filter(rows);
+        Assert.AreEqual(1, scope.Reviewed);
+        CollectionAssert.AreEquivalent(new[] { MappingStatus.Open, MappingStatus.Uncertain },
+            scope.Selected.Select(d => d.Status).ToArray());
+        Assert.HasCount(4, DeviceTypePreparation.Filter(rows, true).Selected);
     }
 
     [TestMethod]

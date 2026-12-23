@@ -13,7 +13,7 @@ namespace KnxHelden.SHES.App.ViewModels;
 public sealed class StructureViewModel : ObservableRecipient
 {
     private ObservableProject? currentProject;
-    public bool CanAssignDeviceTypes => currentProject != null;
+    public bool CanAssignDeviceTypes => currentProject != null && Selection.Location?.entity.ProjectId == currentProject.Id;
 
     public DeviceTypePreparation? PrepareDeviceTypes() =>
         DeviceTypePreparation.Create(currentProject, Selection);
@@ -22,7 +22,10 @@ public sealed class StructureViewModel : ObservableRecipient
     public StructureSelection Selection
     {
         get => _selection;
-        private set => SetProperty(ref _selection, value);
+        private set
+        {
+            if (SetProperty(ref _selection, value)) OnPropertyChanged(nameof(CanAssignDeviceTypes));
+        }
     }
 
     private readonly IProjectItemRepository repository;

@@ -236,12 +236,27 @@
   </data>
   <data name="DeviceMapping_Action.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Assign device types</value></data>
   <data name="DeviceMapping_Label.Text" xml:space="preserve"><value>Assign device types</value></data>
-  <data name="DeviceMapping_Dialog.Title" xml:space="preserve"><value>Assign device types</value></data>
-  <data name="DeviceMapping_Dialog.CloseButtonText" xml:space="preserve"><value>Close</value></data>
+  <data name="DeviceMapping_Title.Text" xml:space="preserve"><value>Assign device types</value></data>
+  <data name="DeviceMapping_Dialog.PrimaryButtonText" xml:space="preserve"><value>Start detection</value></data>
+  <data name="DeviceMapping_Close.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close</value></data>
   <data name="DeviceMapping_Preparation.Text" xml:space="preserve"><value>Preparation</value></data>
-  <data name="DeviceMapping_Project.Text" xml:space="preserve"><value>Project</value></data>
-  <data name="DeviceMapping_Location.Text" xml:space="preserve"><value>Current structure selection</value></data>
-  <data name="DeviceMapping_Hint.Text" xml:space="preserve"><value>Opening this dialog does not detect or change device types.</value></data>
+  <data name="DeviceMapping_Recognition.Text" xml:space="preserve"><value>Detection</value></data>
+  <data name="DeviceMapping_Review.Text" xml:space="preserve"><value>Review</value></data>
+  <data name="DeviceMapping_Total.Text" xml:space="preserve"><value>Total devices</value></data>
+  <data name="DeviceMapping_Selected.Text" xml:space="preserve"><value>To review</value></data>
+  <data name="DeviceMapping_Reviewed.Text" xml:space="preserve"><value>Already reviewed</value></data>
+  <data name="DeviceMapping_IncludeAssigned.Content" xml:space="preserve"><value>Include devices already assigned</value></data>
+  <data name="DeviceMapping_Open" xml:space="preserve"><value>Pending</value></data>
+  <data name="DeviceMapping_Uncertain" xml:space="preserve"><value>Uncertain</value></data>
+  <data name="DeviceMapping_Assigned" xml:space="preserve"><value>Assigned</value></data>
+  <data name="DeviceMapping_Address.Text" xml:space="preserve"><value>Address</value></data>
+  <data name="DeviceMapping_Name.Text" xml:space="preserve"><value>Device name</value></data>
+  <data name="DeviceMapping_Status.Text" xml:space="preserve"><value>Status</value></data>
+  <data name="DeviceMapping_Hint" xml:space="preserve"><value>Detection provides suggestions. Saved device types remain unchanged.</value></data>
+  <data name="DeviceMapping_Empty" xml:space="preserve"><value>No devices in the selected branch.</value></data>
+  <data name="DeviceMapping_Excluded" xml:space="preserve"><value>All devices are already assigned. Select the option above to review them again.</value></data>
+  <data name="DeviceMapping_Summary" xml:space="preserve"><value>Suggestions are available for {0} of {1} devices. Nothing was saved.</value></data>
+  <data name="DeviceMapping_Error" xml:space="preserve"><value>Detection failed. Nothing was saved.</value></data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Devices</value>
   </data>

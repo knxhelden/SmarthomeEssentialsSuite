@@ -44,21 +44,16 @@ namespace KnxHelden.SHES.App.Views
 
         private readonly ResourceLoader resources = App.Services.GetRequiredService<ResourceLoader>();
 
+        private bool CanPrepare(bool hasProject, bool loading) => hasProject && !loading;
+
         private async void OpenDeviceTypePreparation(object sender, RoutedEventArgs args)
         {
-            if (DeviceMappingDialog.DataContext is DeviceTypePreparation ||
-                ViewModel.PrepareDeviceTypes() is not { } preparation) return;
+            var tree = ProjectTreeCompoment.ViewModel;
+            if (ViewModel.PrepareDeviceTypes() is not { } preparation ||
+                tree.CurrentProject?.Id != preparation.ProjectId || tree.IsTreeLoading) return;
 
-            DeviceMappingDialog.DataContext = preparation;
-            MappingLocation.Visibility = preparation.Selection == null ? Visibility.Collapsed : Visibility.Visible;
-            try
-            {
-                await DeviceMappingDialog.ShowAsync();
-            }
-            finally
-            {
-                DeviceMappingDialog.DataContext = null;
-            }
+            var dialog = new DeviceMappingDialog(preparation) { XamlRoot = XamlRoot };
+            await dialog.OpenAsync();
         }
 
         private string Label(StandardFunctionType type) => resources.GetString("Function_" + type);
