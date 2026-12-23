@@ -1,4 +1,5 @@
 using System.Linq;
+using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Services.Knx;
 using KnxHelden.SHES.Models.Entities.Knx;
@@ -14,6 +15,27 @@ namespace KnxHelden.SHES.Tests;
 
 public sealed partial class EtsProjectReaderTests
 {
+    [TestMethod]
+    public void DeviceTypePreparationOnlyUsesTheCurrentProjectsSelection()
+    {
+        var project = new ObservableProject(new Project { Name = "House" });
+        var room = new ObservableProjectItem(new Room { ProjectId = project.Id, Name = "Kitchen" });
+        var selection = new StructureSelection(room);
+        var preparation = DeviceTypePreparation.Create(project, selection);
+        Assert.IsNotNull(preparation);
+        Assert.AreEqual(project.Id, preparation.ProjectId);
+        Assert.AreEqual(project.Name, preparation.ProjectName);
+        Assert.AreSame(selection, preparation.Selection);
+
+        var switched = DeviceTypePreparation.Create(new ObservableProject(), selection);
+        Assert.IsNotNull(switched);
+        Assert.IsNull(switched.Selection);
+        Assert.IsNull(DeviceTypePreparation.Create(null, selection));
+        var wholeProject = DeviceTypePreparation.Create(project, new StructureSelection(null));
+        Assert.IsNotNull(wholeProject);
+        Assert.IsNull(wholeProject.Selection);
+    }
+
     [TestMethod]
     [DataRow(DeviceType.Unknown)]
     [DataRow(DeviceType.Switch)]

@@ -44,6 +44,23 @@ namespace KnxHelden.SHES.App.Views
 
         private readonly ResourceLoader resources = App.Services.GetRequiredService<ResourceLoader>();
 
+        private async void OpenDeviceTypePreparation(object sender, RoutedEventArgs args)
+        {
+            if (DeviceMappingDialog.DataContext is DeviceTypePreparation ||
+                ViewModel.PrepareDeviceTypes() is not { } preparation) return;
+
+            DeviceMappingDialog.DataContext = preparation;
+            MappingLocation.Visibility = preparation.Selection == null ? Visibility.Collapsed : Visibility.Visible;
+            try
+            {
+                await DeviceMappingDialog.ShowAsync();
+            }
+            finally
+            {
+                DeviceMappingDialog.DataContext = null;
+            }
+        }
+
         private string Label(StandardFunctionType type) => resources.GetString("Function_" + type);
 
         private void FunctionContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)

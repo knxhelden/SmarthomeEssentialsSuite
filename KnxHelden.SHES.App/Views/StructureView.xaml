@@ -57,9 +57,18 @@
 
             <!-- PROJECT ITEM TABS -->
             <Grid Grid.Column="2"
+                  RowDefinitions="Auto,*" RowSpacing="12"
                   VerticalAlignment="Stretch"
                   Margin="4,0">
-                <TabView x:Name="Tabs"
+                <Button x:Uid="DeviceMapping_Action" HorizontalAlignment="Left"
+                        Click="OpenDeviceTypePreparation"
+                        IsEnabled="{x:Bind ViewModel.CanAssignDeviceTypes, Mode=OneWay}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <FontIcon FontFamily="{StaticResource MaterialDesignIcons}" Glyph="&#xF0068;" FontSize="18" />
+                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Label" TextWrapping="Wrap" />
+                    </Grid>
+                </Button>
+                <TabView x:Name="Tabs" Grid.Row="1"
                          Visibility="Collapsed"
                          Style="{StaticResource StructureTabViewStyle}">
 
@@ -106,6 +115,20 @@
                     </TabViewItem>
                 </TabView>
             </Grid>
+            <ContentDialog x:Name="DeviceMappingDialog" x:Uid="DeviceMapping_Dialog" DefaultButton="Close">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Uid="DeviceMapping_Preparation" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Uid="DeviceMapping_Project" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{Binding ProjectName}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel x:Name="MappingLocation" Spacing="4">
+                        <TextBlock x:Uid="DeviceMapping_Location" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{Binding Selection.Location.Name}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock x:Uid="DeviceMapping_Hint" TextWrapping="Wrap" />
+                </StackPanel>
+            </ContentDialog>
             <controls:GridSplitter Grid.Column="3"
                                    Template="{StaticResource StructureSplitterTemplate}"
                                    Background="Transparent" />

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
 using KnxHelden.SHES.App.Messages;
+using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Models.Entities.Knx;
@@ -11,6 +12,12 @@ namespace KnxHelden.SHES.App.ViewModels;
 
 public sealed class StructureViewModel : ObservableRecipient
 {
+    private ObservableProject? currentProject;
+    public bool CanAssignDeviceTypes => currentProject != null;
+
+    public DeviceTypePreparation? PrepareDeviceTypes() =>
+        DeviceTypePreparation.Create(currentProject, Selection);
+
     private StructureSelection _selection = new(null);
     public StructureSelection Selection
     {
@@ -46,6 +53,13 @@ public sealed class StructureViewModel : ObservableRecipient
     public StructureViewModel(IProjectItemRepository repository)
     {
         this.repository = repository;
+        currentProject = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>().Response;
+        WeakReferenceMessenger.Default.Register<StructureViewModel, CurrentProjectSenderMessage>(
+            this, static (recipient, message) =>
+            {
+                recipient.currentProject = message.Value;
+                recipient.OnPropertyChanged(nameof(CanAssignDeviceTypes));
+            });
         WeakReferenceMessenger.Default.Register<StructureViewModel, CurrentProjectItemSenderMessage>(
             this, (recipient, message) => recipient.Selection = new StructureSelection(message.Value, repository.GetFunctions));
     }

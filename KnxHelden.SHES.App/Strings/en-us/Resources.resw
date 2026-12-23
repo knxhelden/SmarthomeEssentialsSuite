@@ -234,6 +234,14 @@
   <data name="ProjectView_KnxImportDialog_Password.Header" xml:space="preserve">
     <value>Password</value>
   </data>
+  <data name="DeviceMapping_Action.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Assign device types</value></data>
+  <data name="DeviceMapping_Label.Text" xml:space="preserve"><value>Assign device types</value></data>
+  <data name="DeviceMapping_Dialog.Title" xml:space="preserve"><value>Assign device types</value></data>
+  <data name="DeviceMapping_Dialog.CloseButtonText" xml:space="preserve"><value>Close</value></data>
+  <data name="DeviceMapping_Preparation.Text" xml:space="preserve"><value>Preparation</value></data>
+  <data name="DeviceMapping_Project.Text" xml:space="preserve"><value>Project</value></data>
+  <data name="DeviceMapping_Location.Text" xml:space="preserve"><value>Current structure selection</value></data>
+  <data name="DeviceMapping_Hint.Text" xml:space="preserve"><value>Opening this dialog does not detect or change device types.</value></data>
   <data name="StructureView_DevicesTab.Header" xml:space="preserve">
     <value>Devices</value>
   </data>
