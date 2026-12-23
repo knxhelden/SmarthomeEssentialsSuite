@@ -740,7 +740,7 @@
   <data name="ItemInfo_Device_Unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="ItemInfo_Device_SwitchingActuator" xml:space="preserve"><value>Switching actuator</value></data>
   <data name="ItemInfo_Device_DimmingActuator" xml:space="preserve"><value>Dimming actuator</value></data>
-  <data name="ItemInfo_Device_ShutterActuator" xml:space="preserve"><value>Shutter actuator</value></data>
+  <data name="ItemInfo_Device_BlindActuator" xml:space="preserve"><value>Blind actuator</value></data>
   <data name="ItemInfo_Device_HeatingActuator" xml:space="preserve"><value>Heating actuator</value></data>
   <data name="ItemInfo_Device_AnalogActuator" xml:space="preserve"><value>Analog actuator</value></data>
   <data name="ItemInfo_Device_BinaryInput" xml:space="preserve"><value>Binary input</value></data>

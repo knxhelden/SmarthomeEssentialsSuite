@@ -19,7 +19,7 @@ public sealed partial class EtsProjectReaderTests
         DeviceType[] expected =
         [
             DeviceType.Unknown, DeviceType.SwitchingActuator, DeviceType.DimmingActuator,
-            DeviceType.ShutterActuator, DeviceType.HeatingActuator, DeviceType.AnalogActuator,
+            DeviceType.BlindActuator, DeviceType.HeatingActuator, DeviceType.AnalogActuator,
             DeviceType.BinaryInput, DeviceType.OtherActor, DeviceType.Switch,
             DeviceType.MotionDetector, DeviceType.OtherSensor, DeviceType.Visualization,
             DeviceType.PowerSupply, DeviceType.LineAreaCoupler, DeviceType.IpRouter,

@@ -740,7 +740,7 @@
   <data name="ItemInfo_Device_Unknown" xml:space="preserve"><value>Unbekannt</value></data>
   <data name="ItemInfo_Device_SwitchingActuator" xml:space="preserve"><value>Schaltaktor</value></data>
   <data name="ItemInfo_Device_DimmingActuator" xml:space="preserve"><value>Dimmaktor</value></data>
-  <data name="ItemInfo_Device_ShutterActuator" xml:space="preserve"><value>Rollladenaktor</value></data>
+  <data name="ItemInfo_Device_BlindActuator" xml:space="preserve"><value>Jalousieaktor</value></data>
   <data name="ItemInfo_Device_HeatingActuator" xml:space="preserve"><value>Heizungsaktor</value></data>
   <data name="ItemInfo_Device_AnalogActuator" xml:space="preserve"><value>Analogaktor</value></data>
   <data name="ItemInfo_Device_BinaryInput" xml:space="preserve"><value>Binäreingang</value></data>

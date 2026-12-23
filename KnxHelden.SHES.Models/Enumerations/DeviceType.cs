@@ -14,8 +14,8 @@ namespace KnxHelden.SHES.Models.Enumerations
         [Display(Name = "Dimmaktor")]
         DimmingActuator = 2,
 
-        [Display(Name = "Rollladenaktor")]
-        ShutterActuator = 3,
+        [Display(Name = "Jalousieaktor")]
+        BlindActuator = 3,
 
         [Display(Name = "Heizungsaktor")]
         HeatingActuator = 4,
