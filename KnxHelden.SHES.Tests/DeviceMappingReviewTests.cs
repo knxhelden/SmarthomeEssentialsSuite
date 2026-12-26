@@ -23,62 +23,75 @@ public sealed class DeviceMappingReviewTests
             reviewed || manual, current, manual);
         var proposal = new DeviceTypeResolution(status == DeviceTypeStatus.Matched
             ? DeviceType.DimmingActuator : DeviceType.Unknown, DeviceTypeSource.Text, confidence, status);
-        return new(device, proposal, []);
+        return new(device, proposal);
     }
 
     private static DeviceMappingReview Review(params MappingComparison[] examples) =>
         new(examples, t => t == DeviceType.DimmingActuator ? "Dimmaktor" : t.ToString(), key => key);
 
     [TestMethod]
-    public void ReworkKeepsUncheckedMatchesAndUnresolvedDevicesOnly()
+    public void BothStepsSortAllDeviceTypesByDisplayName()
     {
-        var review = Review(Example(), Example(), Example(confidence: DeviceTypeConfidence.Low),
-            Example(status: DeviceTypeStatus.NoMatch), Example(status: DeviceTypeStatus.Ambiguous), Example(manual: true));
-        Assert.HasCount(2, review.ClearMatches);
-        review.ClearMatches[1].Selected = false;
-        review.BeginRework();
-        CollectionAssert.AreEquivalent(review.Rows.Skip(1).ToArray(), review.Visible(null, ""));
-        review.Rows[1].Selected = true;
-        Assert.HasCount(5, review.Visible(null, ""));
-        Assert.AreEqual(2, review.SelectedCount);
+        var review = Review(Example(), Example(status: DeviceTypeStatus.NoMatch));
+        foreach (var row in review.Rows)
+        {
+            var labels = row.Options.Select(o => o.Label).ToArray();
+            CollectionAssert.AreEqual(labels.Order(StringComparer.CurrentCultureIgnoreCase).ToArray(), labels);
+        }
     }
 
     [TestMethod]
-    public void SelectAllOnlyAffectsClearMatches()
+    public void ManualAssignmentDefaultsToCurrentTypeAndAllowsExplicitUnknown()
     {
-        var review = Review(Example(), Example(), Example(status: DeviceTypeStatus.NoMatch), Example(manual: true));
-        review.SelectAllClear(false);
+        var review = Review(Example(confidence: DeviceTypeConfidence.Low),
+            Example(status: DeviceTypeStatus.Ambiguous), Example(status: DeviceTypeStatus.NoMatch),
+            Example(current: DeviceType.Switch, reviewed: true), Example(manual: true));
+        review.BeginRework();
+        Assert.HasCount(5, review.Rework!);
+        foreach (var row in review.Rework!) Assert.AreEqual(row.Device.CurrentType, row.Target.Type);
         Assert.AreEqual(0, review.PendingCount);
-        review.SelectAllClear(true);
-        Assert.AreEqual(2, review.PendingCount);
-        review.BeginRework();
-        Assert.HasCount(2, review.Rework!);
+        var existing = review.Rows[3];
+        existing.Target = existing.Options.Single(o => o.Type == DeviceType.BinaryInput);
+        Assert.AreEqual(1, review.PendingCount);
+        existing.Target = existing.Options.Single(o => o.Type == DeviceType.Unknown);
+        Assert.AreEqual(1, review.PendingCount);
+        existing.Target = existing.Options.Single(o => o.Type == existing.Device.CurrentType);
+        Assert.AreEqual(0, review.PendingCount);
     }
 
     [TestMethod]
-    public void OnlyNewClearMatchesAreSelectedAndExistingChoicesRequireRelease()
+    public void AutomaticCorrectionsStayOutOfRework()
     {
         var review = Review(Example(), Example(confidence: DeviceTypeConfidence.Low),
-            Example(status: DeviceTypeStatus.NoMatch), Example(status: DeviceTypeStatus.Ambiguous),
-            Example(manual: true), Example(current: DeviceType.Switch),
-            Example(current: DeviceType.DimmingActuator, reviewed: true));
-        Assert.AreEqual(1, review.SelectedCount);
-        Assert.IsTrue(review.Rows[0].Selected);
-        foreach (var row in review.Rows.Where(r => r.IsProtected))
-        {
-            row.Selected = true;
-            row.Target = row.Options.Single(o => o.Type == DeviceType.Switch);
-            Assert.IsFalse(row.Selected);
-            Assert.AreEqual(ReviewStatus.Protected, row.Status);
-            Assert.IsFalse(row.HasChange);
-            row.Unlock();
-            Assert.IsFalse(row.Selected);
-            row.Target = row.Options.Single(o => o.Type == DeviceType.BinaryInput);
-            Assert.AreEqual(ReviewStatus.Manual, row.Status);
-            Assert.IsFalse(row.Selected);
-        }
-        Assert.AreEqual(1, review.SelectedCount);
-        Assert.AreEqual(DeviceType.Unknown, review.Rows[4].Device.CurrentType);
+            Example(current: DeviceType.Switch, reviewed: true));
+        var row = review.ClearMatches.Single();
+        Assert.IsTrue(row.UsesProposal);
+        row.Target = row.Options.Single(o => o.Type == DeviceType.Switch);
+        Assert.IsFalse(row.UsesProposal);
+        Assert.AreEqual(1, review.PendingCount);
+        review.BeginRework();
+        CollectionAssert.AreEqual(review.Rows.Skip(1).ToArray(), review.Visible(""));
+        Assert.AreEqual(DeviceType.Unknown, review.Rows[1].Target.Type);
+        review.Rows[1].Target = row.Options.Single(o => o.Type == DeviceType.DimmingActuator);
+        Assert.AreEqual(2, review.PendingCount);
+        Assert.HasCount(2, review.Visible(""));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ExistingAssignmentsAreDirectlyEditableAndOnlyChangesArePending(bool manual)
+    {
+        var review = Review(Example(current: DeviceType.DimmingActuator, manual: manual));
+        review.BeginRework();
+        var row = review.Rework!.Single();
+        Assert.AreEqual(DeviceType.DimmingActuator, row.Target.Type);
+        Assert.AreEqual(0, review.PendingCount);
+        row.Target = row.Options.Single(o => o.Type == DeviceType.Switch);
+        Assert.AreEqual(1, review.PendingCount);
+        Assert.IsFalse(row.UsesProposal);
+        row.Target = row.Options.Single(o => o.Type == row.Device.CurrentType);
+        Assert.AreEqual(0, review.PendingCount);
     }
 
     [TestMethod]
@@ -86,25 +99,22 @@ public sealed class DeviceMappingReviewTests
     {
         var review = Review(Example(), Example("1.1.2", DeviceTypeStatus.NoMatch));
         var unknown = review.Rows[1];
-        unknown.Selected = true;
-        Assert.IsFalse(unknown.Selected);
+        Assert.IsFalse(unknown.UsesProposal);
         unknown.Target = unknown.Options.Single(o => o.Type == DeviceType.Unknown);
         Assert.AreEqual(DeviceType.Unknown, unknown.Target!.Type);
         Assert.IsFalse(unknown.HasChange);
         var row = review.Rows[0];
-        row.Selected = false;
         row.Target = row.Options.Single(o => o.Type == DeviceType.SmokeAlarm);
-        Assert.AreEqual(0, review.SelectedCount);
-        Assert.AreEqual("Dimmaktor", row.Proposal);
+        Assert.AreEqual(0, review.Rows.Count(r => r.UsesProposal && r.HasChange));
+        Assert.AreEqual(DeviceType.SmokeAlarm, row.Target.Type);
         review.Sort(ReviewColumn.Address);
-        Assert.AreSame(unknown, review.Visible(null, "")[0]);
+        Assert.AreSame(unknown, review.Visible("")[0]);
         review.Sort(ReviewColumn.Address);
-        Assert.AreSame(row, review.Visible(null, "")[0]);
-        Assert.IsEmpty(review.Visible(ReviewStatus.Clear, ""));
-        Assert.AreSame(row, review.Visible(ReviewStatus.Manual, " smokealarm ").Single());
-        Assert.IsEmpty(review.Visible(null, "missing"));
-        Assert.AreEqual(0, review.SelectedCount);
-        Assert.AreEqual(DeviceType.SmokeAlarm, review.Visible(null, "dimmAKTOR").Single().Target!.Type);
+        Assert.AreSame(row, review.Visible("")[0]);
+        Assert.AreSame(row, review.Visible(" smokealarm ").Single());
+        Assert.IsEmpty(review.Visible("missing"));
+        Assert.AreEqual(0, review.Rows.Count(r => r.UsesProposal && r.HasChange));
+        Assert.IsEmpty(review.Visible("dimmAKTOR"));
     }
 
     [TestMethod]
@@ -115,13 +125,13 @@ public sealed class DeviceMappingReviewTests
         {
             var value = review.Rows[0].Cell(column);
             Assert.IsFalse(string.IsNullOrEmpty(value));
-            CollectionAssert.Contains(review.Visible(null, value), review.Rows[0]);
+            CollectionAssert.Contains(review.Visible(value), review.Rows[0]);
             review.Sort(column);
             Assert.IsFalse(review.Descending);
-            Assert.HasCount(2, review.Visible(null, ""));
+            Assert.HasCount(2, review.Visible(""));
             review.Sort(column);
             Assert.IsTrue(review.Descending);
-            Assert.HasCount(2, review.Visible(null, ""));
+            Assert.HasCount(2, review.Visible(""));
         }
     }
 }
@@ -141,10 +151,10 @@ public sealed partial class EtsProjectReaderTests
         var device = preparation.Collect().Single();
         var proposal = new DeviceTypeResolution(DeviceType.Switch, DeviceTypeSource.Text,
             DeviceTypeConfidence.High, DeviceTypeStatus.Matched);
-        var review = new DeviceMappingReview([new MappingComparison(device, proposal, [])],
+        var review = new DeviceMappingReview([new MappingComparison(device, proposal)],
             t => t.ToString(), k => k);
         review.BeginRework();
-        Assert.HasCount(0, review.Visible(null, ""));
+        Assert.HasCount(0, review.Visible(""));
         var update = new DeviceTypeUpdate(device.Id, device.CurrentType, device.CurrentSource,
             proposal.Type, proposal.Source, proposal.Confidence);
         Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
@@ -185,5 +195,16 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(DeviceTypeSource.Manual, saved.TypeSource);
         Assert.IsNull(saved.TypeConfidence);
         Assert.AreEqual(saved.Type, item.DeviceDetails.Type);
+
+        var reopened = new DeviceMappingReview([MappingComparison.Create(preparation.Collect().Single(), [])],
+            t => t.ToString(), k => k);
+        reopened.BeginRework();
+        var existing = reopened.Rework!.Single();
+        Assert.AreEqual(DeviceType.Switch, existing.Target.Type);
+        Assert.AreEqual(0, reopened.PendingCount);
+        existing.Target = existing.Options.Single(o => o.Type == DeviceType.Unknown);
+        Assert.AreEqual(DeviceType.Switch, (await db.Devices.AsNoTracking().SingleAsync()).Type);
+        preparation.ApplySelected(repository, reopened);
+        Assert.AreEqual(DeviceType.Unknown, (await db.Devices.AsNoTracking().SingleAsync()).Type);
     }
 }

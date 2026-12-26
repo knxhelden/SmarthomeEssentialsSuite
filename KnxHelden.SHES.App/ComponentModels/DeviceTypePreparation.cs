@@ -22,12 +22,12 @@ public sealed record DeviceTypePreparation(Guid ProjectId, StructureSelection Se
     {
         var items = Selection.Devices.Select(d => d.Item).Append(Selection.Location!)
             .DistinctBy(i => i.Id).ToDictionary(i => i.Id);
-        var updates = review.Rows.Where(r => r.HasChange || (r.Selected && r.CanSelect)).Select(row =>
+        var updates = review.Rows.Where(r => r.HasChange).Select(row =>
         {
             var device = row.Device;
             if (!items.TryGetValue(device.Id, out var item) || item.entity is not Device)
                 throw new InvalidOperationException();
-            if (row.HasChange)
+            if (!row.UsesProposal)
                 return new DeviceTypeUpdate(device.Id, device.CurrentType, device.CurrentSource,
                     row.Target!.Type, DeviceTypeSource.Manual, null);
             var proposal = row.Comparison.Proposal;

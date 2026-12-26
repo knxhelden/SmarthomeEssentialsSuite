@@ -50,6 +50,8 @@ public sealed partial class EtsProjectReaderTests
             .UseSqlite(db.Database.GetDbConnection()).Options);
         var results = await new KnxDeviceTypeSuggestionService(reopened).SuggestAsync(id);
         Assert.AreEqual(direct, results.Single().Recommendation);
+        if (expected == DeviceType.Unknown)
+            Assert.AreEqual(DeviceTypeStatus.Ambiguous, results.Single().Recommendation.Status);
         Assert.AreEqual(DeviceTypeDataIssue.None, results.Single().Issues);
         Assert.IsEmpty(reopened.ChangeTracker.Entries());
         Assert.IsNull((await reopened.Devices.SingleAsync()).TypeStatus);

@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:components="using:KnxHelden.SHES.App.Components"
-    xmlns:models="using:KnxHelden.SHES.App.ComponentModels"
     Style="{StaticResource DefaultContentDialogStyle}"
     AutomationProperties.LabeledBy="{Binding ElementName=DialogTitle}">
     <ContentDialog.Resources>
@@ -50,8 +49,8 @@
                 </Grid.Resources>
                 <Grid Grid.Column="0" Style="{StaticResource CardPanelStyle}">
                     <StackPanel>
-                        <Border Style="{StaticResource MetricBadge}">
-                            <FontIcon Style="{StaticResource MetricIcon}" Glyph="&#xF0FB0;" />
+                        <Border Style="{StaticResource MetricBadge}" Background="#626B75">
+                            <FontIcon Style="{StaticResource MetricIcon}" Foreground="White" Glyph="&#xF0FB0;" />
                         </Border>
                         <TextBlock x:Name="Total" Style="{StaticResource MetricNumber}" />
                         <TextBlock x:Uid="DeviceMapping_Total" Style="{StaticResource MetricCaption}" />
@@ -68,8 +67,8 @@
                 </Grid>
                 <Grid Grid.Column="2" Style="{StaticResource CardPanelStyle}">
                     <StackPanel>
-                        <Border Style="{StaticResource MetricBadge}">
-                            <FontIcon Style="{StaticResource MetricIcon}" Glyph="&#xF05E1;" />
+                        <Border Style="{StaticResource MetricBadge}" Background="#107C41">
+                            <FontIcon Style="{StaticResource MetricIcon}" Foreground="White" Glyph="&#xF05E1;" />
                         </Border>
                         <TextBlock x:Name="Reviewed" Style="{StaticResource MetricNumber}" />
                         <TextBlock x:Uid="DeviceMapping_Reviewed" Style="{StaticResource MetricCaption}" />
@@ -107,51 +106,38 @@
                 </ListView>
             </Grid>
             </StackPanel>
-            <Grid x:Name="DetectionPanel" Visibility="Collapsed" Style="{StaticResource CardPanelStyle}" MinHeight="280">
-                <StackPanel Spacing="16" MaxWidth="580" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock x:Uid="DeviceMapping_Running" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <TextBlock x:Name="Processed" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-                    </Grid>
-                    <ProgressBar x:Name="DetectionProgress" x:Uid="DeviceMapping_Progress" Minimum="0" />
-                    <TextBlock x:Name="CurrentDevice" TextWrapping="Wrap" />
-                </StackPanel>
-            </Grid>
             <StackPanel x:Name="ClearPanel" Visibility="Collapsed" Spacing="12">
                 <TextBlock x:Name="DetectionSummary" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock x:Name="DetectionHint" TextWrapping="Wrap" />
                 <Grid x:Name="ClearTable" RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
-                    <Grid Padding="12,10,24,10" ColumnDefinitions="36,88,*,*,*" ColumnSpacing="10">
-                        <CheckBox x:Name="SelectAll" x:Uid="DeviceMapping_SelectAll" MinWidth="0" Click="ToggleAll" />
-                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="2" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Current" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="4" x:Uid="DeviceMapping_Proposal" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <Grid Padding="12,10,24,10" ColumnDefinitions="88,2*,*,232" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="2" x:Uid="DeviceMapping_Current" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Proposal" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     </Grid>
                     <ListView Grid.Row="1" x:Name="ClearRows" SelectionMode="None" MaxHeight="370"
                               ItemContainerStyle="{Binding ItemContainerStyle, ElementName=Rows}">
                         <ListView.ItemTemplate>
                             <DataTemplate>
-                                <Grid Padding="12,8,24,8" ColumnDefinitions="36,88,*,*,*" ColumnSpacing="10">
-                                    <CheckBox MinWidth="0" IsChecked="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{Binding Device.Name}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Device.Address}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Device.Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Current}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="4" Text="{Binding Proposal}" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <Grid Padding="12,8,24,8" ColumnDefinitions="88,2*,*,232" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="{Binding Device.Address}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Device.Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Current}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="3" ItemsSource="{Binding Options}" DisplayMemberPath="Label"
+                                                      SelectedItem="{Binding Target, Mode=TwoWay}"
+                                                      AutomationProperties.Name="{Binding Device.Name}" HorizontalAlignment="Stretch" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
                 </Grid>
-                <TextBlock x:Name="HandoffCount" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
             <StackPanel x:Name="ReviewPanel" Visibility="Collapsed" Spacing="12">
                 <TextBlock x:Name="ReworkSummary" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                 <StackPanel x:Name="ReworkTable" Spacing="12">
-                <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
-                              VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                     <Grid RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
-                        <Grid x:Name="SortHeaders" Padding="12,4,24,4" ColumnDefinitions="88,160,116,120,144,144,156,232" ColumnSpacing="8">
+                        <Grid x:Name="SortHeaders" Padding="12,4,24,4" ColumnDefinitions="88,2*,*,232" ColumnSpacing="8">
                             <Grid.Resources>
                                 <Style x:Key="SortHeading" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
                                     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -162,41 +148,25 @@
                             </Grid.Resources>
                             <Button Grid.Column="0" Tag="Address" Style="{StaticResource SortHeading}" Click="SortReview" />
                             <Button Grid.Column="1" Tag="Name" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="2" Tag="Manufacturer" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="3" Tag="OrderNumber" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="4" Tag="Current" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="5" Tag="Proposal" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="6" Tag="Status" Style="{StaticResource SortHeading}" Click="SortReview" />
-                            <Button Grid.Column="7" Tag="Target" Style="{StaticResource SortHeading}" Click="SortReview" />
+                            <Button Grid.Column="2" Tag="Current" Style="{StaticResource SortHeading}" Click="SortReview" />
+                            <Button Grid.Column="3" Tag="Target" Style="{StaticResource SortHeading}" Click="SortReview" />
                         </Grid>
                         <ListView Grid.Row="1" x:Name="Comparisons" SelectionMode="None" MaxHeight="370"
                                   ItemContainerStyle="{Binding ItemContainerStyle, ElementName=Rows}">
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="models:DeviceReviewRow">
-                                    <Grid Padding="12,10,24,10" ColumnDefinitions="88,160,116,120,144,144,156,232" ColumnSpacing="8">
+                                <DataTemplate>
+                                    <Grid Padding="12,10,24,10" ColumnDefinitions="88,2*,*,232" ColumnSpacing="8">
                                         <TextBlock Grid.Column="0" Text="{Binding Device.Address}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Device.Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Device.Manufacturer}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Device.OrderNumber}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Current}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="5" Text="{Binding Proposal}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <Grid Grid.Column="6" ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center">
-                                            <FontIcon Glyph="{Binding Symbol}" FontSize="14" />
-                                            <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
-                                        </Grid>
-                                        <StackPanel Grid.Column="7" Spacing="4">
-                                            <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" PlaceholderText="{Binding Current}"
-                                                      SelectedItem="{Binding Target, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
+                                        <TextBlock Grid.Column="2" Text="{Binding Current}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="3" ItemsSource="{Binding Options}" DisplayMemberPath="Label"
+                                                      SelectedItem="{Binding Target, Mode=TwoWay}"
                                                       AutomationProperties.Name="{Binding Device.Name}" HorizontalAlignment="Stretch" />
-                                            <Button x:Uid="DeviceMapping_Unlock" Click="UnlockRow" Visibility="{x:Bind NeedsUnlock, Mode=OneWay}"
-                                                    HorizontalAlignment="Stretch" Padding="6,3" />
-                                        </StackPanel>
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
                     </Grid>
-                </ScrollViewer>
                 </StackPanel>
                 <InfoBar x:Name="SaveError" x:Uid="DeviceMapping_SaveError" Severity="Error" />
                 <TextBlock x:Name="SaveHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
