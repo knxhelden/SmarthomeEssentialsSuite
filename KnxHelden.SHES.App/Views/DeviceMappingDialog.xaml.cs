@@ -5,8 +5,6 @@ using System.Threading.Tasks;
 using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.App.Components;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
-using KnxHelden.SHES.Models.Enumerations;
-using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Services.Knx;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -64,7 +62,7 @@ public sealed partial class DeviceMappingDialog : ContentDialog
 
     private void Resize(XamlRoot root, XamlRootChangedEventArgs? args)
     {
-        var maxWidth = review?.Rework is { Count: > 0 } ? 1280 : 920;
+        const int maxWidth = 920;
         Form.Width = Math.Clamp(root.Size.Width - 120, 740, maxWidth);
         Viewport.MaxHeight = Math.Clamp(root.Size.Height - 220, 180, 640);
         Viewport.MaxWidth = Math.Clamp(root.Size.Width - 108, 200, maxWidth + 10);
@@ -87,34 +85,20 @@ public sealed partial class DeviceMappingDialog : ContentDialog
     {
         Steps.ShowStep(step);
         PreparationPanel.Visibility = step == MappingStep.Preparation ? Visibility.Visible : Visibility.Collapsed;
-        ClearPanel.Visibility = step == MappingStep.Detection && review != null ? Visibility.Visible : Visibility.Collapsed;
-        DetectionPanel.Visibility = step == MappingStep.Detection && review == null ? Visibility.Visible : Visibility.Collapsed;
+        ClearPanel.Visibility = step == MappingStep.Detection ? Visibility.Visible : Visibility.Collapsed;
         ReviewPanel.Visibility = step == MappingStep.Review ? Visibility.Visible : Visibility.Collapsed;
         if (step != MappingStep.Review) NextButton.Content = startLabel;
         Resize(XamlRoot, null);
-        NextButton.IsEnabled = review != null;
+        NextButton.IsEnabled = true;
         Viewport.ChangeView(0, 0, null, true);
     }
 
     private void DetectionFailed(string key)
     {
-        DetectionProgress.IsIndeterminate = false;
-        Processed.Text = string.Empty;
-        CurrentDevice.Text = Label(key);
+        IncludeAssigned.IsEnabled = true;
+        Notice.Text = Label(key);
         NextButton.Content = Label("Retry");
         NextButton.IsEnabled = true;
-    }
-
-    private void Report(DeviceDetectionProgress value)
-    {
-        DetectionProgress.IsIndeterminate = false;
-        DetectionProgress.Value = value.Completed;
-        Processed.Text = string.Format(Label("Processed"), value.Completed, value.Total);
-        if (value.CurrentDeviceId != null)
-        {
-            var device = selected[value.Completed];
-            CurrentDevice.Text = $"{device.Address}   {device.Name} · {device.Manufacturer} · {device.OrderNumber}";
-        }
     }
 
     private void OpenReview()
@@ -127,28 +111,14 @@ public sealed partial class DeviceMappingDialog : ContentDialog
         ClearTable.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DetectionSummary.Text = string.Format(Label("ClearCount"), count);
         DetectionHint.Text = Label(count > 0 ? "ClearHint" : "NoClear");
-        UpdateHandoff();
         ShowStep(MappingStep.Detection);
-    }
-
-    private void UpdateHandoff()
-    {
-        if (review == null) return;
-        var count = review.SelectedCount;
-        SelectAll.IsChecked = count == 0 ? false : count == review.ClearMatches.Count ? true : null;
-        HandoffCount.Text = string.Format(Label("Handoff"), review.SelectedCount, review.Rows.Count - review.SelectedCount);
-    }
-
-    private void ToggleAll(object sender, RoutedEventArgs args)
-    {
-        if (review != null) review.SelectAllClear(review.SelectedCount != review.ClearMatches.Count);
     }
 
     private void OnReviewChanged()
     {
-        if (review?.Rework == null) { UpdateHandoff(); return; }
+        if (review?.Rework == null) return;
         UpdateAction();
-        if (review.SortColumn is ReviewColumn.Target or ReviewColumn.Status)
+        if (review.SortColumn == ReviewColumn.Target)
             DispatcherQueue.TryEnqueue(UpdateReview);
     }
 
@@ -161,7 +131,7 @@ public sealed partial class DeviceMappingDialog : ContentDialog
     private void UpdateReview()
     {
         if (closed || review == null) return;
-        Comparisons.ItemsSource = review.Visible(null, string.Empty);
+        Comparisons.ItemsSource = review.Visible(string.Empty);
         UpdateAction();
     }
 
@@ -188,12 +158,6 @@ public sealed partial class DeviceMappingDialog : ContentDialog
         UpdateReview();
     }
 
-    private void UnlockRow(object sender, RoutedEventArgs args)
-    {
-        if (sender is not Button { DataContext: DeviceReviewRow row }) return;
-        row.Unlock();
-    }
-
     private async void Start(object sender, RoutedEventArgs args)
     {
         if (closed || run.IsRunning || !NextButton.IsEnabled) return;
@@ -215,7 +179,8 @@ public sealed partial class DeviceMappingDialog : ContentDialog
 
             try
             {
-                preparation.ApplySelected(App.Services.GetRequiredService<IProjectItemRepository>(), review);
+                if (review.PendingCount > 0)
+                    preparation.ApplySelected(App.Services.GetRequiredService<IProjectItemRepository>(), review);
                 Hide();
             }
             catch (Exception ex)
@@ -226,22 +191,18 @@ public sealed partial class DeviceMappingDialog : ContentDialog
             return;
         }
 
-        DetectionProgress.Maximum = selected.Count;
-        DetectionProgress.Value = 0;
-        DetectionProgress.IsIndeterminate = true;
-        Processed.Text = string.Format(Label("Processed"), 0, selected.Count);
-        CurrentDevice.Text = Label("Loading");
-        ShowStep(MappingStep.Detection);
+        NextButton.IsEnabled = false;
+        IncludeAssigned.IsEnabled = false;
         try
         {
             var services = App.Services;
             var projectId = preparation.ProjectId;
-            await run.StartAsync(selected, async (ids, token, progress) =>
+            await run.StartAsync(selected, async (ids, token) =>
             {
                 using var scope = services.CreateScope();
                 var service = scope.ServiceProvider.GetRequiredService<KnxDeviceTypeSuggestionService>();
-                return await service.SuggestAsync(projectId, ids, token, progress);
-            }, Report);
+                return await service.SuggestAsync(projectId, ids, token);
+            });
             if (closed) return;
             OpenReview();
         }

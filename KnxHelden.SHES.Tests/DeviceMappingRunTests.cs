@@ -25,27 +25,27 @@ public sealed class DeviceMappingRunTests
         var run = new DeviceMappingRun();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var task = run.StartAsync([Manual], async (_, _, _) =>
+        var task = run.StartAsync([Manual], async (_, _) =>
         {
             started.SetResult();
             await release.Task;
             return [Match(DeviceType.Switch)];
-        }, _ => { });
+        });
         await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.IsTrue(run.IsRunning);
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
-            run.StartAsync([Manual], (_, _, _) => throw new AssertFailedException(), _ => { }));
+            run.StartAsync([Manual], (_, _) => throw new AssertFailedException()));
         run.Cancel();
         release.SetResult();
         await Assert.ThrowsAsync<OperationCanceledException>(() => task);
         Assert.IsFalse(run.IsRunning);
         Assert.IsEmpty(run.Results);
 
-        await run.StartAsync([Manual], (ids, _, _) =>
+        await run.StartAsync([Manual], (ids, _) =>
         {
             CollectionAssert.AreEqual(new[] { Manual.Id }, ids);
             return Task.FromResult<IReadOnlyList<KnxDeviceTypeSuggestion>>([Match(DeviceType.Switch)]);
-        }, _ => { });
+        });
         Assert.AreEqual(DeviceType.Unknown, run.Results[0].Device.CurrentType);
         Assert.IsTrue(run.Results[0].Device.IsManual);
         Assert.AreEqual(DeviceType.Switch, run.Results[0].Proposal.Type);
@@ -56,12 +56,12 @@ public sealed class DeviceMappingRunTests
     {
         var run = new DeviceMappingRun();
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
-            run.StartAsync([Manual], (_, _, _) => throw new InvalidOperationException(), _ => { }));
+            run.StartAsync([Manual], (_, _) => throw new InvalidOperationException()));
         Assert.IsFalse(run.IsRunning);
         Assert.IsEmpty(run.Results);
-        await run.StartAsync([Manual, Manual with { Id = Guid.NewGuid() }], (_, _, _) =>
+        await run.StartAsync([Manual, Manual with { Id = Guid.NewGuid() }], (_, _) =>
             Task.FromResult<IReadOnlyList<KnxDeviceTypeSuggestion>>(
-                [Match(DeviceType.Switch), Match(DeviceType.DimmingActuator)]), _ => { });
+                [Match(DeviceType.Switch), Match(DeviceType.DimmingActuator)]));
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, run.Results[0].Proposal.Status);
         Assert.AreEqual(DeviceTypeStatus.NoMatch, run.Results[1].Proposal.Status);
     }
