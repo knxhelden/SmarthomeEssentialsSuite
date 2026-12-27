@@ -17,6 +17,8 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
 
     // Match complete words after normalizing punctuation, including Unicode hyphens.
     private static readonly Regex Separators = new(@"[^\p{L}\p{N}]+");
+    internal static string Normalize(string value) => Separators.Replace(value.ToLowerInvariant(), " ").Trim();
+
     private static readonly (DeviceType Type, string[] Names)[] Names =
     [
         (DeviceType.SwitchingActuator, ["schaltaktor", "schalt aktor", "switching actuator", "switch actuator"]),
@@ -56,7 +58,7 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
     public DeviceTypeMatch? Evaluate(DeviceTypeContext context)
     {
         var texts = GetNames(context).OfType<string>()
-            .Select(name => " " + Separators.Replace(name.ToLowerInvariant(), " ") + " ").Distinct().ToArray();
+            .Select(name => " " + Normalize(name) + " ").Distinct().ToArray();
         return Match(texts, Names, DeviceTypeConfidence.High)
             ?? Match(texts, Generic, DeviceTypeConfidence.Low);
     }

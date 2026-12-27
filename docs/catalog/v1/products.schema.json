@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SHES products v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "products"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manufacturerId",
+          "orderNumber",
+          "deviceType"
+        ],
+        "properties": {
+          "manufacturerId": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "orderNumber": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "SwitchingActuator",
+              "DimmingActuator",
+              "BlindActuator",
+              "HeatingActuator",
+              "AnalogActuator",
+              "BinaryInput",
+              "OtherActor",
+              "Switch",
+              "MotionDetector",
+              "OtherSensor",
+              "Visualization",
+              "PowerSupply",
+              "LineAreaCoupler",
+              "IpRouter",
+              "IpInterface",
+              "DaliGateway",
+              "OtherGateway",
+              "WeatherStation",
+              "RoomTemperatureController",
+              "LogicModule",
+              "MultifunctionActuator",
+              "LedController",
+              "SmokeAlarm"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

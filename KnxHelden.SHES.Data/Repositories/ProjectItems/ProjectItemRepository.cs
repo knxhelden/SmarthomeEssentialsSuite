@@ -108,7 +108,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 .ToDictionary(p => (p.ProjectId, p.ExternalId));
             foreach (var group in participants.GroupBy(p => p.DeviceId))
             {
-                var keys = group.Select(p => PersonalProductKey.From(p, p.ProductId != null
+                var keys = group.Select(p => ProductKey.From(p, p.ProductId != null
                     ? p.Product : legacy?.GetValueOrDefault((p.ProjectId, p.ProductRefId)))).Distinct().ToArray();
                 if (keys.Length != 1 || keys[0] is not { } key) continue;
 

@@ -10,7 +10,7 @@ namespace KnxHelden.SHES.Services.Knx;
 internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwareProgramId,
     IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications)
 {
-    public PersonalProductKey? PersonalKey { get; init; }
+    public ProductKey? PersonalKey { get; init; }
 }
 
 internal sealed record DeviceTypeMatch(DeviceType Type, DeviceTypeConfidence Confidence)
@@ -59,7 +59,7 @@ internal sealed class KnxDeviceTypeResolver
     }
 }
 
-internal sealed class PersonalCatalogRule(IReadOnlyDictionary<PersonalProductKey, DeviceType?> entries) : IDeviceTypeRule
+internal sealed class PersonalCatalogRule(IReadOnlyDictionary<ProductKey, DeviceType?> entries) : IDeviceTypeRule
 {
     public DeviceTypeSource Source => DeviceTypeSource.PersonalCatalog;
 

@@ -90,7 +90,7 @@ public sealed partial class EtsProjectReaderTests
     {
         var product = new KnxProductInfo { ManufacturerRefId = "M1", OrderNumber = "001", ExternalId = "P" };
         var participant = new KnxParticipant();
-        PersonalProductKey? Key() => PersonalProductKey.From(participant, product);
+        ProductKey? Key() => ProductKey.From(participant, product);
         var original = Key();
         Assert.IsNotNull(original);
         product.ManufacturerRefId = "M2";

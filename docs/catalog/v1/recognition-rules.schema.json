@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SHES recognition-rules v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "rules"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "deviceType",
+          "specificity",
+          "keywords"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "SwitchingActuator",
+              "DimmingActuator",
+              "BlindActuator",
+              "HeatingActuator",
+              "AnalogActuator",
+              "BinaryInput",
+              "OtherActor",
+              "Switch",
+              "MotionDetector",
+              "OtherSensor",
+              "Visualization",
+              "PowerSupply",
+              "LineAreaCoupler",
+              "IpRouter",
+              "IpInterface",
+              "DaliGateway",
+              "OtherGateway",
+              "WeatherStation",
+              "RoomTemperatureController",
+              "LogicModule",
+              "MultifunctionActuator",
+              "LedController",
+              "SmokeAlarm"
+            ]
+          },
+          "specificity": {
+            "enum": [
+              "specific",
+              "general"
+            ]
+          },
+          "keywords": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[\\p{L}\\p{N} \\p{Pd}]*[\\p{L}\\p{N}][\\p{L}\\p{N} \\p{Pd}]*$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -27,6 +27,8 @@
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxDeviceTypeResolver.cs" Link="Adapters/KnxDeviceTypeResolver.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxDeviceTypeSuggestionService.cs" Link="Adapters/KnxDeviceTypeSuggestionService.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/TextDeviceTypeRule.cs" Link="Adapters/TextDeviceTypeRule.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/OfficialCatalogFormat.cs" Link="Adapters/OfficialCatalogFormat.cs" />
+    <None Include="../docs/catalog/v1/*.json" Link="Catalog/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxRevision.cs" Link="Adapters/KnxRevision.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxReimport.cs" Link="Adapters/KnxReimport.cs" />
   </ItemGroup>

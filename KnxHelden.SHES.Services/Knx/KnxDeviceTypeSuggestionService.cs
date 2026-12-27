@@ -49,7 +49,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             .ToDictionaryAsync(p => p.Id, p => ReadProduct(p), cancellation);
         var byReference = products.Values.ToDictionary(p => p.Product.Id);
         var rules = await db.PersonalProductRules.AsNoTracking().ToDictionaryAsync(
-            r => new PersonalProductKey(r.ManufacturerId, r.OrderNumber), r => r.Type, cancellation);
+            r => new ProductKey(r.ManufacturerId, r.OrderNumber), r => r.Type, cancellation);
         var resolver = new KnxDeviceTypeResolver(new PersonalCatalogRule(rules));
         var applications = await db.KnxApplications.AsNoTracking().Where(a => a.ProjectId == projectId)
             .ToDictionaryAsync(a => a.ExternalId, a => new EtsApplication(a.ExternalId, a.Name,
@@ -116,7 +116,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 issues |= DeviceTypeDataIssue.MissingApplication;
 
             var key = rules.Count == 0
-                ? null : PersonalProductKey.From(participant, stored?.Row);
+                ? null : ProductKey.From(participant, stored?.Row);
             var recommendation = resolver.Resolve(new(product, programId, ids, applications) { PersonalKey = key });
             return new(participant.DeviceId, participant.Id, recommendation, issues);
         }

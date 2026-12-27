@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "manufacturerId": "M-DEMO",
+      "orderNumber": "001",
+      "deviceType": "Switch"
+    },
+    {
+      "manufacturerId": "M-DEMO",
+      "orderNumber": "1",
+      "deviceType": "BinaryInput"
+    },
+    {
+      "manufacturerId": "M-DEMO",
+      "orderNumber": "2104 xx",
+      "deviceType": "OtherSensor"
+    },
+    {
+      "manufacturerId": "M-TEST",
+      "orderNumber": "001",
+      "deviceType": "SmokeAlarm"
+    }
+  ]
+}

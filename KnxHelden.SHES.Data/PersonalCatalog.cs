@@ -12,7 +12,7 @@ namespace KnxHelden.SHES.Data;
 
 public sealed record CatalogEntry(string ManufacturerId, string OrderNumber, DeviceType? Type)
 {
-    internal PersonalProductKey Key() => new(ManufacturerId, OrderNumber);
+    internal ProductKey Key() => new(ManufacturerId, OrderNumber);
 }
 
 public sealed class PersonalCatalog(ShesDbContext db)
@@ -28,12 +28,11 @@ public sealed class PersonalCatalog(ShesDbContext db)
         var products = db.KnxProducts.Where(p => p.ManufacturerRefId != null && p.OrderNumber != null)
             .Select(p => new { p.ManufacturerRefId, p.OrderNumber, p.Name, p.HardwareName, p.ManufacturerName })
             .Distinct().OrderBy(p => p.Name).ThenBy(p => p.ManufacturerName)
-            .AsEnumerable().ToLookup(p => (p.ManufacturerRefId.Trim().ToUpperInvariant(),
-                p.OrderNumber.Trim()));
+            .AsEnumerable().ToLookup(p => ProductKey.Create(p.ManufacturerRefId, p.OrderNumber));
 
         return entry =>
         {
-            var matches = products[(entry.ManufacturerId, entry.OrderNumber)];
+            var matches = products[entry.Key()];
             var manufacturer = manufacturers[entry.ManufacturerId].Concat(matches.Select(p => p.ManufacturerName))
                 .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n) && n != entry.ManufacturerId);
             var product = matches.Select(p => p.Name).Concat(matches.Select(p => p.HardwareName))
@@ -64,9 +63,7 @@ public sealed class PersonalCatalog(ShesDbContext db)
     private static void Validate(CatalogEntry entry)
     {
         if (entry == null ||
-            string.IsNullOrWhiteSpace(entry.ManufacturerId) ||
-            entry.ManufacturerId != entry.ManufacturerId.Trim().ToUpperInvariant() ||
-            string.IsNullOrWhiteSpace(entry.OrderNumber) || entry.OrderNumber != entry.OrderNumber.Trim() ||
+            entry.Key() != ProductKey.Create(entry.ManufacturerId, entry.OrderNumber) ||
             entry.Type is DeviceType t && (t == DeviceType.Unknown || !Enum.IsDefined(t)))
             throw new JsonException();
     }
@@ -100,7 +97,7 @@ public sealed class PersonalCatalog(ShesDbContext db)
     {
         var incoming = ReadBackup(json);
         var existing = Read().ToDictionary(r => r.Key());
-        var seen = new HashSet<PersonalProductKey>();
+        var seen = new HashSet<ProductKey>();
         var changes = new List<Change>();
         foreach (var entry in incoming)
         {
