@@ -64,9 +64,9 @@ public sealed partial class ProjectsView : Page
         actions.Opacity = visible ? 1 : 0;
     }
 
-    private void IgnoreActionsDoubleTap(object sender, DoubleTappedRoutedEventArgs e) => e.Handled = true;
+    private void IgnoreActionsTap(object sender, TappedRoutedEventArgs e) => e.Handled = true;
 
-    private void OpenTile(object sender, DoubleTappedRoutedEventArgs e)
+    private void OpenTile(object sender, TappedRoutedEventArgs e)
     {
         e.Handled = true;
         OpenProject(sender, e);

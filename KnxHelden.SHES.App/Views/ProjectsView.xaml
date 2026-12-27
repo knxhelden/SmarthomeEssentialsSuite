@@ -73,7 +73,7 @@
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="observables:ObservableProject">
-                            <Grid Tag="{x:Bind}" DoubleTapped="OpenTile"
+                            <Grid Tag="{x:Bind}" Tapped="OpenTile"
                                   PointerEntered="TileEntered" PointerExited="TileExited" GotFocus="TileFocusChanged"
                                   LostFocus="TileFocusChanged" MinHeight="224" RowDefinitions="*,Auto" Style="{StaticResource CardPanelStyle}">
                                 <StackPanel Padding="4,12" Spacing="4">
@@ -87,7 +87,7 @@
                                 </StackPanel>
                                 <Grid x:Name="Actions" Grid.Row="1" ColumnDefinitions="*,*,Auto" ColumnSpacing="4"
                                             HorizontalAlignment="Center" Opacity="0" Background="Transparent"
-                                            DoubleTapped="IgnoreActionsDoubleTap">
+                                            Tapped="IgnoreActionsTap">
                                     <Button ContentTemplate="{StaticResource ActionLabelTemplate}" x:Uid="ProjectAction_Edit" Tag="{x:Bind}" Click="EditProject" />
                                     <Button Grid.Column="1" ContentTemplate="{StaticResource ActionLabelTemplate}" x:Uid="ProjectExport" IsEnabled="False" />
                                     <Button Grid.Column="2" x:Uid="ProjectActionsButton" Style="{StaticResource SubtleButtonStyle}">
