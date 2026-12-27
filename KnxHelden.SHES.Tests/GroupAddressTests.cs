@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -8,6 +9,43 @@ namespace KnxHelden.SHES.Tests;
 
 public sealed partial class EtsProjectReaderTests
 {
+    [TestMethod]
+    public void GroupAddressDetailsFollowEachSelectionFromTheFirstClick()
+    {
+        var first = new GroupAddressNode(System.Guid.NewGuid(), "First", "") { IsMainGroup = true };
+        var second = new GroupAddressNode(System.Guid.NewGuid(), "Second", "") { IsMainGroup = true };
+        var heating = new GroupAddressNode(System.Guid.NewGuid(), "Heating", "");
+        var lights = new GroupAddressNode(System.Guid.NewGuid(), "Lights", "");
+        var blinds = new GroupAddressNode(System.Guid.NewGuid(), "Blinds", "");
+        var light = new GroupAddressNode(System.Guid.NewGuid(), "Light", "", "2/1/1");
+        var blind = new GroupAddressNode(System.Guid.NewGuid(), "Blind", "", "2/2/1");
+        first.Children.Add(heating);
+        second.Children.AddRange([lights, blinds]);
+        lights.Children.Add(light);
+        blinds.Children.Add(blind);
+        blind.Associations.Add("Motor");
+
+        static void Check(GroupAddressNode node, string key, params object[] expected)
+        {
+            var details = GroupAddressDetails.FromSelection([node]);
+            Assert.IsNotNull(details);
+            Assert.AreSame(node, details.Node);
+            Assert.AreEqual(key, details.HeaderKey);
+            CollectionAssert.AreEqual(expected, (System.Collections.ICollection)details.Rows);
+        }
+
+        const string middle = "GroupAddresses_Middle";
+        const string addresses = "AppNavigation_GroupAddresses/Content";
+        Check(first, middle, heating);
+        Check(second, middle, lights, blinds);
+        Check(first, middle, heating);
+        Check(second, middle, lights, blinds);
+        Check(lights, addresses, light);
+        Check(blinds, addresses, blind);
+        Check(blind, "GroupAddresses_Associations", "Motor");
+        Assert.IsNull(GroupAddressDetails.FromSelection([]));
+    }
+
     [TestMethod]
     public async Task GroupAddressesListOnlyTheirOwnAndSharedObjects()
     {

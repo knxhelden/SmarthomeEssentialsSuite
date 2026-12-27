@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.App.Messages;
 using KnxHelden.SHES.Data.Repositories;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,26 +25,18 @@ public sealed partial class GroupAddressesView : Page
 
     private void SelectNode(TreeView sender, TreeViewSelectionChangedEventArgs args)
     {
+        var details = GroupAddressDetails.FromSelection(args.AddedItems);
         Save();
-        selected = sender.SelectedItem as GroupAddressNode;
+        selected = details?.Node;
         Editor.Visibility = Tabs.Visibility = selected == null ? Visibility.Collapsed : Visibility.Visible;
         Rows.ItemsSource = null;
-        if (selected == null) return;
+        if (details == null) return;
 
-        NameField.Text = selected.Name ?? "";
-        DescriptionField.Text = selected.Description ?? "";
-        if (selected.IsAddress)
-        {
-            Details.Header = resources.GetString("GroupAddresses_Associations");
-            Rows.ItemTemplate = (DataTemplate)Resources["AssociationTemplate"];
-            Rows.ItemsSource = selected.Associations;
-        }
-        else
-        {
-            Details.Header = resources.GetString(selected.IsMainGroup ? "GroupAddresses_Middle" : "AppNavigation_GroupAddresses/Content");
-            Rows.ItemTemplate = (DataTemplate)Resources["GroupTemplate"];
-            Rows.ItemsSource = selected.IsMainGroup ? selected.MiddleGroups : selected.GroupAddresses;
-        }
+        NameField.Text = details.Node.Name ?? "";
+        DescriptionField.Text = details.Node.Description ?? "";
+        Details.Header = resources.GetString(details.HeaderKey);
+        Rows.ItemTemplate = (DataTemplate)Resources[details.Node.IsAddress ? "AssociationTemplate" : "GroupTemplate"];
+        Rows.ItemsSource = details.Rows;
         Tabs.SelectedItem = Details;
     }
 
