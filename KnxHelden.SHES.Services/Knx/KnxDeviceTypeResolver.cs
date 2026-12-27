@@ -1,13 +1,17 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
 
 internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwareProgramId,
-    IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications);
+    IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications)
+{
+    public PersonalProductKey? PersonalKey { get; init; }
+}
 
 internal sealed record DeviceTypeMatch(DeviceType Type, DeviceTypeConfidence Confidence)
 {
@@ -52,6 +56,19 @@ internal sealed class KnxDeviceTypeResolver
                 return new(best.Type, group.Key, best.Confidence, DeviceTypeStatus.Matched);
         }
         return new(DeviceType.Unknown, DeviceTypeSource.None, DeviceTypeConfidence.None, DeviceTypeStatus.NoMatch);
+    }
+}
+
+internal sealed class PersonalCatalogRule(IReadOnlyDictionary<PersonalProductKey, DeviceType?> entries) : IDeviceTypeRule
+{
+    public DeviceTypeSource Source => DeviceTypeSource.PersonalCatalog;
+
+    public DeviceTypeMatch? Evaluate(DeviceTypeContext context)
+    {
+        if (context.PersonalKey == null || !entries.TryGetValue(context.PersonalKey, out var type)) return null;
+        return type is { } known && known != DeviceType.Unknown && System.Enum.IsDefined(known)
+            ? new(known, DeviceTypeConfidence.High)
+            : DeviceTypeMatch.Conflict;
     }
 }
 

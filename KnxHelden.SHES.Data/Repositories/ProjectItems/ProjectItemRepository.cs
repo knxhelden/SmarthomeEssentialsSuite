@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using KnxHelden.SHES.Models.Observables;
 using KnxHelden.SHES.Models.Entities.Knx;
+using KnxHelden.SHES.Models.Enumerations;
 using System;
 using KnxHelden.SHES.Models.Extensions;
 using System.Collections.Generic;
@@ -57,12 +58,19 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         public void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type)
         {
             if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
+            using var transaction = _dbContext.Database.BeginTransaction();
+            var previous = _dbContext.Devices.AsNoTracking().Where(d => d.Id == id)
+                .Select(d => new { d.Type, d.EtsInactive }).SingleOrDefault()
+                ?? throw new DbUpdateConcurrencyException();
             if (_dbContext.Database.ExecuteSql($"""
                 UPDATE Devices SET Type = {type}, TypeSource = {Models.Enumerations.DeviceTypeSource.Manual},
                     TypeConfidence = NULL, TypeStatus = {Models.Enumerations.DeviceTypeStatus.Matched}
                 WHERE Id = {id}
                 """) != 1)
                 throw new DbUpdateConcurrencyException();
+            if (!previous.EtsInactive && previous.Type != type && type != DeviceType.Unknown)
+                Learn(new Dictionary<Guid, DeviceType> { [id] = type });
+            transaction.Commit();
         }
 
         public void ApplyDeviceTypes(Guid projectId, IReadOnlyList<DeviceTypeUpdate> updates)
@@ -80,7 +88,38 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                     """);
                 if (count != 1) throw new DbUpdateConcurrencyException();
             }
+            Learn(updates.Where(u => u.Source == DeviceTypeSource.Manual && u.Type != DeviceType.Unknown &&
+                u.Type != u.PreviousType).ToDictionary(u => u.Id, u => u.Type));
             transaction.Commit();
+        }
+
+        private void Learn(IReadOnlyDictionary<Guid, DeviceType> changes)
+        {
+            if (changes.Count == 0) return;
+            var ids = changes.Keys.ToArray();
+            var participants = _dbContext.KnxParticipants.AsNoTrackingWithIdentityResolution().Include(p => p.Product)
+                .Where(p => ids.Contains(p.DeviceId)).ToList();
+            // Legacy imports can reference products by ETS ID alone.
+            var missing = participants.Where(p => p.ProductId == null && p.ProductRefId != null).ToArray();
+            var projects = missing.Select(p => p.ProjectId).Distinct().ToArray();
+            var references = missing.Select(p => p.ProductRefId).Distinct().ToArray();
+            var legacy = missing.Length == 0 ? null : _dbContext.KnxProducts.AsNoTracking()
+                .Where(p => projects.Contains(p.ProjectId) && references.Contains(p.ExternalId))
+                .ToDictionary(p => (p.ProjectId, p.ExternalId));
+            foreach (var group in participants.GroupBy(p => p.DeviceId))
+            {
+                var keys = group.Select(p => PersonalProductKey.From(p, p.ProductId != null
+                    ? p.Product : legacy?.GetValueOrDefault((p.ProjectId, p.ProductRefId)))).Distinct().ToArray();
+                if (keys.Length != 1 || keys[0] is not { } key) continue;
+
+                // A conflict stays unresolved even if either decision is repeated later.
+                _dbContext.Database.ExecuteSql($"""
+                    INSERT INTO PersonalProductRules (ManufacturerId, OrderNumber, Variant, Type)
+                    VALUES ({key.ManufacturerId}, {key.OrderNumber}, {key.Variant}, {changes[group.Key]})
+                    ON CONFLICT (ManufacturerId, OrderNumber, Variant) DO UPDATE SET Type = NULL
+                    WHERE PersonalProductRules.Type <> excluded.Type
+                    """);
+            }
         }
 
         public ProjectItem ChangeContainerType(Guid id, Type type)

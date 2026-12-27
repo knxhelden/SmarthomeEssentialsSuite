@@ -954,6 +954,25 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.ToTable("KnxSignalBinding");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.PersonalProductRule", b =>
+                {
+                    b.Property<string>("ManufacturerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrderNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Variant")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ManufacturerId", "OrderNumber", "Variant");
+
+                    b.ToTable("PersonalProductRules");
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Manufacturer", b =>
                 {
                     b.Property<Guid>("Id")

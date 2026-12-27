@@ -17,6 +17,7 @@ namespace KnxHelden.SHES.Data
         public DbSet<KnxSegment> KnxSegments { get; set; }
         public DbSet<KnxAdditionalAddress> KnxAdditionalAddresses { get; set; }
         public DbSet<KnxProductInfo> KnxProducts { get; set; }
+        public DbSet<PersonalProductRule> PersonalProductRules { get; set; }
         public DbSet<KnxApplication> KnxApplications { get; set; }
         public DbSet<KnxInstallation> KnxInstallations { get; set; }
         public DbSet<KnxArea> KnxAreas { get; set; }
@@ -86,6 +87,9 @@ namespace KnxHelden.SHES.Data
         /// </remarks>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<PersonalProductRule>()
+                .HasKey(r => new { r.ManufacturerId, r.OrderNumber, r.Variant });
+
             modelBuilder.Entity<Project>().ToTable("Projects")
                 .HasMany(project => project.Items)
                 .WithOne(item => item.Project)
