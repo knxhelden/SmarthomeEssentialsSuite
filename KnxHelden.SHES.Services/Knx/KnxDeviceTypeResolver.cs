@@ -10,7 +10,7 @@ namespace KnxHelden.SHES.Services.Knx;
 internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwareProgramId,
     IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications)
 {
-    public ProductKey? PersonalKey { get; init; }
+    public ProductKey? Key { get; init; } = ProductKey.Create(Product?.ManufacturerId, Product?.OrderNumber);
 }
 
 internal sealed record DeviceTypeMatch(DeviceType Type, DeviceTypeConfidence Confidence)
@@ -34,8 +34,11 @@ internal sealed class KnxDeviceTypeResolver
     private readonly IGrouping<DeviceTypeSource, IDeviceTypeRule>[] priorities;
 
     public KnxDeviceTypeResolver(params IDeviceTypeRule[] additionalRules)
+        : this(OfficialCatalog.Baseline, additionalRules) { }
+
+    internal KnxDeviceTypeResolver(OfficialCatalog catalog, params IDeviceTypeRule[] additionalRules)
     {
-        priorities = additionalRules.Append(new HardwareDeviceTypeRule()).Append(new TextDeviceTypeRule())
+        priorities = additionalRules.Append(new OfficialProductRule(catalog)).Append(new HardwareDeviceTypeRule()).Append(catalog.Text)
             .GroupBy(rule => rule.Source).OrderBy(group => group.Key).ToArray();
     }
 
@@ -65,7 +68,7 @@ internal sealed class PersonalCatalogRule(IReadOnlyDictionary<ProductKey, Device
 
     public DeviceTypeMatch? Evaluate(DeviceTypeContext context)
     {
-        if (context.PersonalKey == null || !entries.TryGetValue(context.PersonalKey, out var type)) return null;
+        if (context.Key == null || !entries.TryGetValue(context.Key, out var type)) return null;
         return type is { } known && known != DeviceType.Unknown && System.Enum.IsDefined(known)
             ? new(known, DeviceTypeConfidence.High)
             : DeviceTypeMatch.Conflict;

@@ -847,10 +847,11 @@
   <data name="Catalog_Import.Content" xml:space="preserve"><value>JSON importieren</value></data>
   <data name="Catalog_Export.Content" xml:space="preserve"><value>JSON exportieren</value></data>
   <data name="Catalog_Official.Header" xml:space="preserve"><value>Offizieller Katalog und Textregeln</value></data>
-  <data name="Catalog_Unavailable.Text" xml:space="preserve"><value>Kein offizieller Produktkatalog installiert. Version und letzte Prüfung sind nicht verfügbar. 0 offizielle Produkte.</value></data>
+  <data name="Catalog_Unavailable" xml:space="preserve"><value>Kein gültiger Offline-Katalog verfügbar.</value></data>
+  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Katalogversion {0} · Offizielle Produkte {1}</value></data>
   <data name="Catalog_Auto.Header" xml:space="preserve"><value>Automatisch nach Updates suchen</value></data>
   <data name="Catalog_Update.Content" xml:space="preserve"><value>Jetzt prüfen</value></data>
-  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>In SHES integrierte Textregeln (schreibgeschützt)</value></data>
+  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Produkte und Textregeln (schreibgeschützt)</value></data>
   <data name="Catalog_Conflict" xml:space="preserve"><value>Konflikt</value></data>
   <data name="Catalog_All" xml:space="preserve"><value>Alle Gerätetypen</value></data>
   <data name="Catalog_Specific" xml:space="preserve"><value>Spezifisch</value></data>

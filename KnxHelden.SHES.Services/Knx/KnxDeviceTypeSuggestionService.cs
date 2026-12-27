@@ -31,10 +31,14 @@ public sealed record DeviceDetectionProgress(int Completed, int Total, Guid? Cur
 /// <summary>Produces independent proposals without changing the saved project decisions.</summary>
 public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
 {
+    internal CatalogStore Catalog { get; init; } = OfficialCatalog.Local;
+
     public async Task<IReadOnlyList<KnxDeviceTypeSuggestion>> SuggestAsync(Guid projectId,
         IReadOnlyCollection<Guid>? deviceIds = null, CancellationToken cancellation = default,
         IProgress<DeviceDetectionProgress>? progress = null)
     {
+        cancellation.ThrowIfCancellationRequested();
+        var snapshot = Catalog.Snapshot();
         var query = db.KnxParticipants.AsNoTracking()
             .Where(p => p.ProjectId == projectId && !p.Device.EtsInactive);
         if (deviceIds != null)
@@ -50,7 +54,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
         var byReference = products.Values.ToDictionary(p => p.Product.Id);
         var rules = await db.PersonalProductRules.AsNoTracking().ToDictionaryAsync(
             r => new ProductKey(r.ManufacturerId, r.OrderNumber), r => r.Type, cancellation);
-        var resolver = new KnxDeviceTypeResolver(new PersonalCatalogRule(rules));
+        var resolver = new KnxDeviceTypeResolver(snapshot, new PersonalCatalogRule(rules));
         var applications = await db.KnxApplications.AsNoTracking().Where(a => a.ProjectId == projectId)
             .ToDictionaryAsync(a => a.ExternalId, a => new EtsApplication(a.ExternalId, a.Name,
                 a.Number, a.Version, a.MaskVersion, a.ProgramType), cancellation);
@@ -115,14 +119,12 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             if (ids.Any(id => !applications.ContainsKey(id)))
                 issues |= DeviceTypeDataIssue.MissingApplication;
 
-            var key = rules.Count == 0
-                ? null : ProductKey.From(participant, stored?.Row);
-            var recommendation = resolver.Resolve(new(product, programId, ids, applications) { PersonalKey = key });
+            var recommendation = resolver.Resolve(new(product, programId, ids, applications));
             return new(participant.DeviceId, participant.Id, recommendation, issues);
         }
     }
 
-    private sealed record StoredProduct(KnxProductInfo Row, EtsProduct Product, DeviceTypeDataIssue Issues);
+    private sealed record StoredProduct(EtsProduct Product, DeviceTypeDataIssue Issues);
 
     private static StoredProduct ReadProduct(KnxProductInfo row)
     {
@@ -143,7 +145,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             Hardware = new(row.HardwareRefId, row.HardwareName, row.HardwareSerialNumber, row.HardwareVersion,
                 row.BusCurrent, row.IsCoupler, row.IsPowerSupply, row.IsAccessory, programs)
         };
-        return new(row, product, issues);
+        return new(product, issues);
     }
 
     private static T[] ReadList<T>(string? json, DeviceTypeDataIssue issue, ref DeviceTypeDataIssue issues)

@@ -112,9 +112,11 @@
                     <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander>
-            <Expander x:Uid="Catalog_Official" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Expander x:Uid="Catalog_Official" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Expanding="LoadOfficial">
                 <StackPanel Spacing="8">
-                    <TextBlock x:Uid="Catalog_Unavailable" TextWrapping="Wrap" />
+                    <TextBlock x:Name="OfficialSummary" TextWrapping="Wrap" />
+                    <ListView x:Name="OfficialProducts" SelectionMode="None" MaxHeight="220" />
                     <ToggleSwitch x:Uid="Catalog_Auto" IsEnabled="False" />
                     <Button x:Uid="Catalog_Update" IsEnabled="False" />
                     <TextBlock x:Uid="Catalog_Builtin" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />

@@ -57,4 +57,12 @@ Test-Json -Path docs/catalog/v1/recognition-rules.json -SchemaFile docs/catalog/
 dotnet test KnxHelden.SHES.Tests -m:1 --filter "FullyQualifiedName~OfficialCatalogFormatTests|FullyQualifiedName~StoredVersionsShareOfficialKey"
 ```
 
-Die Pflege im offiziellen Repository folgt in #57, die gemeinsame Veröffentlichung in #58, die Offline-Integration in #59 und die Aktualisierung in #60.
+## Veröffentlichung und Offline-Betrieb
+
+KNXHelden pflegt die Quelldaten separat im privaten Pflegeordner. Das PowerShell-Skript `Release.ps1 -Build` prüft die Daten und erzeugt eine fortlaufend nummerierte Ausgabe. Nur deren Ordner `catalog` gehört auf den Webspace. Zuerst die beiden Dateien unter `v1/` und die Schemas übertragen, zuletzt [manifest.json](https://shes.knx-helden.de/catalog/manifest.json). Die Übertragung muss die Bytes unverändert lassen. Das Manifest enthält `catalogVersion`, `publishedAt` und unter `files` für jeden Dateinamen die Felder `schemaVersion`, `count`, `url` und `sha256`. Die Prüfsummen erkennen Abweichungen vom Manifest. In dieser Entwicklungsfassung fehlt ein kryptografischer Herkunftsnachweis.
+
+Die [Offline-Basis](../../KnxHelden.SHES.Services/Knx/Catalog) enthält das Manifest und die beiden zugehörigen Datendateien als eingebettete Ressourcen. Bei einer neuen Basis alle drei Dateien zusammen ersetzen. Die Beispiele unter `docs/catalog/v1` bleiben ausschließlich Testdaten.
+
+Für einen lokalen Test eine höhere Ausgabe unter `%LOCALAPPDATA%\SHES\catalog` ablegen. Das Manifest liegt direkt im Katalogordner, die Daten in `v1`. Bei der nächsten manuell gestarteten Prüfung oder beim Öffnen der Katalogansicht prüft SHES die Version. Nur ein vollständiges, geprüftes Paar ersetzt den bisherigen Stand. Laufende Prüfungen behalten ihren Stand. Bei Fehlern bleibt im laufenden Prozess der letzte gültige Stand erhalten. Nach einem Neustart steht mindestens die eingebettete Basis zur Verfügung. Bei einem Rollback den früheren Inhalt als neue, höhere Version ausgeben.
+
+SHES verwendet dafür kein Netzwerk. Der Online-Abruf ist Teil von #60.

@@ -46,15 +46,31 @@ public sealed partial class SettingsView
     private void FilterType(object sender, SelectionChangedEventArgs e) => ShowRules();
     private void FilterText(object sender, TextChangedEventArgs e) => ShowRules();
 
+    private OfficialCatalog? official;
+
+    private void LoadOfficial(Expander sender, ExpanderExpandingEventArgs args)
+    {
+        official = OfficialCatalog.Current;
+        ShowRules();
+    }
+
     private void ShowRules()
     {
-        if (TextRules == null || TypeFilter.SelectedIndex < 0) return;
-        var rules = RecognitionRule.BuiltIn.ToArray();
-        var rows = rules.Where(r => TypeFilter.SelectedIndex == 0 || r.Type == types[TypeFilter.SelectedIndex - 1])
-            .Select(r => $"{TypeName(r.Type)} · {Label(r.Specific ? "Specific" : "Generic")} · {r.Id}\n{r.Terms}")
-            .Where(s => s.Contains(TextSearch.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToArray();
+        if (TextRules == null || TypeFilter.SelectedIndex < 0 || official == null) return;
+        bool Filter(DeviceType type) => TypeFilter.SelectedIndex == 0 || type == types[TypeFilter.SelectedIndex - 1];
+        bool Matches(string text) => text.Contains(TextSearch.Text.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        OfficialSummary.Text = official.Version == 0 ? Label("Unavailable")
+            : string.Format(Label("VersionSummary"), official.Version, official.Products.Count);
+        var products = official.Products.Where(p => Filter(p.Value))
+            .Select(p => $"{p.Key.ManufacturerId} · {p.Key.OrderNumber} · {TypeName(p.Value)}")
+            .Where(Matches).Order().ToArray();
+        OfficialProducts.ItemsSource = products;
+        OfficialProducts.Visibility = products.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var rows = official.Rules.Where(r => Filter(r.DeviceType))
+            .Select(r => $"{TypeName(r.DeviceType)} · {Label(r.Specificity == RuleSpecificity.Specific ? "Specific" : "Generic")} · {r.Id}\n{string.Join(", ", r.Keywords)}")
+            .Where(Matches).ToArray();
         TextRules.ItemsSource = rows;
-        RuleCount.Text = string.Format(Label("Count"), rows.Length, rules.Length);
+        RuleCount.Text = string.Format(Label("Count"), rows.Length, official.Rules.Count);
     }
 
     private PersonalRuleRow Row(CatalogEntry entry)

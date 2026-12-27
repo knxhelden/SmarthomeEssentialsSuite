@@ -1,0 +1,18 @@
+{
+  "catalogVersion": 1,
+  "publishedAt": "2026-12-27T19:43:06.4365404+00:00",
+  "files": {
+    "products.json": {
+      "schemaVersion": 1,
+      "count": 0,
+      "url": "https://shes.knx-helden.de/catalog/v1/products.json",
+      "sha256": "8b1b5cbb791fce01ebaafbcdb84518789a657b2416d53f6c50d21bf1395d3be7"
+    },
+    "recognition-rules.json": {
+      "schemaVersion": 1,
+      "count": 23,
+      "url": "https://shes.knx-helden.de/catalog/v1/recognition-rules.json",
+      "sha256": "998eac2cb145adebfa2e2aa5ac8161706fa851efe5b9226ed42fd2f4e8480999"
+    }
+  }
+}

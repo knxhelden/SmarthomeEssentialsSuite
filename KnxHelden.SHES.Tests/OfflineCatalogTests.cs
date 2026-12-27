@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Models.Enumerations;
+using KnxHelden.SHES.Services.Knx;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace KnxHelden.SHES.Tests;
+
+internal sealed class TemporaryCatalog : IDisposable
+{
+    private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("shes-catalog-");
+    public CatalogStore Store { get; }
+    public string Products => Path.Combine(root.FullName, "v1", "products.json");
+    public string Rules => Path.Combine(root.FullName, "v1", "recognition-rules.json");
+    public string Manifest => Path.Combine(root.FullName, "manifest.json");
+
+    public TemporaryCatalog()
+    {
+        root.CreateSubdirectory("v1");
+        Store = new(root.FullName);
+    }
+
+    public void Publish(int version, string products, string rules)
+    {
+        File.WriteAllText(Products, products);
+        File.WriteAllText(Rules, rules);
+        object Metadata(string path, string key) => new
+        {
+            schemaVersion = 1,
+            count = JsonNode.Parse(File.ReadAllText(path))![key]!.AsArray().Count,
+            url = "https://shes.knx-helden.de/catalog/v1/" + Path.GetFileName(path),
+            sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
+        };
+        File.WriteAllText(Manifest, JsonSerializer.Serialize(new
+        {
+            catalogVersion = version,
+            publishedAt = DateTimeOffset.UtcNow,
+            files = new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["products.json"] = Metadata(Products, "products"),
+                ["recognition-rules.json"] = Metadata(Rules, "rules")
+            }
+        }));
+    }
+
+    public void Dispose() => root.Delete(true);
+}
+
+[TestClass]
+public sealed class OfflineCatalogTests
+{
+    [TestMethod]
+    public void EmbeddedReleaseContainsAllOriginalRules()
+    {
+        using var temp = new TemporaryCatalog();
+        var catalog = temp.Store.Snapshot();
+        Assert.AreSame(OfficialCatalog.Baseline, catalog);
+        Assert.AreEqual(1, catalog.Version);
+        Assert.AreEqual(20, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.Specific));
+        Assert.AreEqual(3, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.General));
+        Assert.AreEqual(96, catalog.Rules.Sum(r => r.Keywords.Count));
+        Assert.IsEmpty(catalog.Products);
+    }
+
+    [TestMethod]
+    public void InvalidPairsNeverReplaceTheLastValidCatalog()
+    {
+        using var temp = new TemporaryCatalog();
+        var products = OfficialCatalogFormatTests.Read("products");
+        var rules = OfficialCatalogFormatTests.Read("recognition-rules");
+        File.WriteAllText(temp.Manifest, "{");
+        Assert.AreSame(OfficialCatalog.Baseline, temp.Store.Snapshot());
+        temp.Publish(2, products, rules);
+        var good = temp.Store.Snapshot();
+        Assert.AreEqual(2, good.Version);
+        temp.Publish(3, products, rules);
+        File.Delete(temp.Products);
+        Assert.AreSame(good, temp.Store.Snapshot());
+        temp.Publish(3, products, rules);
+        File.AppendAllText(temp.Rules, " ");
+        Assert.AreSame(good, temp.Store.Snapshot());
+        temp.Publish(3, products, rules.Replace("DimmingActuator", "Unknown"));
+        Assert.AreSame(good, temp.Store.Snapshot());
+        temp.Publish(3, products.Replace("Switch", "Unknown"), rules);
+        Assert.AreSame(good, temp.Store.Snapshot());
+        temp.Publish(3, products, rules);
+        File.WriteAllText(temp.Manifest, File.ReadAllText(temp.Manifest).Replace("\"count\":4", "\"count\":9"));
+        Assert.AreSame(good, temp.Store.Snapshot());
+        temp.Publish(1, products, rules);
+        Assert.AreSame(good, temp.Store.Snapshot());
+    }
+}
+
+public sealed partial class EtsProjectReaderTests
+{
+    [TestMethod]
+    public async Task ArticleAndRuleChangesOnlyAffectNewSuggestions()
+    {
+        using var temp = new TemporaryCatalog();
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var file = ReadRevision();
+        var product = file.Project.Products.Single() with
+        {
+            ManufacturerId = "M-DEMO", OrderNumber = "001", Name = "Testwippe",
+            CatalogItems = [], Hardware = null
+        };
+        var id = await InsertRevision(db, file with { Project = file.Project with { Products = [product] } });
+        var service = new KnxDeviceTypeSuggestionService(db) { Catalog = temp.Store };
+        async Task<DeviceTypeResolution> Suggest() => (await service.SuggestAsync(id)).Single().Recommendation;
+        var products = OfficialCatalogFormatTests.Read("products");
+        var rules = OfficialCatalogFormatTests.Read("recognition-rules");
+        temp.Publish(2, products, rules);
+        var original = await Suggest();
+        Assert.AreEqual(DeviceTypeSource.OfficialCatalog, original.Source);
+        Assert.AreEqual(DeviceType.Switch, original.Type);
+
+        var personal = new PersonalCatalog(db);
+        var entry = new CatalogEntry("M-DEMO", "001", DeviceType.BinaryInput);
+        personal.Apply([new(null, entry)]);
+        Assert.AreEqual(DeviceTypeSource.PersonalCatalog, (await Suggest()).Source);
+        personal.Apply([new(entry, entry with { Type = null })]);
+        Assert.AreEqual(DeviceTypeStatus.Ambiguous, (await Suggest()).Status);
+        personal.Delete(personal.Read().Single());
+        const string empty = """{"schemaVersion":1,"products":[]}""";
+        temp.Publish(3, empty, rules);
+        var pending = await Suggest();
+        Assert.AreEqual(DeviceTypeStatus.NoMatch, pending.Status);
+        temp.Publish(4, empty, rules.Replace("Dimmaktor", "Testwippe"));
+        var updated = await Suggest();
+        Assert.AreEqual(DeviceTypeSource.Text, updated.Source);
+        Assert.AreEqual(DeviceType.DimmingActuator, updated.Type);
+        Assert.AreEqual(DeviceTypeStatus.NoMatch, pending.Status);
+        Assert.AreEqual(DeviceType.Switch, original.Type);
+        Assert.AreEqual(DeviceType.Unknown, (await db.Devices.SingleAsync()).Type);
+    }
+}

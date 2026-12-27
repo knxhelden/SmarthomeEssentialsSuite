@@ -847,10 +847,11 @@
   <data name="Catalog_Import.Content" xml:space="preserve"><value>Import JSON</value></data>
   <data name="Catalog_Export.Content" xml:space="preserve"><value>Export JSON</value></data>
   <data name="Catalog_Official.Header" xml:space="preserve"><value>Official catalog and text rules</value></data>
-  <data name="Catalog_Unavailable.Text" xml:space="preserve"><value>No official product catalog installed. Version and last check unavailable. 0 official products.</value></data>
+  <data name="Catalog_Unavailable" xml:space="preserve"><value>No valid offline catalog available.</value></data>
+  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Catalog version {0} · Official products {1}</value></data>
   <data name="Catalog_Auto.Header" xml:space="preserve"><value>Check for updates automatically</value></data>
   <data name="Catalog_Update.Content" xml:space="preserve"><value>Check now</value></data>
-  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Built-in SHES text rules (read-only)</value></data>
+  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Products and text rules (read-only)</value></data>
   <data name="Catalog_Conflict" xml:space="preserve"><value>Conflict</value></data>
   <data name="Catalog_All" xml:space="preserve"><value>All device types</value></data>
   <data name="Catalog_Specific" xml:space="preserve"><value>Specific</value></data>
