@@ -839,4 +839,36 @@
   <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Gruppenadressen</value></data>
   <data name="GroupAddresses_Middle" xml:space="preserve"><value>Mittelgruppen</value></data>
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Assoziationen</value></data>
+  <data name="Catalog_Title.Text" xml:space="preserve"><value>ETS-Gerätetypen</value></data>
+  <data name="Catalog_Personal.Header" xml:space="preserve"><value>Persönliche Produktzuordnungen</value></data>
+  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Aus manuellen Entscheidungen gelernte Regeln gelten projektübergreifend für dieselbe Hersteller-ID und Artikelnummer. Änderungen wirken ab der nächsten Erkennung. Gespeicherte Geräte und offene Ergebnisse bleiben unverändert.</value></data>
+  <data name="Catalog_Search.PlaceholderText" xml:space="preserve"><value>Begriff oder Gerätetyp suchen</value></data>
+  <data name="Catalog_Delete.Content" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Catalog_Import.Content" xml:space="preserve"><value>JSON importieren</value></data>
+  <data name="Catalog_Export.Content" xml:space="preserve"><value>JSON exportieren</value></data>
+  <data name="Catalog_Official.Header" xml:space="preserve"><value>Offizieller Katalog und Textregeln</value></data>
+  <data name="Catalog_Unavailable.Text" xml:space="preserve"><value>Kein offizieller Produktkatalog installiert. Version und letzte Prüfung sind nicht verfügbar. 0 offizielle Produkte.</value></data>
+  <data name="Catalog_Auto.Header" xml:space="preserve"><value>Automatisch nach Updates suchen</value></data>
+  <data name="Catalog_Update.Content" xml:space="preserve"><value>Jetzt prüfen</value></data>
+  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>In SHES integrierte Textregeln (schreibgeschützt)</value></data>
+  <data name="Catalog_Conflict" xml:space="preserve"><value>Konflikt</value></data>
+  <data name="Catalog_All" xml:space="preserve"><value>Alle Gerätetypen</value></data>
+  <data name="Catalog_Specific" xml:space="preserve"><value>Spezifisch</value></data>
+  <data name="Catalog_Generic" xml:space="preserve"><value>Allgemein</value></data>
+  <data name="Catalog_Count" xml:space="preserve"><value>{0} von {1} Regeln</value></data>
+  <data name="Catalog_Invalid" xml:space="preserve"><value>Ungültiger persönlicher Katalog. Bitte Dateiformat, Artikelnummern und Gerätetypen prüfen.</value></data>
+  <data name="Catalog_Error" xml:space="preserve"><value>Vorgang fehlgeschlagen. Katalog neu öffnen und erneut versuchen.</value></data>
+  <data name="Catalog_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Catalog_Choose" xml:space="preserve"><value>Gerätetyp auswählen</value></data>
+  <data name="Catalog_DeleteTitle" xml:space="preserve"><value>Persönliche Regel löschen?</value></data>
+  <data name="Catalog_ConfirmDelete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Catalog_Unchanged" xml:space="preserve"><value>Keine Änderungen.</value></data>
+  <data name="Catalog_Summary" xml:space="preserve"><value>Neue Regeln {0} · Geänderte Regeln {1}</value></data>
+  <data name="Catalog_Preview" xml:space="preserve"><value>Import prüfen</value></data>
+  <data name="Catalog_Apply" xml:space="preserve"><value>Übernehmen</value></data>
+  <data name="Catalog_Imported" xml:space="preserve"><value>Persönliche Regeln importiert.</value></data>
+  <data name="Catalog_Exported" xml:space="preserve"><value>Persönliche Regeln exportiert.</value></data>
+  <data name="Catalog_NoManufacturer" xml:space="preserve"><value>Unbekannter Hersteller</value></data>
+  <data name="Catalog_NoProduct" xml:space="preserve"><value>Unbekanntes Produkt</value></data>
+  <data name="Catalog_Article" xml:space="preserve"><value>Art.-Nr.</value></data>
 </root>

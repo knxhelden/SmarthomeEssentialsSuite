@@ -86,7 +86,7 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
-    public void PersonalKeysRequireUnambiguousProductAndSeparateVariants()
+    public void PersonalKeysOnlyRequireManufacturerAndOrderNumber()
     {
         var product = new KnxProductInfo { ManufacturerRefId = "M1", OrderNumber = "001", ExternalId = "P" };
         var participant = new KnxParticipant();
@@ -102,18 +102,17 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreNotEqual(original, Key());
         product.OrderNumber = " ";
         Assert.IsNull(Key());
-        product.OrderNumber = "001";
+        product.OrderNumber = " 001 ";
+        product.ManufacturerRefId = " m1 ";
+        product.ExternalId = "DifferentProduct";
+        product.HardwareRefId = "H";
+        product.HardwareVersion = "2";
         product.HardwareProgramsJson = """
             [{"Id":"HP1","ApplicationIds":["A"]},{"Id":"HP2","ApplicationIds":["B"]}]
             """;
-        Assert.IsNull(Key());
-        participant.HardwareProgramRefId = "HP1";
-        var first = Key();
-        Assert.IsNotNull(first);
+        Assert.AreEqual(original, Key());
         participant.HardwareProgramRefId = "HP2";
-        Assert.IsNotNull(Key());
-        Assert.AreNotEqual(first, Key());
         participant.ApplicationRefIds = ["A"];
-        Assert.IsNull(Key());
+        Assert.AreEqual(original, Key());
     }
 }

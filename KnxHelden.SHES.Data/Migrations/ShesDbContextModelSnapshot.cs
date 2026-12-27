@@ -962,13 +962,10 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("OrderNumber")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Variant")
-                        .HasColumnType("TEXT");
-
                     b.Property<int?>("Type")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("ManufacturerId", "OrderNumber", "Variant");
+                    b.HasKey("ManufacturerId", "OrderNumber");
 
                     b.ToTable("PersonalProductRules");
                 });

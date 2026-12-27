@@ -64,7 +64,7 @@ public sealed partial class EtsProjectReaderTests
         var review = await Detect(preparation);
         var automatic = review.ClearMatches.Single();
         Assert.AreEqual(open.Id, automatic.Device.Id);
-        // The second device already taught the catalog this exact variant.
+        // The second device already taught the catalog this manufacturer and order number.
         Assert.AreEqual(DeviceTypeSource.PersonalCatalog, automatic.Comparison.Proposal.Source);
         Assert.AreEqual(DeviceType.Switch, automatic.Target.Type);
         automatic.Target = automatic.Options.Single(o => o.Type == DeviceType.SmokeAlarm);

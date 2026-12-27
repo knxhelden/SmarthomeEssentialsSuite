@@ -49,6 +49,7 @@ namespace KnxHelden.SHES.App.Views
         {
             ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
             this.InitializeComponent();
+            InitializeCatalog();
         }
     }
 }

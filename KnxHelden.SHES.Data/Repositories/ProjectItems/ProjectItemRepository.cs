@@ -114,9 +114,9 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 
                 // A conflict stays unresolved even if either decision is repeated later.
                 _dbContext.Database.ExecuteSql($"""
-                    INSERT INTO PersonalProductRules (ManufacturerId, OrderNumber, Variant, Type)
-                    VALUES ({key.ManufacturerId}, {key.OrderNumber}, {key.Variant}, {changes[group.Key]})
-                    ON CONFLICT (ManufacturerId, OrderNumber, Variant) DO UPDATE SET Type = NULL
+                    INSERT INTO PersonalProductRules (ManufacturerId, OrderNumber, Type)
+                    VALUES ({key.ManufacturerId}, {key.OrderNumber}, {changes[group.Key]})
+                    ON CONFLICT (ManufacturerId, OrderNumber) DO UPDATE SET Type = NULL
                     WHERE PersonalProductRules.Type <> excluded.Type
                     """);
             }

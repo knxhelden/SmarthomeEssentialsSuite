@@ -88,7 +88,7 @@ namespace KnxHelden.SHES.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<PersonalProductRule>()
-                .HasKey(r => new { r.ManufacturerId, r.OrderNumber, r.Variant });
+                .HasKey(r => new { r.ManufacturerId, r.OrderNumber });
 
             modelBuilder.Entity<Project>().ToTable("Projects")
                 .HasMany(project => project.Items)

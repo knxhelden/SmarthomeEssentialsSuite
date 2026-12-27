@@ -71,6 +71,65 @@
                 </ComboBox>
             </toolkit:SettingsCard>
 
+            <TextBlock x:Uid="Catalog_Title" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+            <Expander x:Uid="Catalog_Personal" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Expanding="LoadPersonal">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="Catalog_Hint" TextWrapping="Wrap" />
+                    <TextBox x:Name="PersonalSearch" x:Uid="Catalog_Search" TextChanged="FilterPersonal" />
+                    <ListView x:Name="PersonalList" MaxHeight="360" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="8,0" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:PersonalRuleRow">
+                                <Grid Margin="0,8" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3*" />
+                                        <ColumnDefinition Width="2*" MaxWidth="300" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Subtitle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                              AutomationProperties.Name="{x:Bind Title}"
+                                              DataContextChanged="BindPersonalType" />
+                                    <Button Grid.Column="2" x:Uid="Catalog_Delete" VerticalAlignment="Center" Click="DeletePersonal" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="PersonalCount" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Uid="Catalog_Import" Click="ImportPersonal" />
+                        <Button x:Uid="Catalog_Export" Click="ExportPersonal" />
+                    </StackPanel>
+                    <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander>
+            <Expander x:Uid="Catalog_Official" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="Catalog_Unavailable" TextWrapping="Wrap" />
+                    <ToggleSwitch x:Uid="Catalog_Auto" IsEnabled="False" />
+                    <Button x:Uid="Catalog_Update" IsEnabled="False" />
+                    <TextBlock x:Uid="Catalog_Builtin" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBox x:Name="TextSearch" x:Uid="Catalog_Search" TextChanged="FilterText" />
+                    <ComboBox x:Name="TypeFilter" SelectionChanged="FilterType" />
+                    <TextBlock x:Name="RuleCount" />
+                    <ListView x:Name="TextRules" SelectionMode="None" MaxHeight="300">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,6" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Expander>
             <TextBlock x:Uid="Settings_About" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
             <toolkit:SettingsExpander
                         Margin="0,0,0,24"

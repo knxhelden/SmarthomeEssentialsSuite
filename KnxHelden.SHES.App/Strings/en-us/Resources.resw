@@ -839,4 +839,36 @@
   <data name="AppNavigation_GroupAddresses.Content" xml:space="preserve"><value>Group addresses</value></data>
   <data name="GroupAddresses_Middle" xml:space="preserve"><value>Middle groups</value></data>
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Associations</value></data>
+  <data name="Catalog_Title.Text" xml:space="preserve"><value>ETS device types</value></data>
+  <data name="Catalog_Personal.Header" xml:space="preserve"><value>Personal product mappings</value></data>
+  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Rules learned from manual decisions apply across projects to the same manufacturer ID and order number. Changes take effect on the next detection run. Saved devices and open results remain unchanged.</value></data>
+  <data name="Catalog_Search.PlaceholderText" xml:space="preserve"><value>Search by term or device type</value></data>
+  <data name="Catalog_Delete.Content" xml:space="preserve"><value>Delete</value></data>
+  <data name="Catalog_Import.Content" xml:space="preserve"><value>Import JSON</value></data>
+  <data name="Catalog_Export.Content" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Catalog_Official.Header" xml:space="preserve"><value>Official catalog and text rules</value></data>
+  <data name="Catalog_Unavailable.Text" xml:space="preserve"><value>No official product catalog installed. Version and last check unavailable. 0 official products.</value></data>
+  <data name="Catalog_Auto.Header" xml:space="preserve"><value>Check for updates automatically</value></data>
+  <data name="Catalog_Update.Content" xml:space="preserve"><value>Check now</value></data>
+  <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Built-in SHES text rules (read-only)</value></data>
+  <data name="Catalog_Conflict" xml:space="preserve"><value>Conflict</value></data>
+  <data name="Catalog_All" xml:space="preserve"><value>All device types</value></data>
+  <data name="Catalog_Specific" xml:space="preserve"><value>Specific</value></data>
+  <data name="Catalog_Generic" xml:space="preserve"><value>Generic</value></data>
+  <data name="Catalog_Count" xml:space="preserve"><value>{0} of {1} rules</value></data>
+  <data name="Catalog_Invalid" xml:space="preserve"><value>Invalid personal catalog. Check the file format, order numbers and device types.</value></data>
+  <data name="Catalog_Error" xml:space="preserve"><value>Operation failed. Reopen the catalog and try again.</value></data>
+  <data name="Catalog_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Catalog_Choose" xml:space="preserve"><value>Select device type</value></data>
+  <data name="Catalog_DeleteTitle" xml:space="preserve"><value>Delete personal rule?</value></data>
+  <data name="Catalog_ConfirmDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Catalog_Unchanged" xml:space="preserve"><value>No changes.</value></data>
+  <data name="Catalog_Summary" xml:space="preserve"><value>New rules {0} · Updated rules {1}</value></data>
+  <data name="Catalog_Preview" xml:space="preserve"><value>Review import</value></data>
+  <data name="Catalog_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Catalog_Imported" xml:space="preserve"><value>Personal rules imported.</value></data>
+  <data name="Catalog_Exported" xml:space="preserve"><value>Personal rules exported.</value></data>
+  <data name="Catalog_NoManufacturer" xml:space="preserve"><value>Unknown manufacturer</value></data>
+  <data name="Catalog_NoProduct" xml:space="preserve"><value>Unknown product</value></data>
+  <data name="Catalog_Article" xml:space="preserve"><value>Order no.</value></data>
 </root>

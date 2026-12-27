@@ -18,9 +18,9 @@ Die vorhandenen Tests prüfen unter anderem Teilbaumauswahl, Rückkehr zum Ausga
 
 ## Ergänzung zu #56
 
-Seit #56 hat die manuelle Zuordnung des zweiten Geräts im obigen Test Vorrang vor dem Produktnamen „Dimmaktor“. Das erste Gerät erhält deshalb beim nächsten Start den Vorschlag „Schalter / Taster“ aus dem persönlichen Katalog. Bei Abbruch oder Speicherfehler bleibt diese Regel bestehen. Nach erfolgreicher Übernahme der abweichenden Zuordnung erkennt SHES einen Konflikt und setzt die automatische Zuordnung dieser Variante aus.
+Seit #56 hat die manuelle Zuordnung des zweiten Geräts im obigen Test Vorrang vor dem Produktnamen „Dimmaktor“. Das erste Gerät erhält deshalb beim nächsten Start den Vorschlag „Schalter / Taster“ aus dem persönlichen Katalog. Bei Abbruch oder Speicherfehler bleibt diese Regel bestehen. Nach erfolgreicher Übernahme der abweichenden Zuordnung erkennt SHES einen Konflikt und setzt die automatische Zuordnung für diese Kombination aus Hersteller-ID und Artikelnummer aus.
 
-Für einen projektübergreifenden Test in einem separaten Testprofil dieselbe ETS-Produktvariante in zwei Projekte importieren. In Projekt A den Typ manuell ändern, speichern und SHES neu starten. In Projekt B den Wizard starten, den Vorschlag prüfen und abbrechen. Das Gerät in B muss unverändert bleiben. Erst nach erneutem Start und Übernehmen darf sich sein Typ ändern.
+Für einen projektübergreifenden Test in einem separaten Testprofil zwei Produkte mit gleicher Hersteller-ID und Artikelnummer, aber unterschiedlichen Hardware- oder Applikationsversionen in getrennte Projekte importieren. In Projekt A den Typ manuell ändern, speichern und SHES neu starten. In Projekt B den Wizard starten, den Vorschlag prüfen und abbrechen. Das Gerät in B muss unverändert bleiben. Erst nach erneutem Start und Übernehmen darf sich sein Typ ändern.
 
 ## Manuelle WinUI-Abnahme
 

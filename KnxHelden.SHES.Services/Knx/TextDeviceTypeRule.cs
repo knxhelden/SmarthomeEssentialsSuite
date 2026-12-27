@@ -6,6 +6,11 @@ using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
 
+public sealed record RecognitionRule(string Id, DeviceType Type, bool Specific, string Terms)
+{
+    public static IEnumerable<RecognitionRule> BuiltIn => TextDeviceTypeRule.Describe();
+}
+
 internal sealed class TextDeviceTypeRule : IDeviceTypeRule
 {
     public DeviceTypeSource Source => DeviceTypeSource.Text;
@@ -43,6 +48,10 @@ internal sealed class TextDeviceTypeRule : IDeviceTypeRule
         (DeviceType.OtherSensor, ["sensor", "temperatursensor", "helligkeitssensor"]),
         (DeviceType.OtherGateway, ["gateway"])
     ];
+
+    internal static IEnumerable<RecognitionRule> Describe() =>
+        Names.Select(r => new RecognitionRule($"builtin.specific.{r.Type}", r.Type, true, string.Join(", ", r.Names)))
+            .Concat(Generic.Select(r => new RecognitionRule($"builtin.generic.{r.Type}", r.Type, false, string.Join(", ", r.Names))));
 
     public DeviceTypeMatch? Evaluate(DeviceTypeContext context)
     {
