@@ -59,6 +59,12 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             .ToDictionaryAsync(a => a.ExternalId, a => new EtsApplication(a.ExternalId, a.Name,
                 a.Number, a.Version, a.MaskVersion, a.ProgramType), cancellation);
 
+        var objects = (await query.SelectMany(p => p.Objects)
+            .Where(o => o.ChannelId != null && o.Communication != false && (o.Write == true || o.Transmit == true))
+            .Select(o => new { o.ParticipantId, Evidence = new ObjectEvidence(o.ChannelId, o.FunctionText,
+                o.Name, o.Communication, o.Write, o.Transmit) })
+            .ToListAsync(cancellation)).ToLookup(o => o.ParticipantId, o => o.Evidence);
+
         var results = new List<KnxDeviceTypeSuggestion>(participants.Count);
         for (var index = 0; index < targets.Length; index++)
         {
@@ -119,7 +125,10 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             if (ids.Any(id => !applications.ContainsKey(id)))
                 issues |= DeviceTypeDataIssue.MissingApplication;
 
-            var recommendation = resolver.Resolve(new(product, programId, ids, applications));
+            var recommendation = resolver.Resolve(new(product, programId, ids, applications)
+            {
+                Objects = objects[participant.Id]
+            });
             return new(participant.DeviceId, participant.Id, recommendation, issues);
         }
     }

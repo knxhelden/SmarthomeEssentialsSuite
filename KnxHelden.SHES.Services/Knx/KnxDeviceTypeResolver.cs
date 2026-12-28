@@ -11,6 +11,7 @@ internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwarePr
     IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications)
 {
     public ProductKey? Key { get; init; } = ProductKey.Create(Product?.ManufacturerId, Product?.OrderNumber);
+    public IEnumerable<ObjectEvidence> Objects { get; init; } = [];
 }
 
 internal sealed record DeviceTypeMatch(DeviceType Type, DeviceTypeConfidence Confidence)
@@ -39,6 +40,7 @@ internal sealed class KnxDeviceTypeResolver
     internal KnxDeviceTypeResolver(OfficialCatalog catalog, params IDeviceTypeRule[] additionalRules)
     {
         priorities = additionalRules.Append(new OfficialProductRule(catalog)).Append(new HardwareDeviceTypeRule()).Append(catalog.Text)
+            .Append(new CommunicationObjectRule())
             .GroupBy(rule => rule.Source).OrderBy(group => group.Key).ToArray();
     }
 
