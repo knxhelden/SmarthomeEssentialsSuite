@@ -848,15 +848,26 @@
   <data name="Catalog_Export.Content" xml:space="preserve"><value>JSON exportieren</value></data>
   <data name="Catalog_Official.Header" xml:space="preserve"><value>Offizieller Katalog und Textregeln</value></data>
   <data name="Catalog_Unavailable" xml:space="preserve"><value>Kein gültiger Offline-Katalog verfügbar.</value></data>
-  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Katalogversion {0} · Offizielle Produkte {1}</value></data>
-  <data name="Catalog_Auto.Header" xml:space="preserve"><value>Automatisch nach Updates suchen</value></data>
+  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Katalogversion {0} · Offizielle Produkte {1} · Textregeln {2}</value></data>
+  <data name="Catalog_LastCheck" xml:space="preserve"><value>Letzte Prüfung am {0} · {1}</value></data>
+  <data name="Catalog_Checking" xml:space="preserve"><value>Suche nach Updates …</value></data>
+  <data name="Catalog_Never" xml:space="preserve"><value>Noch keine Prüfung durchgeführt.</value></data>
+  <data name="Catalog_Updated" xml:space="preserve"><value>Katalog aktualisiert.</value></data>
+  <data name="Catalog_Current" xml:space="preserve"><value>Keine neuere Version verfügbar.</value></data>
+  <data name="Catalog_Interrupted" xml:space="preserve"><value>Prüfung unterbrochen. Version {0} bleibt aktiv.</value></data>
+  <data name="Catalog_NetworkError" xml:space="preserve"><value>Download fehlgeschlagen. Version {0} bleibt aktiv.</value></data>
+  <data name="Catalog_CertificateError" xml:space="preserve"><value>Sichere Verbindung fehlgeschlagen. Version {0} bleibt aktiv.</value></data>
+  <data name="Catalog_InvalidCatalog" xml:space="preserve"><value>Katalog ungültig oder inkompatibel. Version {0} bleibt aktiv.</value></data>
+  <data name="Catalog_StorageError" xml:space="preserve"><value>Lokaler Speicherfehler. Version {0} bleibt aktiv.</value></data>
+  <data name="Catalog_Auto.OnContent" xml:space="preserve"><value>Automatisches Online-Update aktivieren</value></data>
+  <data name="Catalog_Auto.OffContent" xml:space="preserve"><value>Automatisches Online-Update aktivieren</value></data>
   <data name="Catalog_Update.Content" xml:space="preserve"><value>Jetzt prüfen</value></data>
   <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Produkte und Textregeln (schreibgeschützt)</value></data>
   <data name="Catalog_Conflict" xml:space="preserve"><value>Konflikt</value></data>
-  <data name="Catalog_All" xml:space="preserve"><value>Alle Gerätetypen</value></data>
-  <data name="Catalog_Specific" xml:space="preserve"><value>Spezifisch</value></data>
-  <data name="Catalog_Generic" xml:space="preserve"><value>Allgemein</value></data>
-  <data name="Catalog_Count" xml:space="preserve"><value>{0} von {1} Regeln</value></data>
+  <data name="Catalog_Keywords" xml:space="preserve"><value>Suchbegriffe: {0}</value></data>
+  <data name="Catalog_RuleHint.Text" xml:space="preserve"><value>Fehlt eine Produktzuordnung, sucht SHES in den ETS-Daten nach diesen Begriffen. Dazu prüft SHES die Namen von Produkten, Hardware und Applikationen sowie die Namen und Beschreibungen der Katalogeinträge.</value></data>
+  <data name="Catalog_RuleCount" xml:space="preserve"><value>Textregeln ({0} von {1})</value></data>
+  <data name="Catalog_Count" xml:space="preserve"><value>{0} von {1} Zuordnungen</value></data>
   <data name="Catalog_Invalid" xml:space="preserve"><value>Ungültiger persönlicher Katalog. Bitte Dateiformat, Artikelnummern und Gerätetypen prüfen.</value></data>
   <data name="Catalog_Error" xml:space="preserve"><value>Vorgang fehlgeschlagen. Katalog neu öffnen und erneut versuchen.</value></data>
   <data name="Catalog_Cancel" xml:space="preserve"><value>Abbrechen</value></data>

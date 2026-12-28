@@ -17,8 +17,9 @@ namespace KnxHelden.SHES.Services.Knx;
 // A resolver keeps a single snapshot for its entire run.
 public sealed class OfficialCatalog
 {
-    private sealed record FileInfo(int SchemaVersion, int Count, string Url, string Sha256);
-    private sealed record Manifest(int CatalogVersion, DateTimeOffset PublishedAt, Dictionary<string, FileInfo> Files);
+    internal const string BaseUrl = "https://shes.knx-helden.de/catalog/";
+    internal sealed record FileInfo(int SchemaVersion, int Count, string Url, string Sha256);
+    internal sealed record Manifest(int CatalogVersion, DateTimeOffset PublishedAt, Dictionary<string, FileInfo> Files);
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -57,20 +58,31 @@ public sealed class OfficialCatalog
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SHES", "catalog"));
     public static OfficialCatalog Current => Local.Snapshot();
 
+    internal static Manifest ParseManifest(byte[] bytes)
+    {
+        var manifest = JsonSerializer.Deserialize<Manifest>(bytes, Options);
+        if (manifest == null || manifest.CatalogVersion < 1 || manifest.Files.Count != 2 || manifest.PublishedAt == default)
+            throw new JsonException("Invalid catalog manifest.");
+        foreach (var name in new[] { "products.json", "recognition-rules.json" })
+        {
+            if (!manifest.Files.TryGetValue(name, out var file) || file == null || file.SchemaVersion != 1 ||
+                file.Url != BaseUrl + "v1/" + name || file.Count < 0 ||
+                file.Sha256.Length != 64 || !file.Sha256.All(Uri.IsHexDigit))
+                throw new JsonException($"Invalid metadata for {name}.");
+        }
+        return manifest;
+    }
+
     internal static OfficialCatalog? TryLoad(Func<string, byte[]> read, int currentVersion)
     {
         try
         {
-            var manifest = JsonSerializer.Deserialize<Manifest>(read("manifest.json"), Options);
-            if (manifest == null || manifest.CatalogVersion <= currentVersion) return null;
-            if (manifest.Files.Count != 2 || manifest.PublishedAt == default)
-                throw new JsonException("Invalid catalog manifest.");
+            var manifest = ParseManifest(read("manifest.json"));
+            if (manifest.CatalogVersion <= currentVersion) return null;
 
             string ReadFile(string name, out int count)
             {
-                if (!manifest.Files.TryGetValue(name, out var file) || file == null || file.SchemaVersion != 1 ||
-                    file.Url != "https://shes.knx-helden.de/catalog/v1/" + name)
-                    throw new JsonException($"Invalid metadata for {name}.");
+                var file = manifest.Files[name];
                 var bytes = read(name);
                 if (!string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), file.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException($"Checksum mismatch for {name}.");
@@ -97,18 +109,67 @@ internal sealed class CatalogStore(string directory)
 {
     private readonly object gate = new();
     private OfficialCatalog? active;
+    private string? activeSlot;
+    internal string Root => directory;
+
+    private static OfficialCatalog? Read(string root, int currentVersion)
+    {
+        var manifest = Path.Combine(root, "manifest.json");
+        return File.Exists(manifest) ? OfficialCatalog.TryLoad(name => File.ReadAllBytes(
+            name == "manifest.json" ? manifest : Path.Combine(root, "v1", name)), currentVersion) : null;
+    }
 
     public OfficialCatalog Snapshot()
     {
         lock (gate)
         {
             active ??= OfficialCatalog.Baseline;
-            var manifest = Path.Combine(directory, "manifest.json");
-            if (File.Exists(manifest))
-                active = OfficialCatalog.TryLoad(name => File.ReadAllBytes(name == "manifest.json" ? manifest :
-                    Path.Combine(directory, "v1", name)), active.Version) ?? active;
+            foreach (var slot in new[] { "", "online-a", "online-b" })
+            {
+                var candidate = Read(Path.Combine(directory, slot), active.Version);
+                if (candidate == null) continue;
+                active = candidate;
+                activeSlot = slot;
+            }
             return active;
         }
+    }
+
+    // The manifest is the commit point. Never write into the active slot.
+    internal bool Install(byte[] manifest, byte[] products, byte[] rules)
+    {
+        var candidate = OfficialCatalog.TryLoad(name => name switch
+        {
+            "manifest.json" => manifest,
+            "products.json" => products,
+            "recognition-rules.json" => rules,
+            _ => throw new InvalidDataException()
+        }, 0) ?? throw new InvalidDataException("Invalid catalog release.");
+
+        lock (gate)
+        {
+            if (candidate.Version <= Snapshot().Version) return false;
+            var slot = activeSlot == "online-a" ? "online-b" : "online-a";
+            var root = Path.Combine(directory, slot);
+            var data = Directory.CreateDirectory(Path.Combine(root, "v1"));
+            File.WriteAllBytes(Path.Combine(data.FullName, "products.json"), products);
+            File.WriteAllBytes(Path.Combine(data.FullName, "recognition-rules.json"), rules);
+            AtomicWrite(Path.Combine(root, "manifest.json"), manifest);
+            activeSlot = slot;
+            active = candidate;
+            return true;
+        }
+    }
+
+    internal static void AtomicWrite(string path, byte[] content)
+    {
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temporary, content);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
 }
 

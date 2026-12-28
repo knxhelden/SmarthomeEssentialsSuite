@@ -116,17 +116,27 @@
                       Expanding="LoadOfficial">
                 <StackPanel Spacing="8">
                     <TextBlock x:Name="OfficialSummary" TextWrapping="Wrap" />
-                    <ListView x:Name="OfficialProducts" SelectionMode="None" MaxHeight="220" />
-                    <ToggleSwitch x:Uid="Catalog_Auto" IsEnabled="False" />
-                    <Button x:Uid="Catalog_Update" IsEnabled="False" />
+                    <ToggleSwitch x:Uid="Catalog_Auto" x:Name="CatalogAutomatic" Toggled="ChangeAutomatic" />
+                    <Button x:Uid="Catalog_Update" x:Name="CatalogCheck" Click="CheckCatalog" />
+                    <TextBlock x:Name="OfficialUpdateStatus" TextWrapping="Wrap" />
                     <TextBlock x:Uid="Catalog_Builtin" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
                     <TextBox x:Name="TextSearch" x:Uid="Catalog_Search" TextChanged="FilterText" />
-                    <ComboBox x:Name="TypeFilter" SelectionChanged="FilterType" />
-                    <TextBlock x:Name="RuleCount" />
-                    <ListView x:Name="TextRules" SelectionMode="None" MaxHeight="300">
+                    <ListView x:Name="OfficialProducts" SelectionMode="None" MaxHeight="220">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,6" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="RuleCount" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Uid="Catalog_RuleHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ListView x:Name="TextRules" SelectionMode="None" MaxHeight="300">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:TextRuleRow">
+                                <StackPanel Margin="0,6" Spacing="3">
+                                    <TextBlock Text="{x:Bind DeviceTypeName}" FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="{x:Bind Keywords}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                </StackPanel>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>

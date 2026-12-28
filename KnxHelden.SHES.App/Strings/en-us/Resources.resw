@@ -848,15 +848,26 @@
   <data name="Catalog_Export.Content" xml:space="preserve"><value>Export JSON</value></data>
   <data name="Catalog_Official.Header" xml:space="preserve"><value>Official catalog and text rules</value></data>
   <data name="Catalog_Unavailable" xml:space="preserve"><value>No valid offline catalog available.</value></data>
-  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Catalog version {0} · Official products {1}</value></data>
-  <data name="Catalog_Auto.Header" xml:space="preserve"><value>Check for updates automatically</value></data>
+  <data name="Catalog_VersionSummary" xml:space="preserve"><value>Catalog version {0} · Official products {1} · Text rules {2}</value></data>
+  <data name="Catalog_LastCheck" xml:space="preserve"><value>Last checked {0} · {1}</value></data>
+  <data name="Catalog_Checking" xml:space="preserve"><value>Checking for updates …</value></data>
+  <data name="Catalog_Never" xml:space="preserve"><value>No checks yet.</value></data>
+  <data name="Catalog_Updated" xml:space="preserve"><value>Catalog updated.</value></data>
+  <data name="Catalog_Current" xml:space="preserve"><value>No newer version available.</value></data>
+  <data name="Catalog_Interrupted" xml:space="preserve"><value>Check interrupted. Version {0} remains active.</value></data>
+  <data name="Catalog_NetworkError" xml:space="preserve"><value>Download failed. Version {0} remains active.</value></data>
+  <data name="Catalog_CertificateError" xml:space="preserve"><value>Secure connection failed. Version {0} remains active.</value></data>
+  <data name="Catalog_InvalidCatalog" xml:space="preserve"><value>Invalid or incompatible catalog. Version {0} remains active.</value></data>
+  <data name="Catalog_StorageError" xml:space="preserve"><value>Local storage error. Version {0} remains active.</value></data>
+  <data name="Catalog_Auto.OnContent" xml:space="preserve"><value>Enable automatic online updates</value></data>
+  <data name="Catalog_Auto.OffContent" xml:space="preserve"><value>Enable automatic online updates</value></data>
   <data name="Catalog_Update.Content" xml:space="preserve"><value>Check now</value></data>
   <data name="Catalog_Builtin.Text" xml:space="preserve"><value>Products and text rules (read-only)</value></data>
   <data name="Catalog_Conflict" xml:space="preserve"><value>Conflict</value></data>
-  <data name="Catalog_All" xml:space="preserve"><value>All device types</value></data>
-  <data name="Catalog_Specific" xml:space="preserve"><value>Specific</value></data>
-  <data name="Catalog_Generic" xml:space="preserve"><value>Generic</value></data>
-  <data name="Catalog_Count" xml:space="preserve"><value>{0} of {1} rules</value></data>
+  <data name="Catalog_Keywords" xml:space="preserve"><value>Keywords: {0}</value></data>
+  <data name="Catalog_RuleHint.Text" xml:space="preserve"><value>When no product mapping is available, SHES looks for these keywords in ETS product, hardware and application names, as well as catalog entry names and descriptions.</value></data>
+  <data name="Catalog_RuleCount" xml:space="preserve"><value>Text rules ({0} of {1})</value></data>
+  <data name="Catalog_Count" xml:space="preserve"><value>{0} of {1} mappings</value></data>
   <data name="Catalog_Invalid" xml:space="preserve"><value>Invalid personal catalog. Check the file format, order numbers and device types.</value></data>
   <data name="Catalog_Error" xml:space="preserve"><value>Operation failed. Reopen the catalog and try again.</value></data>
   <data name="Catalog_Cancel" xml:space="preserve"><value>Cancel</value></data>

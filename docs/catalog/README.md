@@ -65,4 +65,8 @@ Die [Offline-Basis](../../KnxHelden.SHES.Services/Knx/Catalog) enthält das Mani
 
 Für einen lokalen Test eine höhere Ausgabe unter `%LOCALAPPDATA%\SHES\catalog` ablegen. Das Manifest liegt direkt im Katalogordner, die Daten in `v1`. Bei der nächsten manuell gestarteten Prüfung oder beim Öffnen der Katalogansicht prüft SHES die Version. Nur ein vollständiges, geprüftes Paar ersetzt den bisherigen Stand. Laufende Prüfungen behalten ihren Stand. Bei Fehlern bleibt im laufenden Prozess der letzte gültige Stand erhalten. Nach einem Neustart steht mindestens die eingebettete Basis zur Verfügung. Bei einem Rollback den früheren Inhalt als neue, höhere Version ausgeben.
 
-SHES verwendet dafür kein Netzwerk. Der Online-Abruf ist Teil von #60.
+## Online-Aktualisierung
+
+Unter „Einstellungen → ETS-Gerätetypen → Offizieller Katalog und Textregeln“ zeigt SHES die aktive Version, die Anzahl der Produkte und Regeln sowie den letzten Prüfversuch an. Die Automatik ist standardmäßig aktiv. SHES prüft beim Start im Hintergrund und während des Betriebs frühestens 24 Stunden nach dem letzten Versuch. „Jetzt prüfen“ funktioniert auch bei deaktivierter Automatik. Die Einstellung und das Prüfergebnis liegen in `update-state.json` im lokalen Katalogordner.
+
+SHES lädt das Manifest über HTTPS ohne Weiterleitungen. Nur bei einer höheren Version lädt es beide Datendateien. Nach Prüfung von Adressen, Format, SHA-256, Anzahl und Inhalten schreibt SHES in den inaktiven Ordner `online-a` oder `online-b` und ersetzt zuletzt dessen Manifest. Nach einem Neustart gilt die höchste gültige Version aus beiden Ordnern, dem lokalen Testkatalog und der eingebetteten Basis. Ein Update wirkt erst bei der nächsten manuell gestarteten Geräteerkennung.

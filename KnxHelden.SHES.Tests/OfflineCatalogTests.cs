@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -100,10 +101,21 @@ public sealed class OfflineCatalogTests
 
 public sealed partial class EtsProjectReaderTests
 {
+    private sealed class BeforeFirstDevice(Action publish) : IProgress<DeviceDetectionProgress>
+    {
+        public void Report(DeviceDetectionProgress value)
+        {
+            if (value.Completed == 0) publish();
+        }
+    }
+
     [TestMethod]
     public async Task ArticleAndRuleChangesOnlyAffectNewSuggestions()
     {
         using var temp = new TemporaryCatalog();
+        using var remote = new TemporaryCatalog();
+        using var http = new HttpClient(new CatalogServer(remote));
+        var updates = new CatalogUpdateService(temp.Store, http, TimeProvider.System);
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var file = ReadRevision();
@@ -117,7 +129,8 @@ public sealed partial class EtsProjectReaderTests
         async Task<DeviceTypeResolution> Suggest() => (await service.SuggestAsync(id)).Single().Recommendation;
         var products = OfficialCatalogFormatTests.Read("products");
         var rules = OfficialCatalogFormatTests.Read("recognition-rules");
-        temp.Publish(2, products, rules);
+        remote.Publish(2, products, rules);
+        await updates.CheckAsync(true);
         var original = await Suggest();
         Assert.AreEqual(DeviceTypeSource.OfficialCatalog, original.Source);
         Assert.AreEqual(DeviceType.Switch, original.Type);
@@ -130,10 +143,17 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, (await Suggest()).Status);
         personal.Delete(personal.Read().Single());
         const string empty = """{"schemaVersion":1,"products":[]}""";
-        temp.Publish(3, empty, rules);
-        var pending = await Suggest();
+        remote.Publish(3, empty, rules);
+        await updates.CheckAsync(true);
+        remote.Publish(4, empty, rules.Replace("Dimmaktor", "Testwippe"));
+        var progress = new BeforeFirstDevice(() =>
+        {
+            // The fake HTTP handler returns completed tasks before the first device is evaluated.
+            updates.CheckAsync(true).GetAwaiter().GetResult();
+            Assert.AreEqual(4, temp.Store.Snapshot().Version);
+        });
+        var pending = (await service.SuggestAsync(id, progress: progress)).Single().Recommendation;
         Assert.AreEqual(DeviceTypeStatus.NoMatch, pending.Status);
-        temp.Publish(4, empty, rules.Replace("Dimmaktor", "Testwippe"));
         var updated = await Suggest();
         Assert.AreEqual(DeviceTypeSource.Text, updated.Source);
         Assert.AreEqual(DeviceType.DimmingActuator, updated.Type);

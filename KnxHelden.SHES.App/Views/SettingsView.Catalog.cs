@@ -23,9 +23,12 @@ public sealed class PersonalRuleRow(CatalogEntry entry, string title, string sub
     public string Subtitle { get; } = subtitle;
 }
 
+public sealed record TextRuleRow(string DeviceTypeName, string Keywords);
+
 public sealed partial class SettingsView
 {
     private readonly ResourceLoader catalogResources = App.Services.GetRequiredService<ResourceLoader>();
+    private readonly CatalogUpdateService updates = App.Services.GetRequiredService<CatalogUpdateService>();
     private string Label(string key) => catalogResources.GetString("Catalog_" + key);
     private readonly DeviceType[] types = Enum.GetValues<DeviceType>().Where(t => t != DeviceType.Unknown)
         .OrderBy(TypeName, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -39,38 +42,65 @@ public sealed partial class SettingsView
     private void InitializeCatalog()
     {
         typeLabels = types.Select(TypeName).ToArray();
-        TypeFilter.ItemsSource = typeLabels.Prepend(Label("All")).ToArray();
-        TypeFilter.SelectedIndex = 0;
+        Loaded += (_, _) =>
+        {
+            updates.Changed += UpdateChanged;
+            if (official != null) RefreshOfficial();
+        };
+        Unloaded += (_, _) => updates.Changed -= UpdateChanged;
     }
 
-    private void FilterType(object sender, SelectionChangedEventArgs e) => ShowRules();
+    private void UpdateChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (IsLoaded && official != null) RefreshOfficial();
+    });
+
+    private async void ChangeAutomatic(object sender, RoutedEventArgs args)
+    {
+        if (CatalogAutomatic.IsOn == updates.State.Automatic) return;
+        updates.SetAutomatic(CatalogAutomatic.IsOn);
+        if (updates.State.Automatic) await updates.CheckAsync(false);
+    }
+
+    private async void CheckCatalog(object sender, RoutedEventArgs args) => await updates.CheckAsync(true);
+
     private void FilterText(object sender, TextChangedEventArgs e) => ShowRules();
 
     private OfficialCatalog? official;
 
-    private void LoadOfficial(Expander sender, ExpanderExpandingEventArgs args)
+    private void LoadOfficial(Expander sender, ExpanderExpandingEventArgs args) => RefreshOfficial();
+
+    private void RefreshOfficial()
     {
         official = OfficialCatalog.Current;
+        var state = updates.State;
+        CatalogAutomatic.IsOn = state.Automatic;
+        CatalogCheck.IsEnabled = !updates.IsChecking;
+        var message = string.Format(Label(state.Result.ToString()), official.Version);
+        OfficialUpdateStatus.Text = updates.IsChecking ? Label("Checking")
+            : state.LastCheck is { } time ? string.Format(Label("LastCheck"), time.ToLocalTime().ToString("g"), message)
+            : message;
         ShowRules();
     }
 
     private void ShowRules()
     {
-        if (TextRules == null || TypeFilter.SelectedIndex < 0 || official == null) return;
-        bool Filter(DeviceType type) => TypeFilter.SelectedIndex == 0 || type == types[TypeFilter.SelectedIndex - 1];
+        if (TextRules == null || official == null) return;
         bool Matches(string text) => text.Contains(TextSearch.Text.Trim(), StringComparison.CurrentCultureIgnoreCase);
         OfficialSummary.Text = official.Version == 0 ? Label("Unavailable")
-            : string.Format(Label("VersionSummary"), official.Version, official.Products.Count);
-        var products = official.Products.Where(p => Filter(p.Value))
+            : string.Format(Label("VersionSummary"), official.Version, official.Products.Count, official.Rules.Count);
+        var products = official.Products
             .Select(p => $"{p.Key.ManufacturerId} · {p.Key.OrderNumber} · {TypeName(p.Value)}")
             .Where(Matches).Order().ToArray();
         OfficialProducts.ItemsSource = products;
         OfficialProducts.Visibility = products.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        var rows = official.Rules.Where(r => Filter(r.DeviceType))
-            .Select(r => $"{TypeName(r.DeviceType)} · {Label(r.Specificity == RuleSpecificity.Specific ? "Specific" : "Generic")} · {r.Id}\n{string.Join(", ", r.Keywords)}")
-            .Where(Matches).ToArray();
+        var keywordFormat = Label("Keywords");
+        var rows = official.Rules
+            .Select(r => new TextRuleRow(TypeName(r.DeviceType), string.Join(", ", r.Keywords)))
+            .Where(row => Matches(row.DeviceTypeName) || Matches(row.Keywords))
+            .Select(row => row with { Keywords = string.Format(keywordFormat, row.Keywords) }).ToArray();
         TextRules.ItemsSource = rows;
-        RuleCount.Text = string.Format(Label("Count"), rows.Length, official.Rules.Count);
+        RuleCount.Text = string.Format(Label("RuleCount"), rows.Length, official.Rules.Count);
     }
 
     private PersonalRuleRow Row(CatalogEntry entry)

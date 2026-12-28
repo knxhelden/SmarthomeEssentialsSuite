@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Globalization;
 using KnxHelden.SHES.App.Services;
 ﻿using CommunityToolkit.WinUI;
@@ -38,6 +40,7 @@ namespace KnxHelden.SHES.App
     public partial class App : Application
     {
         private readonly ServiceProvider _provider;
+        private readonly CancellationTokenSource catalogLifetime = new();
         private readonly IServiceScope _windowScope;
 
         public static IServiceProvider Services => ((App)Current)._windowScope.ServiceProvider;
@@ -96,6 +99,9 @@ namespace KnxHelden.SHES.App
 
             MainWindow.Closed += OnWindowClosed;
 
+            var updates = Services.GetRequiredService<CatalogUpdateService>();
+            _ = Task.Run(() => updates.RunAsync(catalogLifetime.Token));
+
             // Load current theme from settings
             var themeService = App.Services.GetRequiredService<IThemeService>();
             await themeService.GetThemeAsync();
@@ -103,6 +109,7 @@ namespace KnxHelden.SHES.App
 
         private void OnWindowClosed(object sender, WindowEventArgs args)
         {
+            catalogLifetime.Cancel();
             _windowScope.Dispose();
             _provider.Dispose();
         }
@@ -110,6 +117,7 @@ namespace KnxHelden.SHES.App
         private static ServiceProvider ConfigureServices(LanguageService languages)
         {
             var services = new ServiceCollection();
+            services.AddSingleton<CatalogUpdateService>();
 
             // Logging
             services.AddLogging(logging =>
