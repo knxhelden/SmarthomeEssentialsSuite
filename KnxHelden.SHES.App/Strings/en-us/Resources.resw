@@ -883,4 +883,9 @@
   <data name="Catalog_NoManufacturer" xml:space="preserve"><value>Unknown manufacturer</value></data>
   <data name="Catalog_NoProduct" xml:space="preserve"><value>Unknown product</value></data>
   <data name="Catalog_Article" xml:space="preserve"><value>Order no.</value></data>
+  <data name="Catalog_Share.OnContent" xml:space="preserve"><value>Help improve device recognition</value></data>
+  <data name="Catalog_Share.OffContent" xml:space="preserve"><value>Help improve device recognition</value></data>
+  <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>When enabled, SHES automatically sends new and changed personal mappings to KNX Helden. Each suggestion contains only the manufacturer ID, order number and device type. KNX Helden reviews suggestions before adding them to the official catalog.</value></data>
+  <data name="Catalog_SharingPending.Text" xml:space="preserve"><value>Submission is not available yet. If enabled, SHES queues suggestions locally and sends them automatically once the service is available. Turning this off clears pending suggestions.</value></data>
+  <data name="Catalog_SharingError" xml:space="preserve"><value>Could not read or save this setting. Please reopen this section.</value></data>
 </root>

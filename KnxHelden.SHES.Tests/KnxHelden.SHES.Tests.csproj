@@ -31,6 +31,7 @@
     <Compile Include="../KnxHelden.SHES.Services/Knx/OfficialCatalogFormat.cs" Link="Adapters/OfficialCatalogFormat.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/OfficialCatalog.cs" Link="Adapters/OfficialCatalog.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/CatalogUpdateService.cs" Link="Adapters/CatalogUpdateService.cs" />
+    <Compile Include="../KnxHelden.SHES.Services/Knx/ProductSuggestionService.cs" Link="Adapters/ProductSuggestionService.cs" />
     <None Include="../docs/catalog/v1/*.json" Link="Catalog/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxRevision.cs" Link="Adapters/KnxRevision.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxReimport.cs" Link="Adapters/KnxReimport.cs" />

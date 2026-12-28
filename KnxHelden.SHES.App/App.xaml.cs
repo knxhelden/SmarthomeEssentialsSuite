@@ -101,6 +101,8 @@ namespace KnxHelden.SHES.App
 
             var updates = Services.GetRequiredService<CatalogUpdateService>();
             _ = Task.Run(() => updates.RunAsync(catalogLifetime.Token));
+            var suggestions = Services.GetRequiredService<ProductSuggestionService>();
+            _ = Task.Run(() => suggestions.RunAsync(catalogLifetime.Token));
 
             // Load current theme from settings
             var themeService = App.Services.GetRequiredService<IThemeService>();
@@ -118,6 +120,7 @@ namespace KnxHelden.SHES.App
         {
             var services = new ServiceCollection();
             services.AddSingleton<CatalogUpdateService>();
+            services.AddSingleton<ProductSuggestionService>();
 
             // Logging
             services.AddLogging(logging =>
@@ -137,7 +140,7 @@ namespace KnxHelden.SHES.App
                 {
                     DataSource = Path.Combine(shesDatabasePath, "shes.db")
                 }.ToString());
-            }, contextLifetime: ServiceLifetime.Transient);
+            }, contextLifetime: ServiceLifetime.Transient, optionsLifetime: ServiceLifetime.Singleton);
 
             // Repositories
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));

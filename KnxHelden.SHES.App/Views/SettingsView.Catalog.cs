@@ -29,6 +29,7 @@ public sealed partial class SettingsView
 {
     private readonly ResourceLoader catalogResources = App.Services.GetRequiredService<ResourceLoader>();
     private readonly CatalogUpdateService updates = App.Services.GetRequiredService<CatalogUpdateService>();
+    private readonly ProductSuggestionService suggestions = App.Services.GetRequiredService<ProductSuggestionService>();
     private string Label(string key) => catalogResources.GetString("Catalog_" + key);
     private readonly DeviceType[] types = Enum.GetValues<DeviceType>().Where(t => t != DeviceType.Unknown)
         .OrderBy(TypeName, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -149,8 +150,43 @@ public sealed partial class SettingsView
         }
     }
 
-    private async void LoadPersonal(Expander sender, ExpanderExpandingEventArgs args) =>
+    private async void LoadPersonal(Expander sender, ExpanderExpandingEventArgs args)
+    {
+        SharingPending.Visibility = suggestions.Available ? Visibility.Collapsed : Visibility.Visible;
+        RefreshSharing();
         await RunCatalog(_ => Task.CompletedTask);
+    }
+
+    private void ChangeSharing(object sender, RoutedEventArgs args)
+    {
+        try { suggestions.Enabled = ShareProducts.IsOn; }
+        catch (System.Data.Common.DbException)
+        {
+            RefreshSharing();
+            SharingError.Text = Label("SharingError");
+            SharingError.Visibility = Visibility.Visible;
+            return;
+        }
+        SharingError.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshSharing()
+    {
+        ShareProducts.Toggled -= ChangeSharing;
+        try
+        {
+            ShareProducts.IsOn = suggestions.Enabled;
+            ShareProducts.IsEnabled = true;
+            SharingError.Visibility = Visibility.Collapsed;
+        }
+        catch (System.Data.Common.DbException)
+        {
+            ShareProducts.IsEnabled = false;
+            SharingError.Text = Label("SharingError");
+            SharingError.Visibility = Visibility.Visible;
+        }
+        finally { ShareProducts.Toggled += ChangeSharing; }
+    }
 
     private ContentDialog Dialog(string title, string accept, object content) => new()
     {

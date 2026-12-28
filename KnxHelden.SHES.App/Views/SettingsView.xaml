@@ -76,6 +76,10 @@
                       Expanding="LoadPersonal">
                 <StackPanel Spacing="8">
                     <TextBlock x:Uid="Catalog_Hint" TextWrapping="Wrap" />
+                    <ToggleSwitch x:Name="ShareProducts" x:Uid="Catalog_Share" IsEnabled="False" />
+                    <TextBlock x:Uid="Catalog_SharingHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SharingPending" x:Uid="Catalog_SharingPending" TextWrapping="Wrap" />
+                    <TextBlock x:Name="SharingError" TextWrapping="Wrap" Visibility="Collapsed" />
                     <TextBox x:Name="PersonalSearch" x:Uid="Catalog_Search" TextChanged="FilterPersonal" />
                     <ListView x:Name="PersonalList" MaxHeight="360" SelectionMode="None">
                         <ListView.ItemContainerStyle>
