@@ -18,10 +18,10 @@
 
     <Grid RowDefinitions="Auto,*">
         <CommandBar HorizontalAlignment="Left" Background="Transparent" IsOpen="False" DefaultLabelPosition="Right">
-            <AppBarButton x:Uid="StructureView_ProjectTree_AddButton" Icon="Add"
+            <AppBarButton x:Name="AddButton" x:Uid="StructureView_ProjectTree_AddButton" Icon="Add"
                   Command="{x:Bind ViewModel.AddProjectItemDialogCommand}"
                   CommandParameter="{Binding ElementName=AddProjectItemDialog}" />
-            <AppBarButton x:Uid="StructureView_ProjectTree_DeleteButton"
+            <AppBarButton x:Name="DeleteButton" x:Uid="StructureView_ProjectTree_DeleteButton"
                   Command="{x:Bind ViewModel.DeleteProjectItemCommand}"
                   CommandParameter="{Binding ElementName=DeleteDialog}"
                   Icon="Delete">
@@ -30,9 +30,20 @@
 
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled">
             <StackPanel>
-                <TreeView ItemsSource="{x:Bind ViewModel.ProjectItems, Mode=OneWay}"
+                <TreeView x:Name="ProjectTree" ItemsSource="{x:Bind ViewModel.ProjectItems, Mode=OneWay}"
+                          RightTapped="OnTreeRightTapped"
                           SelectionMode="Single"
                           SelectedItem="{x:Bind ViewModel.SelectedNode, Mode=TwoWay}">
+                    <FlyoutBase.AttachedFlyout>
+                        <MenuFlyout x:Name="NodeMenu">
+                            <MenuFlyoutItem Text="{x:Bind AddButton.Label}" Icon="Add"
+                                            Command="{x:Bind ViewModel.AddProjectItemDialogCommand}"
+                                            CommandParameter="{x:Bind AddProjectItemDialog}" />
+                            <MenuFlyoutItem Text="{x:Bind DeleteButton.Label}" Icon="Delete"
+                                            Command="{x:Bind ViewModel.DeleteProjectItemCommand}"
+                                            CommandParameter="{x:Bind DeleteDialog}" />
+                        </MenuFlyout>
+                    </FlyoutBase.AttachedFlyout>
                     <TreeView.ItemTemplate>
                         <DataTemplate x:DataType="observables:IStructureNode">
                             <TreeViewItem ItemsSource="{x:Bind TreeChildren}">

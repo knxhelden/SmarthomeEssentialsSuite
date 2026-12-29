@@ -20,6 +20,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         ProjectItem ChangeContainerType(Guid id, Type type);
         Task<System.Linq.ILookup<Guid, StructureFunction>> GetProjectFunctionsAsync(Guid projectId);
         IReadOnlyList<StructureFunction> GetFunctions(Guid locationId);
+        Task<bool> DeleteFunctionAsync(Guid locationId, Guid functionId);
         IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId);
         Task SaveFunctionAsync(Guid locationId, Guid installationId, Guid? id, string name,
             StandardFunctionType type, string description = null);

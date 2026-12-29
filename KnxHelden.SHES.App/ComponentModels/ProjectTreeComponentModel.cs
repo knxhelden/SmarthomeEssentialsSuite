@@ -126,7 +126,7 @@ namespace KnxHelden.SHES.App.ComponentModels
 
             // Commands
             AddProjectItemDialogCommand = new AsyncRelayCommand<ContentDialog>(AddProjectItemDialog, CanAddProjectItemDialog);
-            DeleteProjectItemCommand = new AsyncRelayCommand<ContentDialog>(DeleteProjectItem, _ => SelectedProjectItem != null);
+            DeleteProjectItemCommand = new AsyncRelayCommand<ContentDialog>(DeleteProjectItem, _ => SelectedNode != null);
 
             // Messages
             CurrentProject = WeakReferenceMessenger.Default.Send<CurrentProjectRequestMessage>();
@@ -223,19 +223,33 @@ namespace KnxHelden.SHES.App.ComponentModels
         /// </summary>
         private async Task DeleteProjectItem(ContentDialog? dialog)
         {
-            if (dialog is null || SelectedProjectItem is not { } selected) return;
-            var parent = selected.entity.ParentId is { } parentId
-                ? ProjectItems.Traverse(pi => pi.Children).FirstOrDefault(pi => pi.Id == parentId)
-                : null;
-            var siblings = parent?.Children ?? ProjectItems;
-            if (!siblings.Contains(selected)) return;
+            if (dialog is null || SelectedNode is not { } selected) return;
+            var parent = ProjectItems.Traverse(pi => pi.Children)
+                .FirstOrDefault(item => item.TreeChildren.Contains(selected));
+            if (parent == null && (selected is not ObservableProjectItem root || !ProjectItems.Contains(root))) return;
 
-            var type = selected.entity.GetType().GetAttributeValue((ProjectItemInfoAttribute info) => info.DisplayName);
+            var type = selected is ObservableProjectItem item
+                ? item.entity.GetType().GetAttributeValue((ProjectItemInfoAttribute info) => info.DisplayName)
+                : functionOption.DisplayName;
             dialog.Title = string.Format(_resources.GetString("ItemDelete_Question"), type, selected.Name);
             dialog.Content = _resources.GetString("ItemDelete_Warning");
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-            if (!await _projectItemService.DeleteAsync(selected))
+            bool deleted;
+            try
+            {
+                deleted = selected switch
+                {
+                    ObservableProjectItem projectItem => await _projectItemService.DeleteAsync(projectItem),
+                    StructureFunction function when parent != null => await _repository.DeleteFunctionAsync(parent.Id, function.Id),
+                    _ => false
+                };
+            }
+            catch (Exception)
+            {
+                deleted = false;
+            }
+            if (!deleted)
             {
                 WeakReferenceMessenger.Default.Send(new AppBarSenderMessage(new AppInfoBarViewModel
                 {
@@ -246,7 +260,10 @@ namespace KnxHelden.SHES.App.ComponentModels
                 }));
                 return;
             }
-            siblings.Remove(selected);
+            if (selected is ObservableProjectItem child)
+                (parent?.Children ?? ProjectItems).Remove(child);
+            else
+                parent?.TreeChildren.Remove(selected);
             SelectedNode = parent ?? ProjectItems.FirstOrDefault();
         }
 

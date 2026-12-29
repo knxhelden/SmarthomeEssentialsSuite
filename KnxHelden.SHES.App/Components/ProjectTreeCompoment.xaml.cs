@@ -24,6 +24,21 @@ namespace KnxHelden.SHES.App.Components
     {
         public ProjectTreeComponentModel ViewModel { get; }
 
+        private void OnTreeRightTapped(object sender, RightTappedRoutedEventArgs args)
+        {
+            for (var element = args.OriginalSource as DependencyObject;
+                 element != null && element != ProjectTree;
+                 element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is not TreeViewItem item) continue;
+
+                ProjectTree.SelectedItem = ProjectTree.ItemFromContainer(item);
+                args.Handled = true;
+                NodeMenu.ShowAt(ProjectTree, args.GetPosition(ProjectTree));
+                return;
+            }
+        }
+
         private void ResetAddError(ContentDialog sender, ContentDialogOpenedEventArgs args) =>
             AddError.Visibility = Visibility.Collapsed;
 

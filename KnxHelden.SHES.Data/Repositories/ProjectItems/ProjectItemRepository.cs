@@ -172,12 +172,16 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             var items = await _dbContext.ProjectItems.AsTracking().Where(x => ids.Contains(x.Id)).ToListAsync();
             var functions = await _dbContext.BuildingFunctions.AsTracking()
                 .Where(x => x.LocationId.HasValue && ids.Contains(x.LocationId.Value)).ToListAsync();
-            foreach (var function in functions)
-                function.LocationId = null;
+            _dbContext.RemoveRange(functions);
 
             _dbContext.RemoveRange(items);
             await SaveAndDetachAsync();
         }
+
+        public async Task<bool> DeleteFunctionAsync(Guid locationId, Guid functionId) =>
+            await _dbContext.BuildingFunctions
+                .Where(f => f.Id == functionId && f.LocationId == locationId && !f.EtsInactive)
+                .ExecuteDeleteAsync() == 1;
 
         private sealed record LocatedFunction(Guid LocationId, StructureFunction Function);
 

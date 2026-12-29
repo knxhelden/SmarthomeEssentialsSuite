@@ -290,6 +290,27 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
+    public async Task DeleteFunctionAndRoomRemovesOnlyTheirFunctions()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        await InsertRevision(db, FunctionFile("GA-1"));
+        db.ChangeTracker.Clear();
+        var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        var room = await db.ProjectItems.OfType<Room>().SingleAsync();
+        var functions = repository.GetFunctions(room.Id);
+        var first = functions.Single(f => f.Name == "Ceiling");
+        Assert.IsFalse(await repository.DeleteFunctionAsync(System.Guid.NewGuid(), first.Id));
+        Assert.IsTrue(await repository.DeleteFunctionAsync(room.Id, first.Id));
+        Assert.IsFalse(await db.BuildingFunctions.AnyAsync(f => f.Id == first.Id));
+        Assert.AreEqual(functions.Count - 1, repository.GetFunctions(room.Id).Count);
+
+        await repository.DeleteAsync(room);
+        var ids = functions.Select(f => f.Id).ToArray();
+        Assert.IsFalse(await db.BuildingFunctions.AnyAsync(f => ids.Contains(f.Id)));
+    }
+
+    [TestMethod]
     public async Task StructureShowsOnlyActiveFunctionsAtSelectedLocation()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
