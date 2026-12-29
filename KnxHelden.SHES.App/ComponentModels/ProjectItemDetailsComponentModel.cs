@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using KnxHelden.SHES.Models.Enumerations;
+using KnxHelden.SHES.Shared.Extensions;
+using System.ComponentModel.DataAnnotations;
 using KnxHelden.SHES.Data.Repositories.ProjectItems;
 using System.Threading.Tasks;
 
@@ -31,22 +33,23 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
 
     public sealed record TypeOption(string Label, object Value);
 
-    private Device? SelectedDevice => Editor?.Item.entity as Device;
+    public string GetTypeHeader(ObservableProjectItem item) => _resources.GetString(
+        item.entity is Device ? "StructureView_ProjectItemDetails_DeviceType" : "ItemInfo_Type");
 
-    public string TypeSourceLabel => _resources.GetString("DeviceReview_Source_" +
-        (SelectedDevice?.TypeSource?.ToString() ?? "Missing"));
-
-    public string TypeConfidenceLabel => _resources.GetString("DeviceReview_Confidence_" +
-        (SelectedDevice?.TypeStatus == DeviceTypeStatus.Ambiguous
-            ? "Ambiguous" : SelectedDevice?.TypeConfidence?.ToString() ?? "Missing"));
-
-    public bool CanConfirmType => SelectedDevice is { TypeSource: not DeviceTypeSource.Manual };
+    public IReadOnlyList<TypeOption> GetBusTypes() =>
+        Enum.GetValues<BusType>()
+            .Select(t => new TypeOption(t switch
+            {
+                BusType.Unknown or BusType.Other => _resources.GetString("ItemInfo_Bus_" + t),
+                _ => t.GetEnumAttribute<DisplayAttribute>()?.Name ?? t.ToString()
+            }, t)).OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
 
     public IReadOnlyList<TypeOption> GetTypes(ObservableProjectItem item)
     {
-        if (item.entity is Device device)
-            return Enum.GetValues<DeviceType>().Prepend(device.Type).Distinct()
-                .Select(t => new TypeOption(_resources.GetString("ItemInfo_Device_" + t), t)).ToArray();
+        if (item.entity is Device)
+            return Enum.GetValues<DeviceType>()
+                .Select(t => new TypeOption(_resources.GetString("ItemInfo_Device_" + t), t))
+                .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
 
         return _repository.GetContainerTypes(item.entity)
             .Select(t => new TypeOption(_resources.GetString("ItemInfo_" +
@@ -57,6 +60,13 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
     {
         if (item.entity is Device device)
         {
+            if (option.Value is BusType bus)
+            {
+                _repository.ChangeBusType(item.Id, bus);
+                item.DeviceDetails.BusType = bus;
+                Select(item);
+                return;
+            }
             var type = (DeviceType)option.Value;
             _repository.ChangeDeviceType(item.Id, type);
             device.TypeSource = DeviceTypeSource.Manual;

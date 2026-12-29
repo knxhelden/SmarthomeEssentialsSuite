@@ -55,6 +55,13 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             }).Prepend(current).Distinct().ToArray();
         }
 
+        public void ChangeBusType(Guid id, BusType type)
+        {
+            if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
+            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET BusType = {type} WHERE Id = {id}") != 1)
+                throw new DbUpdateConcurrencyException();
+        }
+
         public void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type)
         {
             if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));

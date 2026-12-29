@@ -1,4 +1,6 @@
 using KnxHelden.SHES.App.ComponentModels;
+using KnxHelden.SHES.Models.Enumerations;
+using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -33,14 +35,24 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
         try
         {
             ItemType.ItemsSource = null;
+            ItemBusType.ItemsSource = null;
+            ItemBusType.Visibility = Visibility.Collapsed;
             if (ViewModel.Editor is not { } editor) return;
+            ItemType.Header = ViewModel.GetTypeHeader(editor.Item);
             var options = ViewModel.GetTypes(editor.Item);
             ItemType.ItemsSource = options;
-            ItemType.SelectedIndex = 0;
             ItemType.IsEnabled = options.Count > 1;
-            SourceLabel.Text = ViewModel.TypeSourceLabel;
-            ConfidenceLabel.Text = ViewModel.TypeConfidenceLabel;
-            ConfirmType.IsEnabled = ViewModel.CanConfirmType;
+            if (editor.Item.DeviceDetails is { } device)
+            {
+                ItemType.SelectedItem = options.FirstOrDefault(o => Equals(o.Value, device.Type));
+                var buses = ViewModel.GetBusTypes();
+                ItemBusType.ItemsSource = buses;
+                ItemBusType.SelectedItem = buses.FirstOrDefault(o => Equals(o.Value, device.BusType));
+                ItemBusType.IsEnabled = true;
+                ItemBusType.Visibility = Visibility.Visible;
+                PhysicalAddress.IsEnabled = device.BusType == BusType.Knx;
+            }
+            else ItemType.SelectedIndex = 0;
         }
         catch (System.Exception ex)
         {
@@ -50,24 +62,14 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
         finally { refreshingTypes = false; }
     }
 
-    private void TypeChanged(object sender, SelectionChangedEventArgs args)
+    private async void TypeChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (ItemType.SelectedIndex > 0) SaveType();
-    }
-
-    private void ConfirmDeviceType(object sender, RoutedEventArgs args)
-    {
-        if (ViewModel.CanConfirmType) SaveType();
-    }
-
-    private async void SaveType()
-    {
-        if (refreshingTypes || !ItemType.IsEnabled ||
-            ItemType.SelectedItem is not ProjectItemDetailsComponentModel.TypeOption option ||
+        if (refreshingTypes || sender is not ComboBox combo || !combo.IsEnabled ||
+            combo.SelectedItem is not ProjectItemDetailsComponentModel.TypeOption option ||
             ViewModel.Editor is not { } editor) return;
 
         ItemType.IsEnabled = false;
-        ConfirmType.IsEnabled = false;
+        ItemBusType.IsEnabled = false;
         try
         {
             await editor.CommitAsync();

@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Data.Repositories.ProjectItems;
+using Microsoft.Extensions.Logging.Abstractions;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Enumerations;
@@ -77,6 +79,30 @@ public sealed class KnxTests
             VALUES ({id},0,{bus},1,2,{number},1,8,'ABC')
             """);
         return id;
+    }
+
+    [TestMethod]
+    public async Task LegacyBusTypesMigrateAndAllOptionsRoundTrip()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.GetService<IMigrator>().MigrateAsync(Previous);
+        var building = await OldBuilding(db, Guid.NewGuid());
+        BusType[] expected = [BusType.Unknown, BusType.Knx, BusType.Mqtt, BusType.Ip, BusType.Ip,
+            BusType.HomematicIp, BusType.OneWire, BusType.ZWave, BusType.Dali, BusType.Ip];
+        var ids = new Guid[expected.Length];
+        for (int i = 0; i < ids.Length; i++)
+            ids[i] = await OldDevice(db, building, null, i);
+
+        await db.Database.MigrateAsync();
+        for (int i = 0; i < ids.Length; i++)
+            Assert.AreEqual(expected[i], await db.Devices.Where(d => d.Id == ids[i]).Select(d => d.BusType).SingleAsync());
+
+        var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
+        foreach (var type in Enum.GetValues<BusType>())
+        {
+            repo.ChangeBusType(ids[0], type);
+            Assert.AreEqual(type, await db.Devices.Where(d => d.Id == ids[0]).Select(d => d.BusType).SingleAsync());
+        }
     }
 
     [TestMethod]

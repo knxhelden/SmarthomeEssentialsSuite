@@ -42,7 +42,7 @@
                                 <ColumnDefinition Width="100" />
                             </Grid.ColumnDefinitions>
 
-                            <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon}" HorizontalAlignment="Left" />
+                            <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon, Mode=OneWay}" HorizontalAlignment="Left" />
                             <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
                             <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Item.Name, Mode=OneWay}" />
                             <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind local:ProjectItemDevicesComponent.GetDeviceTypeLabel(Device.Type), Mode=OneWay}" />

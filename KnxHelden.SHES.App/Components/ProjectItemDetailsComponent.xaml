@@ -2,6 +2,14 @@
     x:Class="KnxHelden.SHES.App.Components.ProjectItemDetailsComponent"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PropertyHeader">
+            <TextBlock Text="{Binding}" FontWeight="Bold" />
+        </DataTemplate>
+        <Style x:Key="InfoLabel" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+    </UserControl.Resources>
     <TabView Style="{StaticResource StructureTabViewStyle}"
              Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
         <TabViewItem x:Uid="ItemInfo_General" IsClosable="False">
@@ -13,26 +21,22 @@
                     <InfoBar x:Uid="StructureView_UnsavedItems" Severity="Warning" IsClosable="False"
                              Message="{x:Bind ViewModel.UnsavedItems, Mode=OneWay}"
                              IsOpen="{x:Bind ViewModel.HasUnsavedItems, Mode=OneWay}" />
-                    <TextBox x:Uid="StructureView_ProjectItemMetadata_Name"
+                    <TextBox HeaderTemplate="{StaticResource PropertyHeader}" x:Uid="StructureView_ProjectItemMetadata_Name"
                              LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
                              Text="{x:Bind ViewModel.Editor.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBox x:Uid="StructureView_ProjectItemDetails_PhysicalKnxAddress"
-                             Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}"
-                             IsReadOnly="True"
-                             Text="{x:Bind ViewModel.Editor.PhysicalAddress, Mode=OneWay}" />
-                    <TextBox x:Uid="StructureView_ProjectItemMetadata_Description"
+                    <TextBox HeaderTemplate="{StaticResource PropertyHeader}" x:Uid="StructureView_ProjectItemMetadata_Description"
                              LostFocus="Commit" PreviewKeyDown="OnPreviewKeyDown"
                              Text="{x:Bind ViewModel.Editor.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="112" />
-                    <ComboBox x:Name="ItemType" x:Uid="ItemInfo_Type" HorizontalAlignment="Stretch"
+                    <ComboBox HeaderTemplate="{StaticResource PropertyHeader}" x:Name="ItemType" HorizontalAlignment="Stretch"
                               DisplayMemberPath="Label" SelectionChanged="TypeChanged" />
-                    <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
-                        <TextBlock x:Uid="DeviceReview_Source" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock x:Name="SourceLabel" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="DeviceReview_Confidence" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock x:Name="ConfidenceLabel" TextWrapping="Wrap" />
-                        <Button x:Name="ConfirmType" x:Uid="DeviceReview_Confirm" Click="ConfirmDeviceType" />
-                    </StackPanel>
+                    <ComboBox HeaderTemplate="{StaticResource PropertyHeader}" x:Name="ItemBusType" x:Uid="StructureView_ProjectItemDetails_BusType"
+                              HorizontalAlignment="Stretch" DisplayMemberPath="Label"
+                              SelectionChanged="TypeChanged" />
+                    <TextBox HeaderTemplate="{StaticResource PropertyHeader}" x:Name="PhysicalAddress" x:Uid="StructureView_ProjectItemDetails_PhysicalKnxAddress"
+                             Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}"
+                             IsReadOnly="True"
+                             Text="{x:Bind ViewModel.Editor.PhysicalAddress, Mode=OneWay}" />
                     <InfoBar x:Name="TypeError" x:Uid="StructureView_SaveError" Severity="Error" />
                     <InfoBar x:Uid="StructureView_InvalidName" Severity="Error" IsClosable="False"
                              IsOpen="{x:Bind ViewModel.Editor.InvalidName, Mode=OneWay}" />
@@ -52,19 +56,19 @@
             <ScrollViewer Padding="12,12,12,16">
                 <StackPanel>
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.IsContainer, Mode=OneWay}">
-                        <TextBlock x:Uid="ItemInfo_DeviceCount" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_DeviceCount" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.DeviceCount, Mode=OneWay}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
-                        <TextBlock x:Uid="ItemInfo_Manufacturer" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_Manufacturer" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.Manufacturer, Mode=OneWay}" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="ItemInfo_OrderNumber" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_OrderNumber" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.OrderNumber, Mode=OneWay}" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="ItemInfo_Application" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_Application" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.ApplicationName, Mode=OneWay}" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="ItemInfo_RailMounted" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_RailMounted" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.RailMounted, Mode=OneWay}" TextWrapping="Wrap" />
-                        <TextBlock x:Uid="ItemInfo_BusCurrent" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="ItemInfo_BusCurrent" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.BusCurrent, Mode=OneWay}" TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>
