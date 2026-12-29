@@ -89,6 +89,16 @@
                 <TextBlock x:Name="AddError" x:Uid="Structure_AddError" TextWrapping="Wrap" Visibility="Collapsed" />
             </StackPanel>
         </ContentDialog>
-        <ContentDialog x:Name="DeleteDialog" x:Uid="ItemDelete" DefaultButton="None" />
+        <ContentDialog x:Name="DeleteDialog" x:Uid="ItemDelete" DefaultButton="None"
+                       PrimaryButtonStyle="{StaticResource AccentButtonStyle}">
+            <ContentDialog.Resources>
+                <SolidColorBrush x:Key="AccentButtonBackground" Color="#C42B1C" />
+                <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#AB2417" />
+                <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#901E13" />
+                <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+                <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+                <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="White" />
+            </ContentDialog.Resources>
+        </ContentDialog>
     </Grid>
 </UserControl>

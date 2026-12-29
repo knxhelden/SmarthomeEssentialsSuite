@@ -44,13 +44,15 @@ namespace KnxHelden.SHES.App.Views
 
         private readonly ResourceLoader resources = App.Services.GetRequiredService<ResourceLoader>();
 
-        private bool CanPrepare(bool hasProject, bool loading) => hasProject && !loading;
+        private bool CanPrepare(bool canAssign, bool loading, IStructureNode? selectedNode) =>
+            canAssign && !loading && selectedNode is ObservableProjectItem;
 
         private async void OpenDeviceTypePreparation(object sender, RoutedEventArgs args)
         {
             var tree = ProjectTreeCompoment.ViewModel;
-            if (ViewModel.PrepareDeviceTypes() is not { } preparation ||
-                tree.CurrentProject?.Id != preparation.ProjectId || tree.IsTreeLoading) return;
+            if (!CanPrepare(ViewModel.CanAssignDeviceTypes, tree.IsTreeLoading, tree.SelectedNode) ||
+                ViewModel.PrepareDeviceTypes() is not { } preparation ||
+                tree.CurrentProject?.Id != preparation.ProjectId) return;
 
             var dialog = new DeviceMappingDialog(preparation) { XamlRoot = XamlRoot };
             await dialog.OpenAsync();
