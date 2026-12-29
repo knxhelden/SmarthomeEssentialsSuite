@@ -1,6 +1,7 @@
 using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Entities.Knx;
+using KnxHelden.SHES.Models.Extensions;
 using KnxHelden.SHES.Models.Observables;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -13,6 +14,13 @@ public class ProjectItemEditorTests
 {
     private static ProjectItemEditor ReadInfo(ProjectItem item) =>
         new(new ObservableProjectItem(item), (_, _, _) => throw new InvalidOperationException());
+
+    [TestMethod]
+    public void CabinetOffersDeviceAsChild()
+    {
+        var options = new Cabinet().GetRestrictChildrenInfos();
+        Assert.IsTrue(options.Exists(option => option.FullName == typeof(Device).FullName));
+    }
 
     [TestMethod]
     public void ContainerCountsDevicesAcrossRooms()
