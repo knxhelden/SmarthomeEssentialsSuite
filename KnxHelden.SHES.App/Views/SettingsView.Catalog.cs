@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 using KnxHelden.SHES.App.Components;
@@ -91,7 +92,7 @@ public sealed partial class SettingsView
         OfficialSummary.Text = official.Version == 0 ? Label("Unavailable")
             : string.Format(Label("VersionSummary"), official.Version, official.Products.Count, official.Rules.Count);
         var products = official.Products
-            .Select(p => $"{p.Key.ManufacturerId} · {p.Key.OrderNumber} · {TypeName(p.Value)}")
+            .Select(p => $"{p.Key.ManufacturerName} · {p.Key.OrderNumber} · {TypeName(p.Value)}")
             .Where(Matches).Order().ToArray();
         OfficialProducts.ItemsSource = products;
         OfficialProducts.Visibility = products.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -107,7 +108,7 @@ public sealed partial class SettingsView
     private PersonalRuleRow Row(CatalogEntry entry)
     {
         var (manufacturer, product) = names(entry);
-        var title = $"{manufacturer ?? Label("NoManufacturer")} ({entry.ManufacturerId}) · {product ?? Label("NoProduct")}";
+        var title = $"{manufacturer ?? entry.ManufacturerName} · {product ?? Label("NoProduct")}";
         var subtitle = $"{Label("Article")} {entry.OrderNumber}";
         return new(entry, title, subtitle);
     }
@@ -137,6 +138,7 @@ public sealed partial class SettingsView
         {
             using var scope = App.Services.CreateScope();
             var catalog = new PersonalCatalog(scope.ServiceProvider.GetRequiredService<ShesDbContext>());
+            names = catalog.LoadNames();
             await action(catalog);
             names = catalog.LoadNames();
             personal = catalog.Read().Select(Row).ToArray();
@@ -154,7 +156,35 @@ public sealed partial class SettingsView
     {
         SharingPending.Visibility = suggestions.Available ? Visibility.Collapsed : Visibility.Visible;
         RefreshSharing();
-        await RunCatalog(_ => Task.CompletedTask);
+        await RunCatalog(async catalog =>
+        {
+            var migration = catalog.Migration;
+            if (!migration.Required) return;
+            var corrections = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var plan = await ResolveLegacy(() => migration.Preview(corrections), corrections);
+            if (plan != null)
+            {
+                var details = string.Join("\n\n", plan.Select(p => Describe(p.Entry)));
+                var preview = new ScrollViewer { MaxHeight = 340, Content = Paragraph(details) };
+                if (await Dialog("Preview", "Apply", preview).ShowAsync() == ContentDialogResult.Primary)
+                    migration.Apply(plan, corrections);
+            }
+            if (migration.Required) CatalogStatus.Text = Label("ReviewRequired");
+        });
+    }
+
+    private async Task<T[]?> ResolveLegacy<T>(Func<T[]> preview, Dictionary<string, string> corrections)
+    {
+        while (true)
+        {
+            try { return preview(); }
+            catch (UnresolvedManufacturerException ex)
+            {
+                var input = new TextBox { Header = string.Format(Label("ResolveManufacturer"), ex.Reference) };
+                if (await Dialog("Preview", "Apply", input).ShowAsync() != ContentDialogResult.Primary) return null;
+                corrections[ex.Reference] = input.Text;
+            }
+        }
     }
 
     private void ChangeSharing(object sender, RoutedEventArgs args)
@@ -246,7 +276,10 @@ public sealed partial class SettingsView
         picker.FileTypeFilter.Add(".json");
         var file = await picker.PickSingleFileAsync();
         if (file == null) return;
-        var changes = catalog.Preview(await FileIO.ReadTextAsync(file));
+        var json = await FileIO.ReadTextAsync(file);
+        var corrections = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var changes = await ResolveLegacy(() => catalog.Preview(json, corrections), corrections);
+        if (changes == null) return;
         if (changes.Length == 0) { CatalogStatus.Text = Label("Unchanged"); return; }
         var added = changes.Count(c => c.Before == null);
         var summary = string.Format(Label("Summary"), added, changes.Length - added);
@@ -261,6 +294,7 @@ public sealed partial class SettingsView
 
     private async void ExportPersonal(object sender, RoutedEventArgs e) => await RunCatalog(async catalog =>
     {
+        if (catalog.Migration.Required) { CatalogStatus.Text = Label("ReviewRequired"); return; }
         var picker = new FileSavePicker { SuggestedFileName = "SHES-personal" };
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindow));
         picker.FileTypeChoices.Add("JSON", new[] { ".json" });

@@ -10,7 +10,7 @@ namespace KnxHelden.SHES.Services.Knx;
 internal sealed record DeviceTypeContext(EtsProduct? Product, string? HardwareProgramId,
     IReadOnlyList<string> ApplicationIds, IReadOnlyDictionary<string, EtsApplication> Applications)
 {
-    public ProductKey? Key { get; init; } = ProductKey.Create(Product?.ManufacturerId, Product?.OrderNumber);
+    public ProductKey? Key { get; init; } = ProductKey.Create(Product?.ManufacturerName, Product?.OrderNumber);
     public IEnumerable<ObjectEvidence> Objects { get; init; } = [];
 }
 
@@ -38,8 +38,12 @@ internal sealed class KnxDeviceTypeResolver
         : this(OfficialCatalog.Baseline, additionalRules) { }
 
     internal KnxDeviceTypeResolver(OfficialCatalog catalog, params IDeviceTypeRule[] additionalRules)
+        : this(catalog, catalog.Products, additionalRules) { }
+
+    internal KnxDeviceTypeResolver(OfficialCatalog catalog, IReadOnlyDictionary<ProductKey, DeviceType> products,
+        params IDeviceTypeRule[] additionalRules)
     {
-        priorities = additionalRules.Append(new OfficialProductRule(catalog)).Append(new HardwareDeviceTypeRule()).Append(catalog.Text)
+        priorities = additionalRules.Append(new OfficialProductRule(products)).Append(new HardwareDeviceTypeRule()).Append(catalog.Text)
             .Append(new CommunicationObjectRule())
             .GroupBy(rule => rule.Source).OrderBy(group => group.Key).ToArray();
     }

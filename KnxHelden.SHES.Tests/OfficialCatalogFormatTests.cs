@@ -26,7 +26,7 @@ public sealed class OfficialCatalogFormatTests
     {
         using var schema = JsonDocument.Parse(Read(name + ".schema"));
         var properties = schema.RootElement.GetProperty("properties");
-        Assert.AreEqual(1, properties.GetProperty("schemaVersion").GetProperty("const").GetInt32());
+        Assert.AreEqual(name == "products" ? 2 : 1, properties.GetProperty("schemaVersion").GetProperty("const").GetInt32());
         var types = properties.GetProperty(collection).GetProperty("items").GetProperty("properties")
             .GetProperty("deviceType").GetProperty("enum").EnumerateArray().Select(e => e.GetString()).ToArray();
         CollectionAssert.AreEquivalent(Enum.GetNames<DeviceType>().Except(["Unknown"]).ToArray(), types);
@@ -36,27 +36,27 @@ public sealed class OfficialCatalogFormatTests
     public void ProductKeysAreLiteralAndManufacturerSpecific()
     {
         var products = OfficialCatalogFormat.ReadProducts(Read("products"));
-        Assert.AreEqual(DeviceType.Switch, products[ProductKey.Create(" m-demo ", " 001 ")!]);
-        Assert.AreEqual(DeviceType.BinaryInput, products[new("M-DEMO", "1")]);
-        Assert.AreEqual(DeviceType.SmokeAlarm, products[new("M-TEST", "001")]);
-        Assert.AreEqual(DeviceType.OtherSensor, products[new("M-DEMO", "2104 xx")]);
+        Assert.AreEqual(DeviceType.Switch, products[ProductKey.Create(" demo   gmbh ", " 001 ")!]);
+        Assert.AreEqual(DeviceType.BinaryInput, products[new("Demo GmbH", "1")]);
+        Assert.AreEqual(DeviceType.SmokeAlarm, products[new("Test AG", "001")]);
+        Assert.AreEqual(DeviceType.OtherSensor, products[new("Demo GmbH", "2104 xx")]);
         foreach (var number in new[] { "2104 01", "2104 XX", "2104xx", "2104  xx" })
-            Assert.IsFalse(products.ContainsKey(new("M-DEMO", number)));
+            Assert.IsFalse(products.ContainsKey(new("Demo GmbH", number)));
         Assert.IsNull(ProductKey.Create(null, "001"));
-        Assert.IsNull(ProductKey.Create("M-DEMO", " "));
+        Assert.IsNull(ProductKey.Create("Demo GmbH", " "));
     }
 
     [TestMethod]
     [DataRow("{}", "missing fields")]
     [DataRow("null", "null entry")]
-    [DataRow("""{"manufacturerId":" ","orderNumber":"1","deviceType":"Switch"}""", "empty manufacturer")]
-    [DataRow("""{"manufacturerId":"M","orderNumber":"","deviceType":"Switch"}""", "empty article")]
-    [DataRow("""{"manufacturerId":"M","orderNumber":1,"deviceType":"Switch"}""", "numeric article")]
-    [DataRow("""{"manufacturerId":"M","orderNumber":"1","deviceType":"Switch","hardware":"H"}""", "variant")]
-    [DataRow("""{"manufacturerId":"M","orderNumber":"1","deviceType":"Switch"},{"manufacturerId":" m ","orderNumber":" 1 ","deviceType":"Switch"}""", "normalized duplicate")]
+    [DataRow("""{"manufacturerName":" ","orderNumber":"1","deviceType":"Switch"}""", "empty manufacturer")]
+    [DataRow("""{"manufacturerName":"M","orderNumber":"","deviceType":"Switch"}""", "empty article")]
+    [DataRow("""{"manufacturerName":"M","orderNumber":1,"deviceType":"Switch"}""", "numeric article")]
+    [DataRow("""{"manufacturerName":"M","orderNumber":"1","deviceType":"Switch","hardware":"H"}""", "variant")]
+    [DataRow("""{"manufacturerName":"M","orderNumber":"1","deviceType":"Switch"},{"manufacturerName":" m ","orderNumber":" 1 ","deviceType":"Switch"}""", "normalized duplicate")]
     public void RejectsInvalidProducts(string entries, string reason) =>
         Assert.Throws<JsonException>(() => OfficialCatalogFormat.ReadProducts(
-            """{"schemaVersion":1,"products":[""" + entries + "]}"), reason);
+            """{"schemaVersion":2,"products":[""" + entries + "]}"), reason);
 
     [TestMethod]
     [DataRow("Unknown")]
@@ -75,7 +75,7 @@ public sealed class OfficialCatalogFormatTests
     [TestMethod]
     public void RejectsOtherSchemaVersions()
     {
-        Assert.Throws<JsonException>(() => OfficialCatalogFormat.ReadProducts("""{"schemaVersion":2,"products":[]}"""));
+        Assert.Throws<JsonException>(() => OfficialCatalogFormat.ReadProducts("""{"schemaVersion":1,"products":[]}"""));
         Assert.Throws<JsonException>(() => OfficialCatalogFormat.ReadRules("""{"schemaVersion":0,"rules":[]}"""));
     }
 
@@ -121,7 +121,7 @@ public sealed partial class EtsProjectReaderTests
         var file = ReadRevision();
         var original = file.Project.Products.Single();
         var app = file.Project.Applications.Single();
-        var product = original with { ManufacturerId = "M-DEMO", OrderNumber = "001" };
+        var product = original with { ManufacturerName = "Demo GmbH", OrderNumber = "001" };
         async Task<Guid> Insert(int version) => await InsertRevision(db, file with
         {
             Project = file.Project with

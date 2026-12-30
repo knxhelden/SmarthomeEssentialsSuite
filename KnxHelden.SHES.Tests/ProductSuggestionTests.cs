@@ -19,7 +19,7 @@ namespace KnxHelden.SHES.Tests;
 public sealed class ProductSuggestionTests
 {
     private static readonly Uri Endpoint = new("https://example.invalid/suggestions");
-    private static readonly CatalogEntry Entry = new("M-001", "001", DeviceType.SwitchingActuator);
+    private static readonly CatalogEntry Entry = new("Demo GmbH", "001", DeviceType.SwitchingActuator);
 
     private sealed class Clock : TimeProvider
     {
@@ -78,7 +78,7 @@ public sealed class ProductSuggestionTests
         using var body = JsonDocument.Parse(json);
         var fields = body.RootElement;
         Assert.AreEqual(3, fields.EnumerateObject().Count());
-        Assert.AreEqual("M-001", fields.GetProperty("manufacturerId").GetString());
+        Assert.AreEqual("Demo GmbH", fields.GetProperty("manufacturerName").GetString());
         Assert.AreEqual("001", fields.GetProperty("orderNumber").GetString());
         Assert.AreEqual("DimmingActuator", fields.GetProperty("deviceType").GetString());
         Assert.ThrowsExactly<ArgumentException>(() => new ProductSuggestionService(options,
@@ -101,10 +101,10 @@ public sealed class ProductSuggestionTests
         catalog.Delete(Entry);
         Assert.IsFalse(await service.SendNextAsync());
         using (db.Database.BeginTransaction())
-            db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ('M', '1', 1)");
-        db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ('M', '2', 0), ('M', '3', NULL)");
+            db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ((SELECT Id FROM Manufacturers LIMIT 1), '1', 1)");
+        db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ((SELECT Id FROM Manufacturers LIMIT 1), '2', 0), ((SELECT Id FROM Manufacturers LIMIT 1), '3', NULL)");
         Assert.IsFalse(await service.SendNextAsync());
-        db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ('M', '4', 1)");
+        db.Database.ExecuteSqlRaw("INSERT INTO PersonalProductRules VALUES ((SELECT Id FROM Manufacturers LIMIT 1), '4', 1)");
         service.Enabled = false;
         service.Enabled = true;
         Assert.IsFalse(await service.SendNextAsync());

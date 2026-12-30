@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Knx;
+using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Entities.Knx;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,7 +45,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
         if (deviceIds != null)
             query = query.Where(p => deviceIds.Contains(p.DeviceId));
 
-        var participants = await query.ToListAsync(cancellation);
+        var participants = await query.Include(p => p.Device).ThenInclude(d => d.Manufacturer).ToListAsync(cancellation);
         var byDevice = participants.ToLookup(p => p.DeviceId);
         var targets = deviceIds?.Distinct().ToArray() ?? byDevice.Select(g => g.Key).ToArray();
         if (targets.Length == 0) return [];
@@ -52,9 +53,16 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
         var products = await db.KnxProducts.AsNoTracking().Where(p => p.ProjectId == projectId)
             .ToDictionaryAsync(p => p.Id, p => ReadProduct(p), cancellation);
         var byReference = products.Values.ToDictionary(p => p.Product.Id);
-        var rules = await db.PersonalProductRules.AsNoTracking().ToDictionaryAsync(
-            r => new ProductKey(r.ManufacturerId, r.OrderNumber), r => r.Type, cancellation);
-        var resolver = new KnxDeviceTypeResolver(snapshot, new PersonalCatalogRule(rules));
+        var directory = new ManufacturerDirectory(await db.Manufacturers.AsNoTracking().ToListAsync(cancellation));
+        var rules = new PersonalCatalog(db).Read()
+            .Where(r => directory.Find(r.ManufacturerName) != null)
+            .ToDictionary(r => ProductKey.Create(r.ManufacturerName, r.OrderNumber)!, r => r.Type);
+        // Official releases may use an alias of a locally renamed manufacturer.
+        var official = snapshot.Products.GroupBy(pair => ProductKey.Create(
+                directory.Find(pair.Key.ManufacturerName)?.Name ?? pair.Key.ManufacturerName, pair.Key.OrderNumber)!)
+            .ToDictionary(g => g.Key, g => g.All(p => p.Value == g.First().Value)
+                ? g.First().Value : Models.Enumerations.DeviceType.Unknown);
+        var resolver = new KnxDeviceTypeResolver(snapshot, official, new PersonalCatalogRule(rules));
         var applications = await db.KnxApplications.AsNoTracking().Where(a => a.ProjectId == projectId)
             .ToDictionaryAsync(a => a.ExternalId, a => new EtsApplication(a.ExternalId, a.Name,
                 a.Number, a.Version, a.MaskVersion, a.ProgramType), cancellation);
@@ -87,6 +95,11 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 ? products.GetValueOrDefault(id)
                 : byReference.GetValueOrDefault(participant.ProductRefId ?? "");
             var product = stored?.Product;
+            if (product != null)
+            {
+                var name = participant.Device.Manufacturer?.Name ?? product.ManufacturerName;
+                product = product with { ManufacturerName = directory.Find(name)?.Name };
+            }
             var issues = stored?.Issues ?? DeviceTypeDataIssue.MissingProduct;
             var ids = participant.ApplicationRefIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToArray();
             if (ids.Length == 0 && !string.IsNullOrWhiteSpace(participant.ApplicationRefId))
@@ -148,7 +161,6 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
         }
         var product = new EtsProduct(row.ExternalId, row.Name, row.OrderNumber)
         {
-            ManufacturerId = row.ManufacturerRefId,
             ManufacturerName = row.ManufacturerName,
             CatalogItems = catalog,
             Hardware = new(row.HardwareRefId, row.HardwareName, row.HardwareSerialNumber, row.HardwareVersion,

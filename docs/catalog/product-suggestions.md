@@ -13,7 +13,7 @@ POST /api/v1/product-suggestions.php HTTP/1.1
 Content-Type: application/json; charset=utf-8
 Idempotency-Key: 4ee14c198dc2f2962739849cae47315d
 
-{"manufacturerId":"M-001","orderNumber":"001","deviceType":"SwitchingActuator"}
+{"manufacturerName":"Beispiel GmbH","orderNumber":"001","deviceType":"SwitchingActuator"}
 ```
 
 Der Header enthält pro Änderung 32 zufällige Hex-Zeichen. Die API soll identische Wiederholungen mit demselben Schlüssel nur einmal zählen und erneut Erfolg melden. Bei abweichendem Inhalt zum selben Schlüssel liefert sie 409. Abweichende Gerätetypen mit unterschiedlichen Schlüsseln gehören zur fachlichen Prüfung und dürfen angenommen werden.

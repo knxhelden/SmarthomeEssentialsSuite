@@ -89,6 +89,8 @@ namespace KnxHelden.SHES.Data
         {
             modelBuilder.Entity<PersonalProductRule>()
                 .HasKey(r => new { r.ManufacturerId, r.OrderNumber });
+            modelBuilder.Entity<PersonalProductRule>().HasOne<Manufacturer>().WithMany()
+                .HasForeignKey(r => r.ManufacturerId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Project>().ToTable("Projects")
                 .HasMany(project => project.Items)

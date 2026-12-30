@@ -118,7 +118,9 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
         {
             if (changes.Count == 0) return;
             var ids = changes.Keys.ToArray();
-            var participants = _dbContext.KnxParticipants.AsNoTrackingWithIdentityResolution().Include(p => p.Product)
+            var directory = new ManufacturerDirectory(_dbContext.Manufacturers.AsNoTracking().ToList());
+            var participants = _dbContext.KnxParticipants.AsNoTrackingWithIdentityResolution()
+                .Include(p => p.Device).ThenInclude(d => d.Manufacturer).Include(p => p.Product)
                 .Where(p => ids.Contains(p.DeviceId)).ToList();
             // Legacy imports can reference products by ETS ID alone.
             var missing = participants.Where(p => p.ProductId == null && p.ProductRefId != null).ToArray();
@@ -129,14 +131,21 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 .ToDictionary(p => (p.ProjectId, p.ExternalId));
             foreach (var group in participants.GroupBy(p => p.DeviceId))
             {
-                var keys = group.Select(p => ProductKey.From(p, p.ProductId != null
-                    ? p.Product : legacy?.GetValueOrDefault((p.ProjectId, p.ProductRefId)))).Distinct().ToArray();
-                if (keys.Length != 1 || keys[0] is not { } key) continue;
+                var device = group.First().Device;
+                var keys = group.Select(p =>
+                {
+                    var product = p.ProductId != null ? p.Product : legacy?.GetValueOrDefault((p.ProjectId, p.ProductRefId));
+                    if (product == null || product.ProjectId != p.ProjectId) return null;
+                    var owner = device.Manufacturer ?? directory.Find(product.ManufacturerName);
+                    return ProductKey.Create(owner?.Name, product.OrderNumber);
+                }).Distinct().ToArray();
+                if (keys.Length != 1 || keys[0] is not { } key ||
+                    directory.Find(key.ManufacturerName) is not { } manufacturer) continue;
 
                 // A conflict stays unresolved even if either decision is repeated later.
                 _dbContext.Database.ExecuteSql($"""
                     INSERT INTO PersonalProductRules (ManufacturerId, OrderNumber, Type)
-                    VALUES ({key.ManufacturerId}, {key.OrderNumber}, {changes[group.Key]})
+                    VALUES ({manufacturer.Id}, {key.OrderNumber}, {changes[group.Key]})
                     ON CONFLICT (ManufacturerId, OrderNumber) DO UPDATE SET Type = NULL
                     WHERE PersonalProductRules.Type <> excluded.Type
                     """);

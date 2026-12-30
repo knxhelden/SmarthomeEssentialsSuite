@@ -14,7 +14,7 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
-    public async Task CatalogNamesComeFromMatchingProductAndStayOutOfBackup()
+    public async Task OnlyCanonicalManufacturerNameIsIncludedInBackup()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
@@ -29,7 +29,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(new PersonalCatalog.Names("Testfirma", "Testprodukt"), lookup(entry));
         Assert.IsNull(lookup(entry with { OrderNumber = "Other" }).Product);
         Assert.DoesNotContain("Testprodukt", catalog.Export());
-        Assert.DoesNotContain("Testfirma", catalog.Export());
+        Assert.Contains("Testfirma", catalog.Export());
     }
 
     [TestMethod]
@@ -38,7 +38,7 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var file = ReadRevision();
-        var product = file.Project.Products.Single() with { Name = "Dimmaktor" };
+        var product = file.Project.Products.Single() with { ManufacturerName = "Vendor", Name = "Dimmaktor" };
         file = file with { Project = file.Project with { Products = [product] } };
         var project = await InsertRevision(db, file);
         var id = (await db.Devices.SingleAsync()).Id;
@@ -74,7 +74,7 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
-        var rule = new CatalogEntry("M-0008", "2104 xx", original);
+        var rule = new CatalogEntry("Demo", "2104 xx", original);
         catalog.Apply([new(null, rule)]);
         var backup = catalog.Export();
         var edited = backup.Replace(original == null ? "null" : "\"OtherSensor\"", "\"Switch\"");
@@ -95,14 +95,14 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
-        var entry = new CatalogEntry("M-01", "001", DeviceType.Switch);
+        var entry = new CatalogEntry("Demo", "001", DeviceType.Switch);
         catalog.Apply([new(null, entry)]);
         var backup = catalog.Export();
         foreach (var invalid in new[] { "{", "null", """{"recognitionRules":[]}""",
             backup.Replace("Switch", "Unknown"), backup.Replace("Switch", "Invalid"),
-            backup.Replace("001", " "), backup.Replace("\"OrderNumber\"", "\"Variant\""),
-            backup.Replace("\"Rules\": [", "\"Rules\": [null,"),
-            backup.Replace("\"PersonalCatalogVersion\": 2", "\"PersonalCatalogVersion\": 3") })
+            backup.Replace("001", " "), backup.Replace("\"orderNumber\"", "\"Variant\""),
+            backup.Replace("\"rules\": [", "\"rules\": [null,"),
+            backup.Replace("\"personalCatalogVersion\": 3", "\"personalCatalogVersion\": 4") })
             Assert.Throws<JsonException>(() => catalog.Preview(invalid));
         Assert.AreEqual(backup, catalog.Export());
     }
@@ -120,9 +120,12 @@ public sealed partial class EtsProjectReaderTests
             """);
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
+        var migration = new CatalogMigration(db);
+        var corrections = new System.Collections.Generic.Dictionary<string,string> { ["M1"] = "One", ["M2"] = "Two" };
+        migration.Apply(migration.Preview(corrections), corrections);
         CollectionAssert.AreEqual(new CatalogEntry[] {
-            new("M1", "001", DeviceType.Switch), new("M1", "1", null),
-            new("M1", "2", null), new("M2", "001", DeviceType.BinaryInput)
+            new("One", "001", DeviceType.Switch), new("One", "1", null),
+            new("One", "2", null), new("Two", "001", DeviceType.BinaryInput)
         }, catalog.Read());
         Assert.DoesNotContain("Variant", catalog.Export());
         Assert.AreEqual(0, await db.Database.SqlQueryRaw<int>(
@@ -135,6 +138,7 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
+        await db.Database.ExecuteSqlRawAsync("UPDATE Manufacturers SET KnxRefId='M1' WHERE Name='MDT'");
         const string backup = """
             {"PersonalCatalogVersion":1,"Rules":[
               {"ManufacturerId":"M1","OrderNumber":"001","Variant":{"Product":"A"},"Type":"Switch"},
@@ -143,7 +147,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsNull(catalog.Preview(backup.Replace(
             "\"B\"},\"Type\":\"Switch\"", "\"B\"},\"Type\":\"BinaryInput\"")).Single().Incoming.Type);
         catalog.Apply(catalog.Preview(backup));
-        Assert.AreEqual(new CatalogEntry("M1", "001", DeviceType.Switch), catalog.Read().Single());
+        Assert.AreEqual(new CatalogEntry("MDT", "001", DeviceType.Switch), catalog.Read().Single());
         Assert.DoesNotContain("Variant", catalog.Export());
     }
 }

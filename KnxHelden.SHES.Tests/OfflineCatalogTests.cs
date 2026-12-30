@@ -18,13 +18,14 @@ internal sealed class TemporaryCatalog : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("shes-catalog-");
     public CatalogStore Store { get; }
-    public string Products => Path.Combine(root.FullName, "v1", "products.json");
+    public string Products => Path.Combine(root.FullName, "v2", "products.json");
     public string Rules => Path.Combine(root.FullName, "v1", "recognition-rules.json");
     public string Manifest => Path.Combine(root.FullName, "manifest.json");
 
     public TemporaryCatalog()
     {
         root.CreateSubdirectory("v1");
+        root.CreateSubdirectory("v2");
         Store = new(root.FullName);
     }
 
@@ -34,9 +35,9 @@ internal sealed class TemporaryCatalog : IDisposable
         File.WriteAllText(Rules, rules);
         object Metadata(string path, string key) => new
         {
-            schemaVersion = 1,
+            schemaVersion = key == "products" ? 2 : 1,
             count = JsonNode.Parse(File.ReadAllText(path))![key]!.AsArray().Count,
-            url = "https://shes.knx-helden.de/catalog/v1/" + Path.GetFileName(path),
+            url = "https://shes.knx-helden.de/catalog/" + (key == "products" ? "v2/" : "v1/") + Path.GetFileName(path),
             sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
         };
         File.WriteAllText(Manifest, JsonSerializer.Serialize(new
@@ -118,10 +119,13 @@ public sealed partial class EtsProjectReaderTests
         var updates = new CatalogUpdateService(temp.Store, http, TimeProvider.System);
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Demo", Aliases = ["Demo GmbH"] });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
         var file = ReadRevision();
         var product = file.Project.Products.Single() with
         {
-            ManufacturerId = "M-DEMO", OrderNumber = "001", Name = "Testwippe",
+            ManufacturerName = "Demo GmbH", OrderNumber = "001", Name = "Testwippe",
             CatalogItems = [], Hardware = null
         };
         var id = await InsertRevision(db, file with { Project = file.Project with { Products = [product] } });
@@ -136,13 +140,13 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(DeviceType.Switch, original.Type);
 
         var personal = new PersonalCatalog(db);
-        var entry = new CatalogEntry("M-DEMO", "001", DeviceType.BinaryInput);
+        var entry = new CatalogEntry("Demo", "001", DeviceType.BinaryInput);
         personal.Apply([new(null, entry)]);
         Assert.AreEqual(DeviceTypeSource.PersonalCatalog, (await Suggest()).Source);
         personal.Apply([new(entry, entry with { Type = null })]);
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, (await Suggest()).Status);
         personal.Delete(personal.Read().Single());
-        const string empty = """{"schemaVersion":1,"products":[]}""";
+        const string empty = """{"schemaVersion":2,"products":[]}""";
         remote.Publish(3, empty, rules);
         await updates.CheckAsync(true);
         remote.Publish(4, empty, rules.Replace("Dimmaktor", "Testwippe"));

@@ -72,10 +72,24 @@ namespace KnxHelden.SHES.App
         /// <param name="args">Details about the launch request and process.</param>
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            var reviewCatalog = false;
             try
             {
                 using var scope = _provider.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<ShesDbContext>().Database.MigrateAsync();
+                var db = scope.ServiceProvider.GetRequiredService<ShesDbContext>();
+                await db.Database.MigrateAsync();
+                var migration = new CatalogMigration(db);
+                if (migration.Required)
+                {
+                    try
+                    {
+                        var preview = migration.Preview();
+                        if (preview.All(p => p.Entry.Type != null)) migration.Apply(preview);
+                        else reviewCatalog = true;
+                    }
+                    catch (UnresolvedManufacturerException) { reviewCatalog = true; }
+                    catch (System.Text.Json.JsonException) { reviewCatalog = true; }
+                }
             }
             catch (Exception ex)
             {
@@ -95,6 +109,20 @@ namespace KnxHelden.SHES.App
             }
 
             MainWindow = new MainView() { Title = "AppDisplayName".GetLocalized() };
+            if (reviewCatalog && MainWindow.Content is FrameworkElement root)
+            {
+                root.Loaded += async (_, _) =>
+                {
+                    var resources = new ResourceLoader();
+                    await new Microsoft.UI.Xaml.Controls.ContentDialog
+                    {
+                        XamlRoot = root.XamlRoot,
+                        Title = resources.GetString("Catalog_Preview"),
+                        Content = resources.GetString("Catalog_ReviewRequired"),
+                        CloseButtonText = "OK"
+                    }.ShowAsync();
+                };
+            }
             MainWindow.Activate();
 
             MainWindow.Closed += OnWindowClosed;

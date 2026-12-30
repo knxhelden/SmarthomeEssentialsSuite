@@ -3,10 +3,10 @@
   "publishedAt": "2026-12-27T19:43:06.4365404+00:00",
   "files": {
     "products.json": {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "count": 0,
-      "url": "https://shes.knx-helden.de/catalog/v1/products.json",
-      "sha256": "8b1b5cbb791fce01ebaafbcdb84518789a657b2416d53f6c50d21bf1395d3be7"
+      "url": "https://shes.knx-helden.de/catalog/v2/products.json",
+      "sha256": "a7231f93d8e91cfe3088e361d1fdb14df504f3d44ec57e15498f29f58e6d04f9"
     },
     "recognition-rules.json": {
       "schemaVersion": 1,

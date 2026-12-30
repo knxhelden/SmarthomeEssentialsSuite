@@ -94,7 +94,7 @@ public sealed class ProductSuggestionService
         {
             if (active != null || queue.Next(clock.GetUtcNow().ToUnixTimeSeconds()) is not { } next) return false;
             item = next;
-            var key = ProductKey.Create(item.ManufacturerId, item.OrderNumber);
+            var key = ProductKey.Create(item.ManufacturerName, item.OrderNumber);
             var type = (DeviceType)item.Type;
             if (key == null || type == DeviceType.Unknown || !Enum.IsDefined(type))
             {
@@ -134,7 +134,7 @@ public sealed class ProductSuggestionService
     {
         var json = JsonSerializer.Serialize(new
         {
-            manufacturerId = key.ManufacturerId,
+            manufacturerName = key.ManufacturerName,
             orderNumber = key.OrderNumber,
             deviceType = type.ToString()
         });

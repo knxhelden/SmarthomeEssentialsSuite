@@ -6,7 +6,7 @@ namespace KnxHelden.SHES.Data;
 
 public sealed class ProductSuggestionQueue(ShesDbContext db)
 {
-    public sealed record Pending(string ManufacturerId, string OrderNumber, int Type, string RequestId, int Attempts);
+    public record Pending(string ManufacturerName, string OrderNumber, int Type, string RequestId, int Attempts);
 
     public bool Enabled => db.Database.SqlQueryRaw<int>("SELECT Enabled AS Value FROM ProductSharing").Any();
 
@@ -19,13 +19,14 @@ public sealed class ProductSuggestionQueue(ShesDbContext db)
         }
         using var transaction = db.Database.BeginTransaction();
         db.Database.ExecuteSqlRaw("DELETE FROM ProductSharing");
-        db.Database.ExecuteSqlRaw("DELETE FROM PendingSuggestions");
+        db.Database.ExecuteSqlRaw("DELETE FROM PendingSuggestions; DELETE FROM LegacySuggestions");
         transaction.Commit();
     }
 
     public Pending? Next(long now) => db.Database.SqlQuery<Pending>($"""
-        SELECT p.ManufacturerId, p.OrderNumber, r.Type, p.RequestId, p.Attempts
+        SELECT m.Name AS ManufacturerName, p.OrderNumber, r.Type, p.RequestId, p.Attempts
         FROM PendingSuggestions p JOIN PersonalProductRules r USING (ManufacturerId, OrderNumber)
+        JOIN Manufacturers m ON m.Id = p.ManufacturerId
         WHERE EXISTS (SELECT 1 FROM ProductSharing) AND p.RetryAt <= {now} AND r.Type > 0
         ORDER BY p.RetryAt, p.rowid LIMIT 1
         """).AsEnumerable().FirstOrDefault();

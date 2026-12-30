@@ -28,7 +28,7 @@ public sealed partial class EtsProjectReaderTests
         };
         var product = project.Products.Single() with
         {
-            Name = name, ManufacturerId = "M-DEMO", OrderNumber = "001", Hardware = null, CatalogItems = []
+            Name = name, ManufacturerName = "Demo GmbH", OrderNumber = "001", Hardware = null, CatalogItems = []
         };
         return file with { Project = project with
         {
@@ -99,7 +99,7 @@ public sealed partial class EtsProjectReaderTests
         catalog.Publish(2, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
         Assert.AreEqual(DeviceTypeSource.OfficialCatalog, (await Detect()).Source);
         var personal = new PersonalCatalog(db);
-        var entry = new CatalogEntry("M-DEMO", "001", DeviceType.BinaryInput);
+        var entry = new CatalogEntry("Demo GmbH", "001", DeviceType.BinaryInput);
         personal.Apply([new(null, entry)]);
         Assert.AreEqual(DeviceType.BinaryInput, (await Detect()).Type);
         personal.Apply([new(entry, entry with { Type = null })]);

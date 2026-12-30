@@ -831,7 +831,7 @@
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Assoziationen</value></data>
   <data name="Catalog_Title.Text" xml:space="preserve"><value>ETS-Gerätetypen</value></data>
   <data name="Catalog_Personal.Header" xml:space="preserve"><value>Persönliche Produktzuordnungen</value></data>
-  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Aus manuellen Entscheidungen gelernte Regeln gelten projektübergreifend für dieselbe Hersteller-ID und Artikelnummer. Änderungen wirken ab der nächsten Erkennung. Gespeicherte Geräte und offene Ergebnisse bleiben unverändert.</value></data>
+  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Aus manuellen Entscheidungen gelernte Regeln gelten projektübergreifend für denselben Hersteller und dieselbe Artikelnummer. Änderungen wirken ab der nächsten Erkennung. Gespeicherte Geräte und offene Ergebnisse bleiben unverändert.</value></data>
   <data name="Catalog_Search.PlaceholderText" xml:space="preserve"><value>Begriff oder Gerätetyp suchen</value></data>
   <data name="Catalog_Delete.Content" xml:space="preserve"><value>Löschen</value></data>
   <data name="Catalog_Import.Content" xml:space="preserve"><value>JSON importieren</value></data>
@@ -875,7 +875,7 @@
   <data name="Catalog_Article" xml:space="preserve"><value>Art.-Nr.</value></data>
   <data name="Catalog_Share.OnContent" xml:space="preserve"><value>Zur Verbesserung der Geräteerkennung beitragen</value></data>
   <data name="Catalog_Share.OffContent" xml:space="preserve"><value>Zur Verbesserung der Geräteerkennung beitragen</value></data>
-  <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>Bei aktivierter Option sendet SHES neue und geänderte persönliche Zuordnungen automatisch an KNX Helden. Jeder Vorschlag enthält nur Hersteller-ID, Artikelnummer und Gerätetyp. KNX Helden prüft die Vorschläge vor der Aufnahme in den offiziellen Katalog.</value></data>
+  <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>Bei aktivierter Option sendet SHES neue und geänderte persönliche Zuordnungen automatisch an KNX Helden. Jeder Vorschlag enthält nur Herstellername, Artikelnummer und Gerätetyp. KNX Helden prüft die Vorschläge vor der Aufnahme in den offiziellen Katalog.</value></data>
   <data name="Catalog_SharingPending.Text" xml:space="preserve"><value>Der Versand ist noch nicht verfügbar. Bei aktivierter Option merkt SHES Vorschläge lokal vor und sendet sie automatisch, sobald der Dienst verfügbar ist. Ausschalten löscht ausstehende Vorschläge.</value></data>
   <data name="Catalog_SharingError" xml:space="preserve"><value>Die Einstellung konnte nicht gelesen oder gespeichert werden. Bitte öffne den Bereich erneut.</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Type.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Typ</value></data>
@@ -887,4 +887,6 @@
   <data name="ManufacturerSave.Content" xml:space="preserve"><value>Speichern</value></data>
   <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Speichern fehlgeschlagen. Bitte Namen und Aliasnamen auf fehlende oder mehrdeutige Angaben prüfen.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Mehrdeutige Herstellerangaben</value></data>
+  <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Bitte unter Einstellungen → Persönliche Produktzuordnungen die bisherigen Regeln prüfen. Bis zur Bestätigung bleiben die alten Regeln lokal gespeichert und inaktiv.</value></data>
+  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Hersteller für die bisherige Kennung {0} angeben</value></data>
 </root>

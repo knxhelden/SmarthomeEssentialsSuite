@@ -956,7 +956,7 @@ namespace KnxHelden.SHES.Data.Migrations
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.PersonalProductRule", b =>
                 {
-                    b.Property<string>("ManufacturerId")
+                    b.Property<Guid>("ManufacturerId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("OrderNumber")
@@ -1608,6 +1608,15 @@ namespace KnxHelden.SHES.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("GroupAddress");
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.PersonalProductRule", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Manufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.ProjectItem", b =>

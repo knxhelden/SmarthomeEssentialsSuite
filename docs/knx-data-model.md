@@ -86,7 +86,7 @@ Use `project.Installations` when resolving references. The flat `Devices` and `S
 
 The [mapper](../KnxHelden.SHES.Services/Knx/KnxProjectMapper.cs) persists a product and application snapshot per project. Devices sharing a product reference share a product record. The selected hardware program determines which application IDs are linked to a participant. If the reference is absent and only one variant exists, SHES uses that variant. Ambiguous choices and missing references produce warnings. Hardware serial numbers remain separate from individual device serial numbers. Width is preserved in millimetres. SHES does not guess rail units, actuator classes, or physical wiring from product text.
 
-Manufacturers are shared across projects. The mapper reuses an existing KNX manufacturer ID first, then an unambiguous exact name match ignoring case for legacy manufacturers without a KNX ID. Source names remain on the project product snapshot. Unresolved devices retain their source references.
+Manufacturers are shared across projects. The mapper resolves names and aliases without regard to case or repeated whitespace. Ambiguous names require review. Personal rules reference the local manufacturer GUID and the literal order number. Official products and personal backups use the canonical manufacturer name and order number. Legacy ETS manufacturer references remain available for converting older backups.
 
 Each installation has its own address space. A duplicate primary or assigned additional address on the same line stops the import, including collisions across segments. An additional address with no number is retained as parked. Security keys, device images and programming payloads are outside the import model.
 

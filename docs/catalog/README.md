@@ -1,10 +1,10 @@
-# Offizieller KNX-Katalog · Formatversion 1
+# Offizieller KNX-Katalog · Produkte v2 und Textregeln v1
 
 SHES verwendet zwei JSON-Dokumente in UTF-8. Die Beispiele enthalten fiktive Testdaten. Sie werden weder als Produktkatalog ausgeliefert noch beim ETS-Import ausgeführt.
 
 | Beispiel | Schema (JSON Schema Draft 2020-12) | Ergebnis in SHES |
 | --- | --- | --- |
-| [products.json](v1/products.json) | [Produktschema](v1/products.schema.json) | Zuordnung von `ProductKey` zu `DeviceType` |
+| [products.json](v2/products.json) | [Produktschema](v2/products.schema.json) | Zuordnung von `ProductKey` zu `DeviceType` |
 | [recognition-rules.json](v1/recognition-rules.json) | [Regelschema](v1/recognition-rules.schema.json) | Liste von `CatalogTextRule` |
 
 Beide Dokumente enthalten `schemaVersion` als Ganzzahl und jeweils eine Liste namens `products` oder `rules`. Die Formatversion ist unabhängig vom Veröffentlichungsstand des Katalogs. Unbekannte Versionen, zusätzliche Felder und doppelte JSON-Eigenschaften sind ungültig. Die Schreibweise der Feldnamen ist verbindlich.
@@ -15,13 +15,13 @@ Jeder Eintrag enthält genau drei Zeichenfolgen.
 
 | Feld | Bedeutung | Beispiel |
 | --- | --- | --- |
-| `manufacturerId` | KNX-Hersteller-ID | `M-DEMO` |
-| `orderNumber` | Artikelnummer aus ETS | `2104 xx` |
+| `manufacturerName` | Kanonischer Herstellername | `Demo GmbH` |
+| `orderNumber` | Artikelnummer als Text | `2104 xx` |
 | `deviceType` | Sprachunabhängiger Typname | `OtherSensor` |
 
-[ProductKey](../../KnxHelden.SHES.Data/ProductKey.cs) bildet für beide Kataloge denselben Schlüssel. SHES entfernt äußere Leerzeichen mit `Trim()` und wandelt die Hersteller-ID mit `ToUpperInvariant()` in Großbuchstaben um. Die Artikelnummer wird danach exakt verglichen. `001` und `1`, `A B` und `A  B` sowie `xx` und `XX` bleiben verschieden. `2104 xx` trifft nur auf genau diese Artikelnummer zu.
+[ProductKey](../../KnxHelden.SHES.Data/ProductKey.cs) bildet für beide Kataloge denselben Schlüssel. SHES entfernt äußere Leerzeichen mit `Trim()` und fasst Leerraum im Herstellernamen zusammen. Der Vergleich von Herstellernamen ignoriert die Groß- und Kleinschreibung. Lokale Aliasnamen verweisen auf denselben SHES-Hersteller. Die Artikelnummer wird danach exakt verglichen. `001` und `1`, `A B` und `A  B` sowie `xx` und `XX` bleiben verschieden. `2104 xx` trifft nur auf genau diese Artikelnummer zu.
 
-Fehlt einer der beiden Werte im ETS-Projekt, gibt es keinen Produkttreffer. In der offiziellen Datei ist ein solcher Eintrag ungültig. Jedes normalisierte Schlüsselpaar darf nur einmal vorkommen, auch bei identischem Typ. Produkt-ID, Anzeigenamen, Hardware, Programme und Versionen fließen nicht in den Schlüssel ein. Die ETS-Projektdaten bleiben erhalten.
+Ohne eindeutigen Hersteller oder Artikelnummer gibt es keinen Produkttreffer. Eine manuelle Herstellerzuordnung am Gerät hat Vorrang vor den Importdaten. In der offiziellen Datei ist ein solcher Eintrag ungültig. Jedes normalisierte Schlüsselpaar darf nur einmal vorkommen, auch bei identischem Typ. Produkt-ID, Produktnamen, Hardware, Programme und Versionen fließen nicht in den Schlüssel ein. Die ETS-Projektdaten bleiben erhalten.
 
 Beide Schemas verwenden die Namen von [DeviceType](../../KnxHelden.SHES.Models/Enumerations/DeviceType.cs) als feste externe Werte. Groß- und Kleinschreibung sind verbindlich. Zahlen, übersetzte Bezeichnungen, `Unknown` und `null` sind unzulässig. Bestehende Werte dürfen nicht stillschweigend umbenannt werden. Persönliche JSON-Sicherungen haben ein eigenes Format und können ungelöste Konflikte enthalten.
 
@@ -52,18 +52,24 @@ Die Schemas prüfen die Struktur. [OfficialCatalogFormat](../../KnxHelden.SHES.S
 Aus dem Repository-Stamm lassen sich die Beispiele mit PowerShell 7.4 oder neuer und die fachlichen Tests mit .NET prüfen.
 
 ```powershell
-Test-Json -Path docs/catalog/v1/products.json -SchemaFile docs/catalog/v1/products.schema.json
+Test-Json -Path docs/catalog/v2/products.json -SchemaFile docs/catalog/v2/products.schema.json
 Test-Json -Path docs/catalog/v1/recognition-rules.json -SchemaFile docs/catalog/v1/recognition-rules.schema.json
 dotnet test KnxHelden.SHES.Tests -m:1 --filter "FullyQualifiedName~OfficialCatalogFormatTests|FullyQualifiedName~StoredVersionsShareOfficialKey"
 ```
 
+## Persönliche Regeln und Migration
+
+SHES verknüpft persönliche Regeln lokal mit der Hersteller-GUID. Eine Sicherung enthält `personalCatalogVersion` 3 und `rules` mit denselben drei Feldern wie die Produktdatei. Ein ungelöster Widerspruch hat den Wert `deviceType: null`. Alte Sicherungen der Versionen 1 und 2 werden bei der Vorschau im Speicher umgewandelt.
+
+Beim Datenbankupgrade bleiben alte Regeln und ausstehende Sendungen bis zur gemeinsamen Übernahme lokal erhalten. Bei fehlenden Zuordnungen oder Konflikten unter Einstellungen die persönlichen Produktzuordnungen öffnen. Namen ergänzen und die Vorschau bestätigen. Widersprüche bleiben bis zur manuellen Typwahl gesperrt. Bereits übermittelte Regeln werden bei der Migration nicht erneut vorgemerkt.
+
 ## Veröffentlichung und Offline-Betrieb
 
-KNXHelden pflegt die Quelldaten separat im privaten Pflegeordner. Das PowerShell-Skript `Release.ps1 -Build` prüft die Daten und erzeugt eine fortlaufend nummerierte Ausgabe. Nur deren Ordner `catalog` gehört auf den Webspace. Zuerst die beiden Dateien unter `v1/` und die Schemas übertragen, zuletzt [manifest.json](https://shes.knx-helden.de/catalog/manifest.json). Die Übertragung muss die Bytes unverändert lassen. Das Manifest enthält `catalogVersion`, `publishedAt` und unter `files` für jeden Dateinamen die Felder `schemaVersion`, `count`, `url` und `sha256`. Die Prüfsummen erkennen Abweichungen vom Manifest. In dieser Entwicklungsfassung fehlt ein kryptografischer Herkunftsnachweis.
+KNXHelden pflegt die Quelldaten separat im privaten Pflegeordner. Mit PowerShell 7.6 oder neuer erzeugt `./docs/catalog/Build-Catalog.ps1 -SourceDirectory <Quelle> -OutputDirectory <neuer Zielordner> -CatalogVersion <höhere Nummer>` eine lokale Ausgabe. Die Quelle enthält pro Hersteller eine v2-Datei in `manufacturers/` und die Datei `recognition-rules.json` in v1. Erst `v2/products.json` und `v1/recognition-rules.json` veröffentlichen, zuletzt [manifest.json](https://shes.knx-helden.de/catalog/manifest.json). Die Übertragung muss die Bytes unverändert lassen. Das Manifest enthält `catalogVersion`, `publishedAt` und unter `files` für jeden Dateinamen die Felder `schemaVersion`, `count`, `url` und `sha256`. Die Prüfsummen erkennen Abweichungen vom Manifest. In dieser Entwicklungsfassung fehlt ein kryptografischer Herkunftsnachweis.
 
-Die [Offline-Basis](../../KnxHelden.SHES.Services/Knx/Catalog) enthält das Manifest und die beiden zugehörigen Datendateien als eingebettete Ressourcen. Bei einer neuen Basis alle drei Dateien zusammen ersetzen. Die Beispiele unter `docs/catalog/v1` bleiben ausschließlich Testdaten.
+Die [Offline-Basis](../../KnxHelden.SHES.Services/Knx/Catalog) enthält das Manifest und die beiden zugehörigen Datendateien als eingebettete Ressourcen. Bei einer neuen Basis alle drei Dateien zusammen ersetzen. Die Beispiele unter `docs/catalog/v1` und `docs/catalog/v2` bleiben ausschließlich Testdaten.
 
-Für einen lokalen Test eine höhere Ausgabe unter `%LOCALAPPDATA%\SHES\catalog` ablegen. Das Manifest liegt direkt im Katalogordner, die Daten in `v1`. Bei der nächsten manuell gestarteten Prüfung oder beim Öffnen der Katalogansicht prüft SHES die Version. Nur ein vollständiges, geprüftes Paar ersetzt den bisherigen Stand. Laufende Prüfungen behalten ihren Stand. Bei Fehlern bleibt im laufenden Prozess der letzte gültige Stand erhalten. Nach einem Neustart steht mindestens die eingebettete Basis zur Verfügung. Bei einem Rollback den früheren Inhalt als neue, höhere Version ausgeben.
+Für einen lokalen Test eine höhere Ausgabe unter `%LOCALAPPDATA%\SHES\catalog` ablegen. Das Manifest liegt direkt im Katalogordner, die Daten in `v1` und `v2`. Bei der nächsten manuell gestarteten Prüfung oder beim Öffnen der Katalogansicht prüft SHES die Version. Nur ein vollständiges, geprüftes Paar ersetzt den bisherigen Stand. Laufende Prüfungen behalten ihren Stand. Bei Fehlern bleibt im laufenden Prozess der letzte gültige Stand erhalten. Nach einem Neustart steht mindestens die eingebettete Basis zur Verfügung. Bei einem Rollback den früheren Inhalt als neue, höhere Version ausgeben.
 
 ## Online-Aktualisierung
 

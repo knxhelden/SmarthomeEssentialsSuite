@@ -27,7 +27,7 @@ public sealed partial class EtsProjectReaderTests
             ShesDbContext.Configure(options, new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
                 { DataSource = path, Pooling = false }.ToString());
             var file = ReadRevision();
-            var product = file.Project.Products.Single() with { Name = "Dimmaktor" };
+            var product = file.Project.Products.Single() with { ManufacturerName = "Vendor", Name = "Dimmaktor" };
             file = file with { Project = file.Project with { Products = [product] } };
             await using (var first = new ShesDbContext(options.Options))
             {
@@ -69,7 +69,9 @@ public sealed partial class EtsProjectReaderTests
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
-        var project = await InsertRevision(db, ReadRevision());
+        var file = ReadRevision();
+        var product = file.Project.Products.Single() with { ManufacturerName = "Vendor" };
+        var project = await InsertRevision(db, file with { Project = file.Project with { Products = [product] } });
         var id = (await db.Devices.SingleAsync()).Id;
         var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         repo.ApplyDeviceTypes(project, [new(id, DeviceType.Unknown, null, DeviceType.Switch,
@@ -88,22 +90,22 @@ public sealed partial class EtsProjectReaderTests
     [TestMethod]
     public void PersonalKeysOnlyRequireManufacturerAndOrderNumber()
     {
-        var product = new KnxProductInfo { ManufacturerRefId = "M1", OrderNumber = "001", ExternalId = "P" };
+        var product = new KnxProductInfo { ManufacturerName = "M1", OrderNumber = "001", ExternalId = "P" };
         var participant = new KnxParticipant();
         ProductKey? Key() => ProductKey.From(participant, product);
         var original = Key();
         Assert.IsNotNull(original);
-        product.ManufacturerRefId = "M2";
+        product.ManufacturerName = "M2";
         Assert.AreNotEqual(original, Key());
-        product.ManufacturerRefId = "";
+        product.ManufacturerName = "";
         Assert.IsNull(Key());
-        product.ManufacturerRefId = "M1";
+        product.ManufacturerName = "M1";
         product.OrderNumber = "1";
         Assert.AreNotEqual(original, Key());
         product.OrderNumber = " ";
         Assert.IsNull(Key());
         product.OrderNumber = " 001 ";
-        product.ManufacturerRefId = " m1 ";
+        product.ManufacturerName = " m1 ";
         product.ExternalId = "DifferentProduct";
         product.HardwareRefId = "H";
         product.HardwareVersion = "2";

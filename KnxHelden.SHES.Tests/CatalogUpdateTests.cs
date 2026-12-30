@@ -22,7 +22,7 @@ internal sealed class CatalogServer(TemporaryCatalog source) : HttpMessageHandle
         var path = request.RequestUri!.AbsoluteUri switch
         {
             OfficialCatalog.BaseUrl + "manifest.json" => source.Manifest,
-            OfficialCatalog.BaseUrl + "v1/products.json" => source.Products,
+            OfficialCatalog.BaseUrl + "v2/products.json" => source.Products,
             OfficialCatalog.BaseUrl + "v1/recognition-rules.json" => source.Rules,
             _ => throw new AssertFailedException(request.RequestUri.ToString())
         };
@@ -194,7 +194,7 @@ public sealed class CatalogUpdateTests
             await service.CheckAsync(true);
             Assert.AreEqual(version, new CatalogStore(local.Store.Root).Snapshot().Version);
         }
-        File.Delete(Path.Combine(local.Store.Root, "online-a", "v1", "products.json"));
+        File.Delete(Path.Combine(local.Store.Root, "online-a", "v2", "products.json"));
         Assert.AreEqual(3, new CatalogStore(local.Store.Root).Snapshot().Version);
         File.Delete(Path.Combine(local.Store.Root, "online-b", "manifest.json"));
         Assert.AreSame(OfficialCatalog.Baseline, new CatalogStore(local.Store.Root).Snapshot());

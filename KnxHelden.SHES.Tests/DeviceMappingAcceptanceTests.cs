@@ -29,7 +29,7 @@ public sealed partial class EtsProjectReaderTests
         var second = first with { Id = "D2", Number = 2, Objects = [], Channels = [] };
         var project = source with
         {
-            Products = [source.Products.Single() with { Name = "Dimmaktor" }],
+            Products = [source.Products.Single() with { ManufacturerName = "Demo GmbH", Name = "Dimmaktor" }],
             Devices = [first, second],
             Installations = [site with { Devices = [first, second] }]
         };

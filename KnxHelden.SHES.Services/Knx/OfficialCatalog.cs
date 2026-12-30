@@ -65,8 +65,8 @@ public sealed class OfficialCatalog
             throw new JsonException("Invalid catalog manifest.");
         foreach (var name in new[] { "products.json", "recognition-rules.json" })
         {
-            if (!manifest.Files.TryGetValue(name, out var file) || file == null || file.SchemaVersion != 1 ||
-                file.Url != BaseUrl + "v1/" + name || file.Count < 0 ||
+            if (!manifest.Files.TryGetValue(name, out var file) || file == null || file.SchemaVersion != (name == "products.json" ? 2 : 1) ||
+                file.Url != BaseUrl + $"v{file.SchemaVersion}/" + name || file.Count < 0 ||
                 file.Sha256.Length != 64 || !file.Sha256.All(Uri.IsHexDigit))
                 throw new JsonException($"Invalid metadata for {name}.");
         }
@@ -116,7 +116,7 @@ internal sealed class CatalogStore(string directory)
     {
         var manifest = Path.Combine(root, "manifest.json");
         return File.Exists(manifest) ? OfficialCatalog.TryLoad(name => File.ReadAllBytes(
-            name == "manifest.json" ? manifest : Path.Combine(root, "v1", name)), currentVersion) : null;
+            name == "manifest.json" ? manifest : Path.Combine(root, name == "products.json" ? "v2" : "v1", name)), currentVersion) : null;
     }
 
     public OfficialCatalog Snapshot()
@@ -152,7 +152,7 @@ internal sealed class CatalogStore(string directory)
             var slot = activeSlot == "online-a" ? "online-b" : "online-a";
             var root = Path.Combine(directory, slot);
             var data = Directory.CreateDirectory(Path.Combine(root, "v1"));
-            File.WriteAllBytes(Path.Combine(data.FullName, "products.json"), products);
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "v2")).FullName, "products.json"), products);
             File.WriteAllBytes(Path.Combine(data.FullName, "recognition-rules.json"), rules);
             AtomicWrite(Path.Combine(root, "manifest.json"), manifest);
             activeSlot = slot;
@@ -173,11 +173,12 @@ internal sealed class CatalogStore(string directory)
     }
 }
 
-internal sealed class OfficialProductRule(OfficialCatalog catalog) : IDeviceTypeRule
+internal sealed class OfficialProductRule(IReadOnlyDictionary<ProductKey, DeviceType> products) : IDeviceTypeRule
 {
     public DeviceTypeSource Source => DeviceTypeSource.OfficialCatalog;
 
     public DeviceTypeMatch? Evaluate(DeviceTypeContext context) =>
-        context.Key is { } key && catalog.Products.TryGetValue(key, out var type)
-            ? new(type, DeviceTypeConfidence.High) : null;
+        context.Key is { } key && products.TryGetValue(key, out var type)
+            ? type == DeviceType.Unknown ? DeviceTypeMatch.Conflict : new(type, DeviceTypeConfidence.High)
+            : null;
 }

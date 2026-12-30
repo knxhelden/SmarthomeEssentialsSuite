@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SHES products v1",
+  "title": "SHES products v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "products": {
       "type": "array",
@@ -18,12 +18,12 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "manufacturerId",
+          "manufacturerName",
           "orderNumber",
           "deviceType"
         ],
         "properties": {
-          "manufacturerId": {
+          "manufacturerName": {
             "type": "string",
             "pattern": "\\S"
           },

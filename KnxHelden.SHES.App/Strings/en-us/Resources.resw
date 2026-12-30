@@ -831,7 +831,7 @@
   <data name="GroupAddresses_Associations" xml:space="preserve"><value>Associations</value></data>
   <data name="Catalog_Title.Text" xml:space="preserve"><value>ETS device types</value></data>
   <data name="Catalog_Personal.Header" xml:space="preserve"><value>Personal product mappings</value></data>
-  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Rules learned from manual decisions apply across projects to the same manufacturer ID and order number. Changes take effect on the next detection run. Saved devices and open results remain unchanged.</value></data>
+  <data name="Catalog_Hint.Text" xml:space="preserve"><value>Rules learned from manual decisions apply across projects to the same manufacturer name and order number. Changes take effect on the next detection run. Saved devices and open results remain unchanged.</value></data>
   <data name="Catalog_Search.PlaceholderText" xml:space="preserve"><value>Search by term or device type</value></data>
   <data name="Catalog_Delete.Content" xml:space="preserve"><value>Delete</value></data>
   <data name="Catalog_Import.Content" xml:space="preserve"><value>Import JSON</value></data>
@@ -875,7 +875,7 @@
   <data name="Catalog_Article" xml:space="preserve"><value>Order no.</value></data>
   <data name="Catalog_Share.OnContent" xml:space="preserve"><value>Help improve device recognition</value></data>
   <data name="Catalog_Share.OffContent" xml:space="preserve"><value>Help improve device recognition</value></data>
-  <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>When enabled, SHES automatically sends new and changed personal mappings to KNX Helden. Each suggestion contains only the manufacturer ID, order number and device type. KNX Helden reviews suggestions before adding them to the official catalog.</value></data>
+  <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>When enabled, SHES automatically sends new and changed personal mappings to KNX Helden. Each suggestion contains only the manufacturer name, order number and device type. KNX Helden reviews suggestions before adding them to the official catalog.</value></data>
   <data name="Catalog_SharingPending.Text" xml:space="preserve"><value>Submission is not available yet. If enabled, SHES queues suggestions locally and sends them automatically once the service is available. Turning this off clears pending suggestions.</value></data>
   <data name="Catalog_SharingError" xml:space="preserve"><value>Could not read or save this setting. Please reopen this section.</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Type.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Type</value></data>
@@ -887,4 +887,6 @@
   <data name="ManufacturerSave.Content" xml:space="preserve"><value>Save</value></data>
   <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Could not save. Check for missing or ambiguous names and aliases.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Ambiguous manufacturer names</value></data>
+  <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Review your previous rules in Settings → Personal product mappings. Until confirmed, the old rules remain stored locally and inactive.</value></data>
+  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Enter the manufacturer for legacy reference {0}</value></data>
 </root>

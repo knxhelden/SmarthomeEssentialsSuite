@@ -112,7 +112,7 @@ public sealed class CatalogUpdateService
             result = CatalogUpdateResult.Current;
             if (manifest.CatalogVersion > store.Snapshot().Version)
             {
-                var products = await Download("v1/products.json", token).ConfigureAwait(false);
+                var products = await Download("v2/products.json", token).ConfigureAwait(false);
                 var rules = await Download("v1/recognition-rules.json", token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 if (store.Install(bytes, products, rules)) result = CatalogUpdateResult.Updated;

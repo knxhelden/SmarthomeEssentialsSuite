@@ -4,47 +4,44 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Enumerations;
 using Microsoft.EntityFrameworkCore;
 
 namespace KnxHelden.SHES.Data;
 
-public sealed record CatalogEntry(string ManufacturerId, string OrderNumber, DeviceType? Type)
+public sealed record CatalogEntry(string ManufacturerName, string OrderNumber,
+    [property: JsonPropertyName("deviceType")] DeviceType? Type)
 {
-    internal ProductKey Key() => new(ManufacturerId, OrderNumber);
+    internal ProductKey Key() => ProductKey.Create(ManufacturerName, OrderNumber) ?? throw new JsonException();
 }
 
 public sealed class PersonalCatalog(ShesDbContext db)
 {
-    // Display metadata stays local and is never part of a rule's identity or backup.
+    public CatalogMigration Migration => new(db);
     public sealed record Names(string? Manufacturer, string? Product);
+    public sealed record Change(CatalogEntry? Before, CatalogEntry Incoming);
 
     public Func<CatalogEntry, Names> LoadNames()
     {
-        var manufacturers = db.Manufacturers.Where(m => m.KnxRefId != null)
-            .Select(m => new { m.KnxRefId, m.Name }).OrderBy(m => m.Name)
-            .AsEnumerable().ToLookup(m => m.KnxRefId.Trim(), m => m.Name, StringComparer.OrdinalIgnoreCase);
-        var products = db.KnxProducts.Where(p => p.ManufacturerRefId != null && p.OrderNumber != null)
-            .Select(p => new { p.ManufacturerRefId, p.OrderNumber, p.Name, p.HardwareName, p.ManufacturerName })
-            .Distinct().OrderBy(p => p.Name).ThenBy(p => p.ManufacturerName)
-            .AsEnumerable().ToLookup(p => ProductKey.Create(p.ManufacturerRefId, p.OrderNumber));
-
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
+        var products = db.KnxProducts.Where(p => p.ManufacturerName != null && p.OrderNumber != null)
+            .Select(p => new { p.OrderNumber, p.Name, p.HardwareName, p.ManufacturerName })
+            .Distinct().OrderBy(p => p.Name).AsEnumerable()
+            .ToLookup(p => ProductKey.Create(directory.Find(p.ManufacturerName)?.Name ?? p.ManufacturerName, p.OrderNumber));
         return entry =>
         {
             var matches = products[entry.Key()];
-            var manufacturer = manufacturers[entry.ManufacturerId].Concat(matches.Select(p => p.ManufacturerName))
-                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n) && n != entry.ManufacturerId);
-            var product = matches.Select(p => p.Name).Concat(matches.Select(p => p.HardwareName))
-                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
-            return new Names(manufacturer, product);
+            return new Names(entry.ManufacturerName, matches.Select(p => p.Name).Concat(matches.Select(p => p.HardwareName))
+                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)));
         };
     }
 
     private sealed record Backup(int PersonalCatalogVersion, CatalogEntry[] Rules);
     private sealed record LegacyBackup(int PersonalCatalogVersion, LegacyEntry[] Rules);
-    private sealed record LegacyEntry(string ManufacturerId, string OrderNumber, JsonElement Variant, DeviceType? Type);
-    private static readonly JsonSerializerOptions Format = new()
+    private sealed record LegacyEntry(string ManufacturerId, string OrderNumber, DeviceType? Type, JsonElement Variant = default);
+    private static readonly JsonSerializerOptions LegacyFormat = new()
     {
         WriteIndented = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -53,95 +50,108 @@ public sealed class PersonalCatalog(ShesDbContext db)
         RespectNullableAnnotations = true,
         Converters = { new JsonStringEnumConverter<DeviceType>(allowIntegerValues: false) }
     };
+    private static readonly JsonSerializerOptions Format = new(LegacyFormat) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public CatalogEntry[] Read() => db.PersonalProductRules.AsNoTracking()
-        .OrderBy(r => r.ManufacturerId).ThenBy(r => r.OrderNumber)
-        .Select(r => new CatalogEntry(r.ManufacturerId, r.OrderNumber, r.Type)).ToArray();
+    public CatalogEntry[] Read() => (from r in db.PersonalProductRules.AsNoTracking()
+        join m in db.Manufacturers on r.ManufacturerId equals m.Id
+        orderby m.Name, r.OrderNumber
+        select new CatalogEntry(m.Name, r.OrderNumber, r.Type)).ToArray();
 
-    public string Export() => JsonSerializer.Serialize(new Backup(2, Read()), Format);
-
-    private static void Validate(CatalogEntry entry)
+    public string Export()
     {
-        if (entry == null ||
-            entry.Key() != ProductKey.Create(entry.ManufacturerId, entry.OrderNumber) ||
+        if (Migration.Required) throw new InvalidOperationException("Review legacy rules before exporting.");
+        var rules = Read();
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
+        foreach (var rule in rules)
+        {
+            Validate(rule);
+            if (directory.Find(rule.ManufacturerName) == null) throw new JsonException();
+        }
+        return JsonSerializer.Serialize(new Backup(3, rules), Format);
+    }
+
+    private static void Validate(CatalogEntry? entry)
+    {
+        if (entry == null || entry.Key().OrderNumber != entry.OrderNumber ||
             entry.Type is DeviceType t && (t == DeviceType.Unknown || !Enum.IsDefined(t)))
             throw new JsonException();
     }
 
-    public sealed record Change(CatalogEntry? Before, CatalogEntry Incoming);
-
-    private static CatalogEntry[] ReadBackup(string json)
+    public Change[] Preview(string json, IReadOnlyDictionary<string,string>? corrections = null)
     {
         using var document = JsonDocument.Parse(json);
-        if (document.RootElement.ValueKind != JsonValueKind.Object ||
-            !document.RootElement.TryGetProperty("PersonalCatalogVersion", out var version) ||
-            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var number))
-            throw new JsonException();
-        if (number == 2) return document.RootElement.Deserialize<Backup>(Format)!.Rules;
-        if (number != 1) throw new JsonException();
-
-        // Old backups may contain multiple hardware variants for one article.
-        var legacy = document.RootElement.Deserialize<LegacyBackup>(Format)!;
-        return legacy.Rules.Select(r =>
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object) throw new JsonException();
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
+        if (root.TryGetProperty("personalCatalogVersion", out _))
         {
-            if (r == null || r.Variant.ValueKind != JsonValueKind.Object) throw new JsonException();
-            var entry = new CatalogEntry(r.ManufacturerId, r.OrderNumber, r.Type);
-            Validate(entry);
-            return entry;
-        }).GroupBy(r => r.Key()).Select(group =>
-            group.First() with { Type = group.All(r => r.Type == group.First().Type) ? group.First().Type : null })
-            .ToArray();
+            var backup = root.Deserialize<Backup>(Format)!;
+            if (backup.PersonalCatalogVersion != 3) throw new JsonException();
+            return Changes(backup.Rules.Select(r =>
+            {
+                Validate(r);
+                directory.Resolve(r.ManufacturerName, out var owner);
+                if (owner == null) throw new JsonException();
+                return r with { ManufacturerName = owner.Name };
+            }));
+        }
+        var old = root.Deserialize<LegacyBackup>(LegacyFormat)!;
+        if (old.PersonalCatalogVersion is not (1 or 2) || old.Rules.Any(r => r == null ||
+            r.Variant.ValueKind != (old.PersonalCatalogVersion == 1 ? JsonValueKind.Object : JsonValueKind.Undefined)))
+            throw new JsonException();
+        var migration = new CatalogMigration(db);
+        return Changes(migration.Convert(old.Rules.Select(r => new CatalogMigration.LegacyRule(
+            r.ManufacturerId, r.OrderNumber, r.Type, false)), corrections));
     }
 
-    public Change[] Preview(string json)
+    private Change[] Changes(IEnumerable<CatalogEntry> incoming)
     {
-        var incoming = ReadBackup(json);
         var existing = Read().ToDictionary(r => r.Key());
-        var seen = new HashSet<ProductKey>();
         var changes = new List<Change>();
-        foreach (var entry in incoming)
+        foreach (var group in incoming.GroupBy(r => r.Key()))
         {
+            var entry = group.First();
+            if (group.Any(r => r.Type != entry.Type)) entry = entry with { Type = null };
             Validate(entry);
-            var key = entry.Key();
-            if (!seen.Add(key)) throw new JsonException();
-            var before = existing.GetValueOrDefault(key);
+            var before = existing.GetValueOrDefault(entry.Key());
             if (before == null || before.Type != entry.Type) changes.Add(new(before, entry));
         }
         return changes.ToArray();
     }
 
-    // Apply the confirmed type only if the local decision still matches the preview.
     public void Apply(IEnumerable<Change> changes)
     {
         using var transaction = db.Database.BeginTransaction();
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
         foreach (var change in changes)
         {
             Validate(change.Incoming);
-            var key = change.Incoming.Key();
-            var type = change.Incoming.Type;
+            var entry = change.Incoming;
             if (change.Before != null)
             {
-                if (change.Before.Key() != key) throw new InvalidOperationException();
-                Update(change.Before, type);
+                if (change.Before.Key() != entry.Key()) throw new InvalidOperationException();
+                Update(change.Before, entry.Type);
+                continue;
             }
-            else
-            {
-                db.PersonalProductRules.Add(new PersonalProductRule
-                {
-                    ManufacturerId = key.ManufacturerId, OrderNumber = key.OrderNumber,
-                    Type = type
-                });
-            }
+            var owner = EnsureOwner(directory, entry.ManufacturerName);
+            db.Database.ExecuteSql($"INSERT INTO PersonalProductRules (ManufacturerId, OrderNumber, Type) VALUES ({owner.Id}, {entry.OrderNumber}, {entry.Type})");
         }
-        db.SaveChanges();
         transaction.Commit();
+    }
+
+    internal Manufacturer EnsureOwner(ManufacturerDirectory directory, string name)
+    {
+        if (directory.Resolve(name, out var owner) == ManufacturerMatch.Created && owner != null)
+            db.Database.ExecuteSql($"INSERT OR IGNORE INTO Manufacturers (Id, Name) VALUES ({owner.Id}, {owner.Name})");
+        return owner ?? throw new JsonException();
     }
 
     private IQueryable<PersonalProductRule> Current(CatalogEntry entry)
     {
-        var key = entry.Key();
-        return db.PersonalProductRules.Where(r => r.ManufacturerId == key.ManufacturerId &&
-            r.OrderNumber == key.OrderNumber && r.Type == entry.Type);
+        var owner = new ManufacturerDirectory(db.Manufacturers.AsNoTracking()).Find(entry.ManufacturerName)
+            ?? throw new DbUpdateConcurrencyException();
+        return db.PersonalProductRules.Where(r => r.ManufacturerId == owner.Id &&
+            r.OrderNumber == entry.OrderNumber && r.Type == entry.Type);
     }
 
     private void Update(CatalogEntry entry, DeviceType? type)

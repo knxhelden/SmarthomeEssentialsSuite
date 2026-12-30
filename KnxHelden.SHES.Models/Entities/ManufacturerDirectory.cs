@@ -47,6 +47,8 @@ public sealed class ManufacturerDirectory
         return created.Contains(manufacturer.Id) ? ManufacturerMatch.Created : ManufacturerMatch.Existing;
     }
 
+    public Manufacturer? Find(string? value) => names.GetValueOrDefault(Normalize(value));
+
     public bool CanUse(Guid owner, string value)
     {
         var name = Normalize(value);
