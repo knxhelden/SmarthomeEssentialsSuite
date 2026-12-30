@@ -29,44 +29,87 @@ public sealed record EtsFile(EtsProject Project, string Hash)
 }
 
 internal sealed record SourceStamp(Guid Id, string Fingerprint, string Label, string? Name, Guid? Parent,
-    bool Active, Guid? LinkedAddress = null);
+    bool Active, Guid? LinkedAddress = null)
+{
+    internal string LocalKey => LinkedAddress is Guid address ? $"{Id:N}/{address:N}" : Id.ToString("N");
+}
 
 internal static class KnxRevision
 {
-    internal static Dictionary<string, SourceStamp> Decode(KnxImportRun? run) => run == null
-        ? new() : JsonSerializer.Deserialize<Dictionary<string, SourceStamp>>(run.Manifest)!;
+    private sealed record Manifest(string MappingHash, Dictionary<string, SourceStamp> Rows);
+
+    internal static string MappingHash(IEnumerable<EtsImportMapping> mappings) =>
+        Hash(mappings.OrderBy(m => m.Id).Select(m => new
+        {
+            m.Id, m.ProjectId, m.EntityType, m.EntityId, m.ParentId, m.KeyKind, m.ExternalId
+        }));
+
+    internal static Dictionary<string, SourceStamp> Decode(KnxImportRun? run, RevisionGraph graph)
+    {
+        if (run == null) return new();
+        try
+        {
+            using var json = JsonDocument.Parse(run.Manifest);
+            if (json.RootElement.TryGetProperty("MappingHash", out _))
+            {
+                var saved = json.Deserialize<Manifest>()!;
+                if (saved.MappingHash != MappingHash(graph.Mappings) || saved.Rows == null ||
+                    saved.Rows.Count != graph.Rows.Count || graph.Rows.Values.Any(r => !saved.Rows.ContainsKey(r.Stamp.LocalKey)) ||
+                    saved.Rows.Any(x => x.Value == null || x.Key != x.Value.LocalKey))
+                    graph.Ambiguous.Add("Mapping");
+                else return saved.Rows;
+            }
+            else
+            {
+                // Older revisions used ETS paths. Validate against the migrated mappings,
+                // then retain only the local keys for the next accepted revision.
+                var legacy = json.Deserialize<Dictionary<string, SourceStamp>>()!;
+                if (legacy.Count != graph.Rows.Count || legacy.Count == 0 || legacy.Any(x => x.Value == null ||
+                    !graph.Rows.TryGetValue(x.Key, out var row) || row.Stamp.LocalKey != x.Value.LocalKey))
+                    graph.Ambiguous.Add("Mapping");
+                else return legacy.Values.ToDictionary(s => s.LocalKey);
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException)
+        {
+            graph.Ambiguous.Add("Mapping");
+        }
+        return new();
+    }
 
     internal static string Hash(object value) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
 
     internal static KnxImportRun Run(Guid project, EtsFile file, int revision,
-        Dictionary<string, SourceStamp> manifest, string summary, bool full = true) => new()
+        Dictionary<string, SourceStamp> manifest, IEnumerable<EtsImportMapping> mappings, string summary, bool full = true) => new()
     {
-        ProjectId = project, SourceId = file.Project.Id, SourceName = file.Project.Name,
+        ProjectId = project, SourceId = project.ToString(), SourceName = file.Project.Name == file.Project.Id ? "KNX" : file.Project.Name,
         SchemaVersion = file.Project.SchemaVersion, ImportedUtc = DateTime.UtcNow, Revision = revision,
         FileHash = file.Hash, FullImport = full, WarningCount = file.Project.Warnings.Count,
-        Manifest = JsonSerializer.Serialize(manifest), Summary = summary
+        Manifest = JsonSerializer.Serialize(new Manifest(MappingHash(mappings), manifest)), Summary = summary
     };
 
-    internal static void RecordInitial(ShesDbContext db, Project project, EtsFile file, bool full)
+    internal static void RecordInitial(ShesDbContext db, Project project, EtsFile file, bool full, List<EtsImportMapping> mappings)
     {
-        var graph = Stage(db, project);
-        project.KnxImports.Add(Run(project.Id, file, 1, graph.Rows.ToDictionary(x => x.Key, x => x.Value.Stamp),
+        var graph = Stage(db, project, mappings);
+        if (graph.Ambiguous.Count != 0) throw new InvalidOperationException("Ambiguous import identity.");
+        db.EtsImportMappings.AddRange(mappings);
+        project.KnxImports.Add(Run(project.Id, file, 1, graph.Rows.Values.ToDictionary(x => x.Stamp.LocalKey, x => x.Stamp), mappings,
             graph.Rows.Count.ToString(), full));
     }
 
-    internal static RevisionGraph Stage(ShesDbContext db, Project project)
+    internal static RevisionGraph Stage(ShesDbContext db, Project project, List<EtsImportMapping> mappings)
     {
         // EF fixes up parent, channel and installation keys before we take the detached snapshot.
         try
         {
             db.Add(project);
-            return new RevisionGraph(db, project.Id);
+            return new RevisionGraph(db, project.Id, mappings);
         }
         finally { db.ChangeTracker.Clear(); }
     }
 
-    internal static async Task<RevisionGraph> Existing(ShesDbContext db, Guid id, RevisionGraph? legacySource)
+    internal static async Task<RevisionGraph> Existing(ShesDbContext db, Guid id, List<EtsImportMapping> mappings)
     {
         db.ChangeTracker.LazyLoadingEnabled = false;
         await db.ProjectItems.AsTracking().Where(x => x.ProjectId == id).LoadAsync();
@@ -83,31 +126,7 @@ internal static class KnxRevision
             .Include(i => i.Participants).ThenInclude(p => p.Objects).ThenInclude(o => o.DatapointTypes)
             .Include(i => i.Participants).ThenInclude(p => p.Objects).ThenInclude(o => o.Associations)
             .LoadAsync();
-        // Older databases did not retain ETS space IDs. Only propose unique full paths
-        // of the same kind and require explicit confirmation of the initial link.
-        var aliases = new Dictionary<Guid, string>();
-        if (legacySource != null)
-        {
-            static string PathOf(ProjectItem item)
-            {
-                var visited = new HashSet<Guid>();
-                var path = new Stack<string>();
-                for (ProjectItem? p = item; p != null && visited.Add(p.Id); p = p.Parent)
-                    path.Push(Uri.EscapeDataString(p.Name));
-                return string.Join("/", path);
-            }
-            var local = db.ChangeTracker.Entries<ProjectItem>().Where(e => e.Entity is not Device)
-                .ToLookup(e => (e.Metadata.ClrType, PathOf(e.Entity)));
-            var spaces = legacySource.Rows.Values.Where(r => r.Entity is ProjectItem and not Device)
-                .ToLookup(r => (r.Type, PathOf((ProjectItem)r.Entity)));
-            foreach (var group in spaces)
-            {
-                var matches = local[group.Key].ToArray();
-                if (matches.Length == 1 && group.Count() == 1)
-                    aliases[matches[0].Entity.Id] = ((ProjectItem)group.Single().Entity).EtsSpaceKey;
-            }
-        }
-        return new RevisionGraph(db, id, aliases);
+        return new RevisionGraph(db, id, mappings);
     }
 }
 
@@ -121,11 +140,43 @@ internal sealed class RevisionGraph
     internal Dictionary<Guid, string> Keys { get; } = new();
     internal List<Manufacturer> Manufacturers { get; } = [];
 
-    internal RevisionGraph(ShesDbContext db, Guid project, Dictionary<Guid, string>? aliases = null)
+    internal List<EtsImportMapping> Mappings { get; }
+    internal Dictionary<Guid, string> UniqueIds { get; } = new();
+
+    internal static string Fingerprint(object entity, Dictionary<string, object?> values, KnxDptId[] types,
+        Func<Guid, Guid> local)
+    {
+        var normalized = values.Where(p => p.Key is not ("Id" or "ManufacturerId" or "EtsInactive"))
+            .OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value is Guid fk ? local(fk) : p.Value);
+        if (entity is Device)
+        {
+            foreach (var field in new[] { nameof(Device.Type), nameof(Device.TypeSource),
+                nameof(Device.TypeConfidence), nameof(Device.TypeStatus) })
+                normalized.Remove(field);
+        }
+        return KnxRevision.Hash(new { normalized, types });
+    }
+
+    internal RevisionGraph(ShesDbContext db, Guid project, List<EtsImportMapping> mappings)
     {
         var entries = db.ChangeTracker.Entries().ToArray();
+        Mappings = mappings;
+        var index = new Dictionary<Guid, EtsImportMapping>();
+        var sources = new HashSet<(string, Guid, string, string)>();
+        foreach (var m in mappings)
+        {
+            if (m.ProjectId != project || string.IsNullOrWhiteSpace(m.ExternalId) ||
+                !sources.Add((m.EntityType, m.ParentId, m.KeyKind, m.ExternalId))) Ambiguous.Add("Mapping");
+            if (m.EntityType == "ParticipantUnique")
+            {
+                if (!UniqueIds.TryAdd(m.EntityId, m.ExternalId)) Ambiguous.Add("Mapping");
+            }
+            else if (!index.TryAdd(m.EntityId, m)) Ambiguous.Add("Mapping");
+        }
         Keys[project] = "Project";
-        var devices = entries.Select(e => e.Entity).OfType<KnxParticipant>().ToDictionary(x => x.DeviceId);
+        var devices = new Dictionary<Guid, KnxParticipant>();
+        foreach (var participant in entries.Select(e => e.Entity).OfType<KnxParticipant>())
+            if (!devices.TryAdd(participant.DeviceId, participant)) Ambiguous.Add("Mapping");
         var entities = entries.Select(e => e.Entity).OfType<EntityBase>().ToDictionary(x => x.Id);
         string Key(Guid id)
         {
@@ -133,26 +184,40 @@ internal sealed class RevisionGraph
             if (!entities.TryGetValue(id, out var item)) return id.ToString();
             string Part(string parent, string type, object? value) =>
                 parent + "/" + type + ":" + Uri.EscapeDataString(value?.ToString() ?? "");
+            string Mapped(string type, Guid parent, int? number = null)
+            {
+                var prefix = parent == project ? "" : Key(parent);
+                if (index.TryGetValue(id, out var identity))
+                {
+                    if (identity.ParentId != parent || identity.EntityType != type)
+                        Ambiguous.Add("Mapping");
+                    return Part(prefix, type, identity.KeyKind is "Puid" or "UniqueId"
+                        ? identity.KeyKind + ":" + identity.ExternalId : identity.ExternalId);
+                }
+                if (number.HasValue) return Part(prefix, type, number);
+                // An unidentified imported row cannot safely be treated as new.
+                Ambiguous.Add("Mapping");
+                return id.ToString();
+            }
             string key = item switch
             {
-                KnxInstallation i => Part("", "Site", i.ExternalId),
-                KnxProductInfo p => Part("", "Product", p.ExternalId),
-                KnxApplication a => Part("", "Application", a.ExternalId),
-                KnxArea a => Part(Key(a.InstallationId), "Area", a.ExternalId ?? a.Number.ToString()),
-                KnxLine l => Part(Key(l.AreaId), "Line", l.ExternalId ?? l.Number.ToString()),
-                KnxSegment s => Part(Key(s.LineId), "Segment", s.ExternalId ?? s.Number.ToString()),
-                KnxParticipant p => Part(Key(p.InstallationId), "Participant", p.ExternalId),
+                KnxInstallation => Mapped("Site", project),
+                KnxProductInfo => Mapped("Product", project),
+                KnxApplication => Mapped("Application", project),
+                KnxArea a => Mapped("Area", a.InstallationId, a.Number),
+                KnxLine l => Mapped("Line", l.AreaId, l.Number),
+                KnxSegment s => Mapped("Segment", s.LineId, s.Number),
+                KnxParticipant p => Mapped("Participant", p.InstallationId),
                 KnxAdditionalAddress a => Part(Key(a.ParticipantId), "Additional", a.Number?.ToString() ?? a.Name),
-                KnxChannel c => Part(Key(c.ParticipantId), "Channel", c.ExternalId),
-                KnxComObject o => Part(Key(o.ParticipantId), "Object", o.ExternalId),
-                KnxGroupAddress a => Part(Key(a.InstallationId), "Address", a.ExternalId),
-                KnxFunctionType t => Part(Key(t.InstallationId), "FunctionType", t.ExternalId),
-                BuildingFunction f when f.ExternalId != null => Part(Key(f.InstallationId), "Function", f.ExternalId),
+                KnxChannel c => Mapped("Channel", c.ParticipantId),
+                KnxComObject o => Mapped("Object", o.ParticipantId),
+                KnxGroupAddress a => Mapped("Address", a.InstallationId),
+                KnxFunctionType t when index.ContainsKey(id) => Mapped("FunctionType", t.InstallationId),
+                BuildingFunction f when index.ContainsKey(id) => Mapped("Function", f.InstallationId),
                 KnxSignalBinding b when b.FromEts => Part(Key(b.FunctionId), "Role", b.Role) + Key(b.GroupAddressId),
-                KnxGroupRange r => Part(Key(r.InstallationId), "Range", r.ExternalId),
+                KnxGroupRange r => Mapped("Range", r.InstallationId),
                 Device d when devices.TryGetValue(d.Id, out var p) => Key(p.Id) + "/Device",
-                ProjectItem p when aliases != null && aliases.TryGetValue(p.Id, out var alias) => Part("", "Space", alias),
-                ProjectItem p when p.EtsSpaceKey != null => Part("", "Space", p.EtsSpaceKey),
+                ProjectItem when index.ContainsKey(id) => Mapped("Space", project),
                 _ => id.ToString()
             };
             return Keys[id] = key;
@@ -177,26 +242,16 @@ internal sealed class RevisionGraph
                 _ => Array.Empty<KnxDpt>()
             };
             var types = dpts.Select(t => t.Code).OrderBy(t => t.Main).ThenBy(t => t.Sub).ToArray();
-            var normalized = values.Where(p => p.Key is not ("Id" or "ManufacturerId" or "EtsInactive"))
-                .OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value is Guid fk ? Key(fk) : p.Value);
-            if (e.Entity is Device)
-            {
-                // Recognition is local, not an ETS change. Keep pre-recognition fingerprints compatible.
-                normalized[nameof(Device.Type)] = Models.Enumerations.DeviceType.Unknown;
-                normalized.Remove(nameof(Device.TypeSource));
-                normalized.Remove(nameof(Device.TypeConfidence));
-                normalized.Remove(nameof(Device.TypeStatus));
-            }
             var name = values.GetValueOrDefault("Name") as string;
             var label = e.Entity switch
             {
                 KnxSignalBinding b => b.EtsName ?? b.Role,
                 KnxGroupAddress a => $"{a.Address} {a.Name}",
-                KnxParticipant p => p.Address?.ToString() ?? p.ExternalId,
+                KnxParticipant p => p.Address?.ToString() ?? "KNX",
                 KnxComObject o => $"KO {o.Number} {o.Name}",
-                _ => name ?? key
+                _ => name ?? e.Metadata.ClrType.Name
             };
-            var stamp = new SourceStamp(id, KnxRevision.Hash(new { normalized, types }), label, name,
+            var stamp = new SourceStamp(id, Fingerprint(e.Entity, values, types, id => id), label, name,
                 values.GetValueOrDefault(e.Entity is BuildingFunction ? "LocationId" : "ParentId") as Guid?, true, association?.GroupAddressId);
             if (!Rows.TryAdd(key, new(e.Entity, e.Metadata.ClrType, values, types, stamp)))
                 Ambiguous.Add(key);

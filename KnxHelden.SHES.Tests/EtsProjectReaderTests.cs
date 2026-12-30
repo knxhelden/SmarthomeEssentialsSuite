@@ -81,7 +81,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsTrue(await repository.ExistsAsync("Haus"));
         Assert.AreEqual(2, await db.Devices.CountAsync());
         Assert.AreEqual(2, await db.KnxParticipants.CountAsync());
-        var participant = await db.KnxParticipants.SingleAsync(p => p.ExternalId == "dev1");
+        var participant = await db.KnxParticipants.SingleAsync(p => p.Number == 4);
         Assert.AreEqual("2.3.4", participant.Address.ToString());
         Assert.AreEqual("Küche", participant.Device.Parent.Name);
         Assert.AreEqual("456", participant.Device.OrderNumber);

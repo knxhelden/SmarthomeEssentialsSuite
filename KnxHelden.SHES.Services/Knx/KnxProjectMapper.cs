@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using KnxHelden.SHES.Knx;
+using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Entities.Knx;
 using KnxHelden.SHES.Models.Enumerations;
@@ -13,6 +14,17 @@ namespace KnxHelden.SHES.Services.Knx;
 internal static class KnxProjectMapper
 {
     internal static Project Map(EtsProject source, IReadOnlyList<Manufacturer>? existing = null,
+        ICollection<EtsWarning>? warnings = null, List<EtsImportMapping>? mappings = null,
+        IReadOnlyList<EtsImportMapping>? known = null)
+    {
+        var project = ResolveSource(source, existing, warnings);
+        Localize(project, source, mappings ?? [], known ?? []);
+        return project;
+    }
+
+    // Only the transient graph contains ETS references. Resolve relationships before
+    // assigning the local identifiers used by the catalog and project repositories.
+    internal static Project ResolveSource(EtsProject source, IReadOnlyList<Manufacturer>? existing = null,
         ICollection<EtsWarning>? warnings = null)
     {
         var project = new Project { Number = source.Id, Name = source.Name };
@@ -147,6 +159,157 @@ internal static class KnxProjectMapper
     private static List<KnxDpt> MapTypes(IEnumerable<EtsDatapointType> types) =>
         types.Select(t => new KnxDpt { Main = t.Main, Sub = t.Sub }).ToList();
 
+    private static void Localize(Project project, EtsProject source, List<EtsImportMapping> mappings,
+        IReadOnlyList<EtsImportMapping> known)
+    {
+        var previous = known.Where(m => m.EntityType is "Application" or "Product")
+            .GroupBy(m => (m.EntityType, m.ExternalId)).ToDictionary(g => g.Key, g => g.First().EntityId);
+        void Add(string type, Guid id, Guid parent, string? external, string kind = "ExternalId")
+        {
+            if (string.IsNullOrWhiteSpace(external)) return;
+            mappings.Add(new EtsImportMapping
+            {
+                Id = Guid.NewGuid(), ProjectId = project.Id, EntityId = id, ParentId = parent,
+                EntityType = type, KeyKind = kind, ExternalId = external
+            });
+        }
+        void Topology(string type, Guid id, Guid parent, string? external, string? puid)
+        {
+            if (!string.IsNullOrWhiteSpace(external)) Add(type, id, parent, external);
+            else Add(type, id, parent, puid, "Puid");
+        }
+
+        Add("Project", project.Id, project.Id, source.Id, "SourceId");
+        project.Number = project.Id.ToString("N");
+        if (project.Name == source.Id) project.Name = "KNX";
+        var applications = new Dictionary<string, string>();
+        foreach (var app in project.KnxApplications)
+        {
+            Add("Application", app.Id, project.Id, app.ExternalId);
+            var local = previous.GetValueOrDefault(("Application", app.ExternalId), app.Id).ToString();
+            applications.Add(app.ExternalId, local);
+            if (app.Name == app.ExternalId) app.Name = null;
+            app.ExternalId = local;
+            app.MaskVersion = null;
+        }
+        string Application(string key)
+        {
+            if (!applications.TryGetValue(key, out var local))
+                applications[key] = local = $"unresolved/{applications.Count}";
+            return local;
+        }
+
+        // Catalog entries and hardware variants are product-local snapshots. They
+        // need only stable local slots, never an ETS reference after deserialization.
+        var programsByProduct = new Dictionary<Guid, int>();
+        var programs = new Dictionary<(Guid, string), string>();
+        string? Program(KnxProductInfo? product, string? key)
+        {
+            if (product == null || key == null) return null;
+            if (!programs.TryGetValue((product.Id, key), out var local))
+            {
+                local = product.ExternalId + "/" + programsByProduct.GetValueOrDefault(product.Id);
+                programsByProduct[product.Id] = programsByProduct.GetValueOrDefault(product.Id) + 1;
+                programs[(product.Id, key)] = local;
+            }
+            return local;
+        }
+        var products = source.Products.ToDictionary(p => p.Id);
+        foreach (var product in project.KnxProducts)
+        {
+            var original = products[product.ExternalId];
+            Add("Product", product.Id, project.Id, product.ExternalId);
+            if (product.Name == product.ExternalId) product.Name = null;
+            product.ExternalId = previous.GetValueOrDefault(("Product", product.ExternalId), product.Id).ToString();
+            product.HardwareRefId = product.ManufacturerRefId = null;
+            product.HardwareProgramsJson = JsonSerializer.Serialize((original.Hardware?.Programs ?? [])
+                .Select(p => new EtsHardwareProgram(Program(product, p.Id)!, null, p.ApplicationIds.Select(Application).ToArray())));
+            product.CatalogItemsJson = JsonSerializer.Serialize(original.CatalogItems.Select((c, i) =>
+                c with { Id = i.ToString(), HardwareProgramId = Program(product, c.HardwareProgramId) }));
+        }
+
+        void Space(ProjectItem item)
+        {
+            if (item is Device) return;
+            Add("Space", item.Id, project.Id, item.EtsSpaceKey, "EtsSpaceKey");
+            item.EtsSpaceKey = null;
+            foreach (var child in item.Children) Space(child);
+        }
+        foreach (var root in project.Items) Space(root);
+
+        foreach (var site in project.KnxInstallations)
+        {
+            Add("Site", site.Id, project.Id, site.ExternalId);
+            site.DefaultLineRefId = site.Areas.SelectMany(a => a.Lines)
+                .FirstOrDefault(l => site.DefaultLineRefId != null && l.ExternalId == site.DefaultLineRefId)?.Id.ToString();
+            site.ExternalId = null;
+            foreach (var area in site.Areas)
+            {
+                Topology("Area", area.Id, site.Id, area.ExternalId, area.Puid);
+                area.ExternalId = area.Puid = null;
+                foreach (var line in area.Lines)
+                {
+                    Topology("Line", line.Id, area.Id, line.ExternalId, line.Puid);
+                    line.ExternalId = line.Puid = line.MediumRefId = null;
+                    foreach (var segment in line.Segments)
+                    {
+                        Topology("Segment", segment.Id, line.Id, segment.ExternalId, segment.Puid);
+                        segment.ExternalId = segment.Puid = segment.MediumRefId = null;
+                    }
+                }
+            }
+            foreach (var participant in site.Participants)
+            {
+                if (!string.IsNullOrWhiteSpace(participant.ExternalId))
+                {
+                    Add("Participant", participant.Id, site.Id, participant.ExternalId);
+                    Add("ParticipantUnique", participant.Id, site.Id, participant.UniqueId, "UniqueId");
+                }
+                else if (!string.IsNullOrWhiteSpace(participant.UniqueId))
+                    Add("Participant", participant.Id, site.Id, participant.UniqueId, "UniqueId");
+                else Add("Participant", participant.Id, site.Id, participant.Puid, "Puid");
+                if (participant.Device.Name == participant.ExternalId) participant.Device.Name = "KNX";
+                participant.ExternalId = participant.Puid = participant.UniqueId = null;
+                participant.ProductRefId = participant.Product?.ExternalId;
+                participant.HardwareProgramRefId = Program(participant.Product, participant.HardwareProgramRefId);
+                participant.ApplicationRefIds = participant.ApplicationRefIds.Select(Application).ToList();
+                participant.ApplicationRefId = participant.ApplicationRefIds.FirstOrDefault();
+                foreach (var channel in participant.Channels)
+                {
+                    Add("Channel", channel.Id, participant.Id, channel.ExternalId);
+                    channel.ExternalId = null;
+                }
+                foreach (var obj in participant.Objects)
+                {
+                    Add("Object", obj.Id, participant.Id, obj.ExternalId);
+                    obj.ExternalId = null;
+                }
+            }
+            foreach (var address in site.GroupAddresses)
+            {
+                Add("Address", address.Id, site.Id, address.ExternalId);
+                address.ExternalId = null;
+            }
+            foreach (var range in site.GroupRanges)
+            {
+                Add("Range", range.Id, site.Id, range.ExternalId);
+                range.ExternalId = null;
+            }
+            foreach (var type in site.FunctionTypes)
+            {
+                Add("FunctionType", type.Id, site.Id, type.ExternalId);
+                if (type.Name == type.ExternalId) type.Name = null;
+                type.ExternalId = type.Id.ToString();
+            }
+            foreach (var function in site.Functions)
+            {
+                Add("Function", function.Id, site.Id, function.ExternalId);
+                if (function.Name == function.ExternalId) function.Name = function.Kind;
+                function.ExternalId = null;
+            }
+        }
+    }
+
     private static Dictionary<string, KnxGroupAddress> MapGroups(EtsInstallation site, KnxInstallation installation)
     {
         var ranges = new Dictionary<string, KnxGroupRange>();
@@ -219,7 +382,7 @@ internal static class KnxProjectMapper
             _ => new ProjectItem()
         };
         item.ProjectId = project.Id;
-        item.Name = space.Name;
+        item.Name = space.Id == space.Name ? space.Kind.ToString() : space.Name;
         item.EtsSpaceKey = space.Id == null ? path + "/~" + space.Kind + "/" + Uri.EscapeDataString(space.Name)
             : installation.ExternalId + "/" + space.Id;
         foreach (var source in space.Functions)

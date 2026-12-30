@@ -26,13 +26,13 @@ Use the following distinctions when selecting a type in the structure view.
 
 The [KNX entities](../KnxHelden.SHES.Models/Entities/Knx/KnxEntities.cs), [value types](../KnxHelden.SHES.Models/Entities/Knx/KnxAddresses.cs) and [EF mapping](../KnxHelden.SHES.Data/KnxConfiguration.cs) implement the KNX core. Export profiles, full ETS reference resolution and cabinet connections remain planned. The importer creates participants from topology entries and assigns them to locations via device references. Device import also reads group ranges, numeric group addresses and instantiated communication objects. The reader resolves object attributes from the instance, application reference and base definition in that order. It supports numeric module offsets. Missing object numbers generate a warning and the object is skipped. Dynamic text placeholders remain as supplied by the manufacturer.
 
-If multiple references on one participant resolve to the same object number, SHES keeps each instance with its original number, ETS reference and links.
+If multiple references on one participant resolve to the same object number, SHES keeps each instance with its original number, local GUID and links.
 
 The reader resolves short and full group address IDs within each installation. It preserves link order and treats the first Links entry as the sending address. Legacy Send and Receive elements carry the direction explicitly. Object and address DPT lists are independent. Missing types remain unset. The project repository reuses the shared DPT catalog by main number and optional subtype when saving a new project.
 
 ### ETS building functions
 
-Structure import maps each `Space/Function` to a [BuildingFunction](../KnxHelden.SHES.Models/Entities/Knx/BuildingFunction.cs) with a location and initial status `Suggested`. Each installation shares one `KnxFunctionType` per referenced ETS type ID. The display name comes from `knx_master.xml`. Unknown IDs survive without a display name.
+Structure import maps each `Space/Function` to a [BuildingFunction](../KnxHelden.SHES.Models/Entities/Knx/BuildingFunction.cs) with a location and initial status `Suggested`. Each installation shares one `KnxFunctionType` per referenced ETS type ID. The display name comes from `knx_master.xml`. Unknown types use the custom kind. Only the local reimport mapping retains the source ID.
 
 With device import enabled, each distinct role and address pair becomes a binding. Read the DPT candidates through `binding.GroupAddress.DatapointTypes`. A missing role falls back to the reference name, then `Unspecified`. Unresolved addresses produce warnings. The importer leaves read permissions and write targets for review.
 
@@ -40,17 +40,17 @@ When updating an older import, the same archive can supply functions missing fro
 
 ### Updating an existing project
 
-Select the update action on the existing project. [KnxReimport](../KnxHelden.SHES.Services/Knx/KnxReimport.cs) compares a complete export to the accepted source and shows changes before writing. Each KnxImportRun records the source ID and name, SHA-256, UTC timestamp, schema version, warning count, summary and a manifest of identities and fingerprints. Neither archive contents nor passwords are needed to reopen the project.
+Select the update action on the existing project. [KnxReimport](../KnxHelden.SHES.Services/Knx/KnxReimport.cs) compares a complete export to the accepted source and shows changes before writing. Each KnxImportRun records the local project GUID and source name, SHA-256, UTC timestamp, schema version, warning count, summary and a manifest of identities and fingerprints. Neither archive contents nor passwords are needed to reopen the project.
 
 The service checks the preview again in a transaction. Identical full archives require no action. Different source IDs, ambiguous identities, incomplete references, unsafe address reuse and conflicting hardware identities block updates. Correct conflicts in ETS or import a separate project. Missing records retain their local identity for possible recovery.
 
-For older projects without history, check the first association carefully. Locations without source keys can only be matched by an unambiguous path and type. Review renamed or moved rooms before accepting. Local names and placement are preserved when they differ from the previous source baseline.
+An older project must have a verified project mapping before reimport. A project number or matching names cannot establish the source. Local names and placement are preserved when they differ from the previous source baseline.
 
 See the [acceptance checklist](phase-2-acceptance.md) for a manual test sequence.
 
 ### Local reimport mappings
 
-[EtsImportMapping](../KnxHelden.SHES.Data/EtsImportMapping.cs) links an imported object's SHES GUID to its source identity. The project row stores the source ID from the import history. A project without history receives that row on its first confirmed import. Project numbers alone never establish an ETS origin.
+[EtsImportMapping](../KnxHelden.SHES.Data/EtsImportMapping.cs) links an imported object's SHES GUID to its source identity. The initial import creates the project mapping. For existing projects the migration obtains the source ID from import history. Project numbers alone never establish an ETS origin.
 
 | Scope | Identities |
 | --- | --- |
@@ -61,7 +61,9 @@ See the [acceptance checklist](phase-2-acceptance.md) for a manual test sequence
 
 The primary source key takes precedence. The participant can fall back to its unique ID and then its PUID. Topology objects may use a PUID if the external ID is absent. Key kinds distinguish these namespaces. Topology numbers, device-to-participant links, additional addresses, associations and function bindings already have local fields or relationships from which their revision keys can be derived. The migration does not copy composite manifest paths, names or fingerprints into extra mapping rows.
 
-During the transition, SQLite triggers maintain the mappings from the existing fields in the same transaction. Conflicting identities abort the write. Retiring a record preserves its mapping. Deleting a project removes its mappings. Removing the mappings leaves the project intact. The reimport service continues to read the original fields until #82.
+The mapper resolves references in memory. Product variants and application links use local identifiers. The importer saves mappings, project changes and the revision together. Each new manifest uses local GUIDs and includes a checksum over the project mappings. Preview checks the source, mappings and manifest before comparing file hashes. Apply repeats the checks in a transaction. Missing or inconsistent mappings block the update, including on identical files.
+
+Retiring a record preserves its mapping. Deleting a project removes its mappings. Removing the mappings leaves the project intact. Older revisions and legacy columns remain until the cleanup migration.
 
 ### Standalone ETS reader
 

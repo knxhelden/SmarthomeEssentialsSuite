@@ -310,14 +310,14 @@ namespace KnxHelden.SHES.App.ViewModels
 
                 var panel = new StackPanel { Spacing = 10, MinWidth = 340 };
                 void Line(string message) => panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
-                Line($"{source.Project.Name} ({source.Project.Id}) → {target.Name} ({target.Number})");
-                if (plan.Legacy) Line(Text("Legacy"));
-                Line(plan.Identical ? Text("Identical") : plan.CanApply ? Text("Explain") : Text("Blocked"));
+                Line($"{source.Project.Name} → {target.Name}");
+                if (plan.Legacy && !plan.MappingInvalid) Line(Text("Legacy"));
+                Line(plan.MappingInvalid ? Text("MappingInvalid") : plan.Identical ? Text("Identical") : plan.CanApply ? Text("Explain") : Text("Blocked"));
                 var counts = plan.Changes.GroupBy(c => c.Change).Select(g => $"{Text(g.Key.ToString())} {g.Count()}");
                 Line($"{Text("Unchanged")} {plan.Unchanged} · {Text("Warnings")} {plan.Warnings.Count}\n" +
                     string.Join(" · ", counts));
                 var details = plan.Changes.OrderByDescending(c => c.Change == ImportChange.Conflict)
-                    .Select(c => $"{Text(c.Change.ToString())} · {c.Description}\n{c.Key}")
+                    .Select(c => $"{Text(c.Change.ToString())} · {c.Description}")
                     .Concat(plan.Warnings.GroupBy(w => w.Code)
                         .Select(g => $"{_resourceLoader.GetString("KnxImport_" + g.Key)} ({g.Count()})")).ToArray();
                 if (details.Length > 0) panel.Children.Add(new ScrollViewer

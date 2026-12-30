@@ -36,7 +36,7 @@ public sealed partial class EtsProjectReaderTests
         var id = await InsertRevision(db, file with { Project = project });
         db.ChangeTracker.Clear();
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
-        var assignedId = await db.KnxParticipants.Where(p => p.ExternalId == second.Id)
+        var assignedId = await db.KnxParticipants.Where(p => p.Number == second.Number)
             .Select(p => p.DeviceId).SingleAsync();
         repository.ChangeDeviceType(assignedId, DeviceType.Switch);
 

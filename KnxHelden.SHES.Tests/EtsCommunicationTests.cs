@@ -1,11 +1,9 @@
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using KnxHelden.SHES.Data.Repositories.Projects;
 using KnxHelden.SHES.Knx;
 using KnxHelden.SHES.Services.Knx;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace KnxHelden.SHES.Tests;
@@ -97,16 +95,17 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsTrue(objects.All(o => o.Number == 0));
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
-        var project = KnxProjectMapper.Map(source);
-        await new ProjectRepository(NullLogger<ProjectRepository>.Instance, db).CreateAsync(project);
+        await InsertRevision(db, new(source, "communication"));
+        var keys = await db.EtsImportMappings.Where(m => m.EntityType == "Object" || m.EntityType == "Address")
+            .ToDictionaryAsync(m => m.EntityId, m => m.ExternalId);
         var stored = await db.KnxComObjects.Include(o => o.Associations).ThenInclude(a => a.GroupAddress)
-            .OrderBy(o => o.ExternalId).ToListAsync();
+            .OrderBy(o => o.Id).ToListAsync();
         Assert.AreEqual(2, stored.Count);
         foreach (var obj in objects)
         {
-            var row = stored.Single(o => o.ExternalId == obj.Id);
+            var row = stored.Single(o => keys[o.Id] == obj.Id);
             Assert.AreEqual(0, row.Number);
-            Assert.AreEqual(obj.Associations.Single().GroupAddressId, row.Associations.Single().GroupAddress.ExternalId);
+            Assert.AreEqual(obj.Associations.Single().GroupAddressId, keys[row.Associations.Single().GroupAddressId]);
         }
     }
 
@@ -121,15 +120,15 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsEmpty(source.Warnings);
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
-        var repository = new ProjectRepository(NullLogger<ProjectRepository>.Instance, db);
         foreach (var name in new[] { "First", "Second" })
-            await repository.CreateAsync(KnxProjectMapper.Map(source with { Name = name, Id = name }));
+            await InsertRevision(db, new(source with { Name = name, Id = name }, name));
 
         Assert.AreEqual(8, await db.KnxDpts.CountAsync());
         var obj = await db.KnxComObjects.Include(o => o.Channel).Include(o => o.DatapointTypes)
             .Include(o => o.Associations).ThenInclude(a => a.GroupAddress).ThenInclude(g => g.DatapointTypes)
             .FirstAsync(o => o.Number == 0);
-        Assert.AreEqual("CH", obj.Channel.ExternalId);
+        Assert.IsNull(obj.Channel.ExternalId);
+        Assert.IsTrue(await db.EtsImportMappings.AnyAsync(m => m.EntityId == obj.ChannelId && m.ExternalId == "CH"));
         Assert.IsFalse(obj.Write);
         Assert.IsTrue(obj.Read);
         Assert.AreEqual("Relay", obj.Name);
@@ -140,7 +139,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(obj.DatapointTypes.Single().Id, links[0].GroupAddress.DatapointTypes.Single().Id);
         Assert.IsFalse(links[1].IsSending);
         Assert.IsEmpty(links[1].GroupAddress.DatapointTypes);
-        Assert.AreEqual(2, await db.KnxGroupRanges.CountAsync(r => r.Parent.ExternalId == "R"));
+        Assert.AreEqual(2, await db.KnxGroupRanges.CountAsync(r => r.ParentId != null));
         var module = await db.KnxComObjects.Include(o => o.DatapointTypes).FirstAsync(o => o.Number == 12);
         Assert.AreEqual(16, module.BitLength);
         Assert.AreEqual(2, module.DatapointTypes.Count);

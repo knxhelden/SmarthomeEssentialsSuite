@@ -100,10 +100,10 @@ public sealed partial class ProjectsView : Page
         var db = scope.ServiceProvider.GetRequiredService<ShesDbContext>();
         var rows = await db.KnxImportRuns.AsNoTracking().Where(r => r.ProjectId == project.Id)
             .OrderByDescending(r => r.Revision)
-            .Select(r => new { r.Revision, r.ImportedUtc, r.SourceName, r.SourceId, r.SchemaVersion,
+            .Select(r => new { r.Revision, r.ImportedUtc, r.SourceName, r.SchemaVersion,
                 r.Summary, r.WarningCount, r.FileHash }).ToListAsync();
         if (!IsLoaded) return;
-        var details = rows.Select(r => $"#{r.Revision} · {r.ImportedUtc.ToLocalTime():g} · {r.SourceName}\n{r.SourceId} · ETS XML {r.SchemaVersion} · {resources.GetString("Revision_Warnings")} {r.WarningCount}\n{r.Summary}\nSHA-256 {r.FileHash}").ToArray();
+        var details = rows.Select(r => $"#{r.Revision} · {r.ImportedUtc.ToLocalTime():g} · {r.SourceName}\nETS XML {r.SchemaVersion} · {resources.GetString("Revision_Warnings")} {r.WarningCount}\n{r.Summary}\nSHA-256 {r.FileHash}").ToArray();
         await new ContentDialog
         {
             XamlRoot = XamlRoot, Title = project.Name, CloseButtonText = resources.GetString("Revision_Close"),

@@ -23,10 +23,17 @@ public sealed partial class EtsProjectReaderTests
         return new(new EtsProjectReader().Read(stream), $"rev-{second}");
     }
 
-    private static async Task<Guid> InsertRevision(ShesDbContext db, EtsFile file, bool legacy = false)
+    private static async Task<Guid> InsertRevision(ShesDbContext db, EtsFile file, bool legacy = false, bool historical = false)
     {
-        var project = KnxProjectMapper.Map(file.Project, await db.Manufacturers.ToListAsync());
-        if (!legacy) KnxRevision.RecordInitial(db, project, file, true);
+        var mappings = new System.Collections.Generic.List<EtsImportMapping>();
+        var manufacturers = await db.Manufacturers.ToListAsync();
+        var project = historical ? KnxProjectMapper.ResolveSource(file.Project, manufacturers)
+            : KnxProjectMapper.Map(file.Project, manufacturers, mappings: mappings);
+        if (historical)
+            project.KnxImports.Add(new KnxImportRun { ProjectId = project.Id, SourceId = file.Project.Id,
+                SourceName = file.Project.Name, Revision = 1, FileHash = file.Hash, Manifest = "{}", Summary = "legacy" });
+        else if (legacy) db.EtsImportMappings.AddRange(mappings);
+        else KnxRevision.RecordInitial(db, project, file, true, mappings);
         await new ProjectRepository(NullLogger<ProjectRepository>.Instance, db).CreateAsync(project);
         return project.Id;
     }
@@ -69,7 +76,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(source, saved.TypeSource);
         Assert.AreEqual(confidence, saved.TypeConfidence);
         Assert.AreEqual(status, saved.TypeStatus);
-        var next = await db.KnxParticipants.Where(p => p.ExternalId == "D2").Select(p => p.Device).SingleAsync();
+        var next = await db.KnxParticipants.Where(p => p.Number == 2).Select(p => p.Device).SingleAsync();
         Assert.AreNotEqual(existing.Id, next.Id);
         Assert.AreEqual(DeviceType.Unknown, next.Type);
         Assert.IsNull(next.TypeSource);
@@ -143,13 +150,22 @@ public sealed partial class EtsProjectReaderTests
             Assert.IsFalse(blocked.CanApply);
             Assert.IsTrue(blocked.Changes.Any(c => c.Change == ImportChange.Conflict));
         }
-        var plan = await KnxReimport.PreviewAsync(db, id, ReadRevision(2400));
+        var count = await db.EtsImportMappings.CountAsync();
+        var update = ReadRevision(2400);
+        var site = update.Project.Installations.Single();
+        var first = site.Devices.Single();
+        var added = first with { Id = "added", Number = 2 };
+        var changed = update.Project with { Installations = [site with { Devices = [first, added] }] };
+        var plan = await KnxReimport.PreviewAsync(db, id, update with { Project = changed });
+        Assert.IsTrue(plan.CanApply);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TRIGGER FailRevision BEFORE INSERT ON KnxImportRuns
             BEGIN SELECT RAISE(ABORT, 'rollback test'); END;
             """);
         await Assert.ThrowsExactlyAsync<DbUpdateException>(() => plan.ApplyAsync(db));
         Assert.AreEqual(1, await db.KnxImportRuns.CountAsync());
+        Assert.AreEqual(count, await db.EtsImportMappings.CountAsync());
+        Assert.AreEqual(1, await db.KnxParticipants.CountAsync());
         Assert.AreEqual(2306, (await db.KnxGroupAddresses.SingleAsync(a => a.Name == null)).Address.Value);
     }
 

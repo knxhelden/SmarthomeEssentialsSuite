@@ -63,7 +63,7 @@ public sealed partial class EtsProjectReaderTests
             .Include(i => i.FunctionTypes).SingleAsync();
         Assert.AreEqual(2, site.FunctionTypes.Count);
         Assert.AreEqual(3, site.Functions.Count);
-        Assert.AreEqual(2, site.Functions.Single(f => f.ExternalId == "F1").Bindings.Count);
+        Assert.AreEqual(2, site.Functions.Single(f => f.Name == "Ceiling").Bindings.Count);
         Assert.IsTrue((await KnxReimport.PreviewAsync(db, id, original)).Identical);
         var removed = FunctionFile("removed", empty: true);
         await (await KnxReimport.PreviewAsync(db, id, removed)).ApplyAsync(db);
@@ -84,11 +84,11 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         var functions = await db.BuildingFunctions.AsTracking().Include(f => f.FunctionType)
             .Include(f => f.Bindings).ThenInclude(b => b.GroupAddress).ThenInclude(a => a.DatapointTypes)
-            .ToDictionaryAsync(f => f.ExternalId);
-        var light = functions["F1"];
-        Assert.AreEqual(functions["F2"].FunctionTypeId, light.FunctionTypeId);
+            .ToDictionaryAsync(f => f.Name);
+        var light = functions["Ceiling"];
+        Assert.AreEqual(functions["Wall"].FunctionTypeId, light.FunctionTypeId);
         Assert.AreEqual("Lighting", light.FunctionType.Name);
-        Assert.AreEqual("Custom", functions["F3"].Kind);
+        Assert.AreEqual("Custom", functions["Other"].Kind);
         Assert.AreEqual("Kitchen", (await db.ProjectItems.SingleAsync(x => x.Id == light.LocationId)).Name);
         Assert.AreEqual(2, light.Bindings.Count);
         var command = light.Bindings.Single(b => b.Role == "Switch");

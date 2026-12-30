@@ -271,7 +271,7 @@ public sealed partial class EtsProjectReaderTests
         await InsertRevision(db, FunctionFile("GA-1"));
         db.ChangeTracker.Clear();
         var original = await db.BuildingFunctions.AsTracking().Include(f => f.FunctionType)
-            .SingleAsync(f => f.ExternalId == "F1");
+            .SingleAsync(f => f.Name == "Ceiling");
         original.Kind = original.FunctionType.ExternalId = "FT-999";
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
@@ -285,7 +285,8 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual("Local", saved.Name);
         Assert.AreEqual("FT-999", saved.Kind);
         Assert.AreEqual(original.FunctionTypeId, saved.FunctionTypeId);
-        Assert.AreEqual("F1", saved.ExternalId);
+        Assert.IsNull(saved.ExternalId);
+        Assert.IsTrue(await db.EtsImportMappings.AnyAsync(m => m.EntityId == saved.Id && m.ExternalId == "F1"));
         Assert.AreEqual(2, saved.Bindings.Count);
     }
 
@@ -321,9 +322,9 @@ public sealed partial class EtsProjectReaderTests
         db.ProjectItems.Add(floor);
         var room = await db.ProjectItems.AsTracking().OfType<Room>().SingleAsync();
         room.Parent = floor;
-        var functions = await db.BuildingFunctions.AsTracking().ToDictionaryAsync(f => f.ExternalId);
-        functions["F1"].LocationId = floor.Id;
-        functions["F3"].EtsInactive = true;
+        var functions = await db.BuildingFunctions.AsTracking().ToDictionaryAsync(f => f.Name);
+        functions["Ceiling"].LocationId = floor.Id;
+        functions["Other"].EtsInactive = true;
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
@@ -341,7 +342,7 @@ public sealed partial class EtsProjectReaderTests
         var children = node.TreeChildren;
         db.BuildingFunctions.Add(new BuildingFunction
         {
-            ProjectId = id, InstallationId = functions["F1"].InstallationId,
+            ProjectId = id, InstallationId = functions["Ceiling"].InstallationId,
             LocationId = room.Id, Name = "Custom", Kind = "Custom"
         });
         await db.SaveChangesAsync();
@@ -357,8 +358,8 @@ public sealed partial class EtsProjectReaderTests
         Assert.HasCount(2, children);
 
         StructureSelection Select(ProjectItem item) => new(new ObservableProjectItem(item), repository.GetFunctions);
-        Assert.AreEqual(new StructureFunction("Ceiling", "Lighting", functions["F1"].Id,
-            StandardFunctionType.LightSwitching, functions["F1"].InstallationId), Select(floor).Functions.Single());
+        Assert.AreEqual(new StructureFunction("Ceiling", "Lighting", functions["Ceiling"].Id,
+            StandardFunctionType.LightSwitching, functions["Ceiling"].InstallationId), Select(floor).Functions.Single());
         Assert.AreEqual("Wall", Select(room).Functions.Last().Name);
         Assert.IsTrue(Select(new Corridor()).ShowEmptyFunctions);
         Assert.IsFalse(Select(new Device()).IsContainer);

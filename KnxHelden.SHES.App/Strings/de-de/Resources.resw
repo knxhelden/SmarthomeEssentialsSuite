@@ -580,6 +580,9 @@
   <data name="Revision_Legacy" xml:space="preserve">
     <value>Erste Verknüpfung ohne frühere Quellkennung. Bitte Projekt und Raumzuordnungen anhand der vollständigen Pfade prüfen. Nur bei gleicher ETS-Quelle übernehmen.</value>
   </data>
+  <data name="Revision_MappingInvalid" xml:space="preserve">
+    <value>Das Quellprojekt stimmt nicht überein oder die lokalen Zuordnungen sind unvollständig oder widersprüchlich. Der Reimport wurde ohne Änderungen gestoppt.</value>
+  </data>
   <data name="Revision_Identical" xml:space="preserve">
     <value>Diese Datei wurde bereits übernommen.</value>
   </data>

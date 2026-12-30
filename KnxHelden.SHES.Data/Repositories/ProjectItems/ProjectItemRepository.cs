@@ -215,7 +215,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                     && (locationId == null || f.LocationId == locationId))
                 .OrderBy(f => f.Name).ThenBy(f => f.Id)
                 .Select(f => new LocatedFunction(f.LocationId.Value, new StructureFunction(f.Name,
-                    f.FunctionType == null ? null : f.FunctionType.Name ?? f.FunctionType.ExternalId,
+                    f.FunctionType == null ? null : f.FunctionType.Name ?? f.Kind,
                     f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId, f.Description)));
 
         public IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId) =>

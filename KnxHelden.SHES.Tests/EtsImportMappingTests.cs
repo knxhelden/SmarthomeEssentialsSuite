@@ -21,9 +21,9 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync(BeforeMappings);
         var file = FunctionFile("GA-1");
-        var id = await InsertRevision(db, file);
+        var id = await InsertRevision(db, file, historical: true);
         using var archive = FullArchive("Siemens");
-        var topology = await InsertRevision(db, new EtsFile(new EtsProjectReader().Read(archive), "topology"));
+        var topology = await InsertRevision(db, new EtsFile(new EtsProjectReader().Read(archive), "topology"), historical: true);
         var room = await db.Rooms.SingleAsync();
         var function = await db.BuildingFunctions.SingleAsync(f => f.ExternalId == "F1");
         var original = await db.KnxImportRuns.SingleAsync(r => r.ProjectId == id);
@@ -47,7 +47,7 @@ public sealed partial class EtsProjectReaderTests
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync(BeforeMappings);
-        await InsertRevision(db, ReadRevision());
+        await InsertRevision(db, ReadRevision(), historical: true);
         var obj = await db.KnxComObjects.SingleAsync();
         var duplicate = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"""
@@ -93,8 +93,8 @@ public sealed partial class EtsProjectReaderTests
     public async Task FallbackKeysTrackUpdatesAndPhysicalDeletion()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
-        await db.Database.MigrateAsync();
-        await InsertRevision(db, ReadRevision());
+        await db.Database.MigrateAsync("20261230133125_EtsImportMappings");
+        await InsertRevision(db, ReadRevision(), historical: true);
         var participant = await db.KnxParticipants.SingleAsync();
         var rows = db.EtsImportMappings.Where(m => m.EntityId == participant.Id);
         var original = await rows.SingleAsync();

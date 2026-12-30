@@ -129,14 +129,14 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         var site = await db.KnxInstallations.SingleAsync();
         Assert.AreEqual(GroupAddressStyle.TwoLevel, site.AddressStyle);
-        Assert.AreEqual("L", site.DefaultLineRefId);
+        Assert.AreEqual((await db.KnxLines.SingleAsync(l => l.Number == 1)).Id.ToString(), site.DefaultLineRefId);
         Assert.AreEqual(2, site.Areas.Count);
         Assert.IsEmpty(site.Areas.Single(a => a.Number == 0).Lines);
         var area = site.Areas.Single(a => a.Number == 1);
-        Assert.AreEqual("42", area.Puid);
+        Assert.IsNull(area.Puid);
         Assert.AreEqual("IP", area.Lines.Single(l => l.Number == 0).Medium);
         Assert.AreEqual(2, await db.KnxSegments.CountAsync());
-        var participant = site.Participants.Single(p => p.ExternalId == "D");
+        var participant = site.Participants.Single(p => p.Number == 0);
         Assert.AreEqual("1.1.0", participant.Address.ToString());
         Assert.AreEqual("RF", participant.Segment.Medium);
         Assert.AreEqual("234", participant.Segment.DomainAddress);
@@ -144,8 +144,8 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(true, participant.IndividualAddressLoaded);
         Assert.AreEqual(false, participant.ApplicationProgramLoaded);
         Assert.IsNull(participant.ParametersLoaded);
-        Assert.AreEqual("HP2", participant.HardwareProgramRefId);
-        Assert.AreEqual("A2", participant.ApplicationRefIds.Single());
+        Assert.AreEqual($"{participant.ProductId}/1", participant.HardwareProgramRefId);
+        Assert.AreEqual((await db.KnxApplications.SingleAsync()).Id.ToString(), participant.ApplicationRefIds.Single());
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         var tree = await repository.GetProjectItemTreeAsync(project.Id, true);
         Assert.AreEqual("Switching", tree.OfType<Device>().Single(d => d.Id == participant.DeviceId).ApplicationName);
@@ -159,7 +159,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsTrue(participant.Device.IsRailMounted);
         Assert.AreEqual(manufacturer, participant.Device.Manufacturer.Name);
         Assert.AreEqual(1, await db.Manufacturers.CountAsync(m => m.Name == manufacturer));
-        var reserve = site.Participants.Single(p => p.ExternalId == "U");
+        var reserve = site.Participants.Single(p => p.Number == null);
         Assert.AreEqual("Switch", reserve.Device.Name);
         Assert.IsNull(reserve.Address);
         Assert.AreEqual(participant.ProductId, reserve.ProductId);
@@ -176,8 +176,7 @@ public sealed partial class EtsProjectReaderTests
         Assert.HasCount(4, source.Devices);
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
-        db.Projects.Add(KnxProjectMapper.Map(source));
-        await db.SaveChangesAsync();
+        await InsertRevision(db, new(source, "multi"));
         db.ChangeTracker.Clear();
         Assert.AreEqual(2, await db.KnxParticipants.CountAsync(p => p.Number == 0));
         Assert.AreEqual(2, await db.KnxInstallations.CountAsync());

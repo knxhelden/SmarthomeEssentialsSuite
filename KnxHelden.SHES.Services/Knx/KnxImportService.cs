@@ -31,7 +31,8 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
             var existing = await Task.Run(() => manufacturers.GetAllAsync());
             progress?.Report(75);
             var warnings = source.Warnings.ToList();
-            var project = await Task.Run(() => KnxProjectMapper.Map(source, existing, warnings));
+            var mappings = new System.Collections.Generic.List<EtsImportMapping>();
+            var project = await Task.Run(() => KnxProjectMapper.Map(source, existing, warnings, mappings));
             source = source with { Warnings = warnings };
             file = file with { Project = source };
             var data = new KnxImportData
@@ -47,7 +48,7 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
             progress?.Report(90);
             await Task.Run(async () =>
             {
-                KnxRevision.RecordInitial(db, project, file, options.ImportDevices && options.ImportStructure);
+                KnxRevision.RecordInitial(db, project, file, options.ImportDevices && options.ImportStructure, mappings);
                 await projects.CreateAsync(project);
             });
             return new KnxImportResult { Data = data };

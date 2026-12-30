@@ -27,6 +27,7 @@ public sealed class KnxReimport
     private readonly List<RevisionChange> changes = [];
     public IReadOnlyList<RevisionChange> Changes => changes;
     public IReadOnlyList<EtsWarning> Warnings => file.Project.Warnings;
+    public bool MappingInvalid { get; }
     public bool Legacy { get; }
     public bool Identical { get; }
     public int Revision { get; }
@@ -42,10 +43,12 @@ public sealed class KnxReimport
         var last = await db.KnxImportRuns.AsNoTracking().Where(r => r.ProjectId == projectId)
             .OrderByDescending(r => r.Revision).FirstOrDefaultAsync();
         var warnings = file.Project.Warnings.ToList();
-        var mapped = KnxProjectMapper.Map(file.Project, await db.Manufacturers.AsNoTracking().ToListAsync(), warnings);
+        var known = await db.EtsImportMappings.AsNoTracking().Where(m => m.ProjectId == projectId).ToListAsync();
+        var mappings = new List<EtsImportMapping>();
+        var mapped = KnxProjectMapper.Map(file.Project, await db.Manufacturers.AsNoTracking().ToListAsync(), warnings, mappings, known);
         file = file with { Project = file.Project with { Warnings = warnings } };
-        var next = KnxRevision.Stage(db, mapped);
-        var old = await KnxRevision.Existing(db, projectId, last == null ? next : null);
+        var next = KnxRevision.Stage(db, mapped, mappings);
+        var old = await KnxRevision.Existing(db, projectId, known);
         return new KnxReimport(project, file, last, old, next, mapped.Id);
     }
 
@@ -58,25 +61,33 @@ public sealed class KnxReimport
         incoming = next;
         Legacy = last == null;
         Revision = (last?.Revision ?? 0) + 1;
-        previous = KnxRevision.Decode(last);
+        previous = KnxRevision.Decode(last, old);
         // Older manifests omitted functions even when the archive already contained them.
         var backfill = last?.FileHash == file.Hash && last.FullImport &&
-            next.Rows.Any(x => x.Value.Entity is BuildingFunction && !previous.ContainsKey(x.Key));
+            next.Rows.Any(x => x.Value.Entity is BuildingFunction && !old.Rows.ContainsKey(x.Key));
         Identical = last?.FileHash == file.Hash && last.FullImport && !backfill;
         accepted = new(previous);
         version = KnxRevision.Hash(new
         {
-            last?.Id, project.Number, project.Name,
+            last?.Id, last?.Manifest, mappings = KnxRevision.MappingHash(old.Mappings), project.Number, project.Name,
             rows = old.Rows.OrderBy(x => x.Key).Select(x => new { x.Key, x.Value.Stamp })
         });
         ids[mappedId] = projectId;
         void Block(string key, string reason) => changes.Add(new(ImportChange.Conflict, key, reason));
-        if (last != null && last.SourceId != file.Project.Id) Block("Source", file.Project.Id);
+        var sources = old.Mappings.Where(m => m.EntityType == "Project").ToArray();
+        MappingInvalid = sources.Length != 1 || sources[0].EntityId != projectId || sources[0].ParentId != projectId ||
+            sources[0].ExternalId != file.Project.Id || old.Ambiguous.Count != 0 || next.Ambiguous.Count != 0 ||
+            (last != null && last.SourceId != projectId.ToString() && last.SourceId != file.Project.Id);
+        if (MappingInvalid)
+        {
+            Identical = false;
+            Block("Identity", project.Name);
+            return;
+        }
         if (!file.Project.FullImport || !file.Project.Installations.Any() || file.Project.Warnings.Any(w => w.Code is
             EtsWarningCode.MissingObject or EtsWarningCode.MissingGroupAddress or EtsWarningCode.MissingDevice or
             EtsWarningCode.MissingApplication or EtsWarningCode.MissingHardwareProgram or EtsWarningCode.MissingProduct))
             Block("Incomplete", file.Project.Name);
-        foreach (var key in old.Ambiguous.Concat(next.Ambiguous).Distinct()) Block("Identity", key);
         if (!old.Rows.Any(x => next.Rows.ContainsKey(x.Key) &&
             (x.Value.Entity is KnxParticipant or KnxGroupAddress or BuildingFunction ||
              (backfill && x.Value.Entity is ProjectItem))))
@@ -86,43 +97,60 @@ public sealed class KnxReimport
             if (row.Entity is EntityBase entity && old.Rows.TryGetValue(key, out var match))
                 ids[entity.Id] = match.Stamp.Id;
 
-        foreach (var (key, row) in next.Rows)
+        // A hardware identity must not silently move to a new participant, even
+        // when the new participant also has a different individual address.
+        var owners = old.Mappings.Where(m => m.EntityType == "ParticipantUnique")
+            .ToDictionary(m => (m.ParentId, m.ExternalId), m => m.EntityId);
+        foreach (var m in next.Mappings.Where(m => m.EntityType == "ParticipantUnique"))
+            if (owners.TryGetValue((Local(m.ParentId), m.ExternalId), out var ownerId) && ownerId != Local(m.EntityId))
+            {
+                Block("Identity", project.Name);
+                return;
+            }
+
+        foreach (var (key, row) in next.Rows.ToArray())
         {
+            if (row.Entity is KnxFunctionType) row.Values["ExternalId"] = Local(row.Stamp.Id).ToString();
+            if (row.Entity is KnxInstallation && row.Values["DefaultLineRefId"] is string line &&
+                Guid.TryParse(line, out var lineId)) row.Values["DefaultLineRefId"] = Local(lineId).ToString();
             var stamp = row.Stamp with
             {
+                Fingerprint = RevisionGraph.Fingerprint(row.Entity, row.Values, row.Types, Local),
                 Id = Local(row.Stamp.Id),
                 Parent = row.Stamp.Parent is Guid p ? Local(p) : null,
                 LinkedAddress = row.Stamp.LinkedAddress is Guid a ? Local(a) : null
             };
-            accepted[key] = stamp;
+            next.Rows[key] = row with { Stamp = stamp };
+            accepted[stamp.LocalKey] = stamp;
             if (!old.Rows.TryGetValue(key, out var match))
             {
-                changes.Add(new(ImportChange.Added, key, stamp.Label));
+                changes.Add(new(ImportChange.Added, stamp.LocalKey, stamp.Label));
                 continue;
             }
             if (Legacy && row.Entity is ProjectItem and not Device)
-                changes.Add(new(ImportChange.Preserved, key, match.Stamp.Label));
+                changes.Add(new(ImportChange.Preserved, stamp.LocalKey, match.Stamp.Label));
             if (match.Type != row.Type || (row.Entity is KnxParticipant n && match.Entity is KnxParticipant o &&
-                (Different(n.SerialNumber, o.SerialNumber) || Different(n.UniqueId, o.UniqueId) ||
-                 Different(n.ProductRefId, o.ProductRefId))))
-                Block("Identity", key);
-            var baseline = previous.GetValueOrDefault(key) ?? match.Stamp;
+                (Different(n.SerialNumber, o.SerialNumber) ||
+                 Different(next.UniqueIds.GetValueOrDefault(n.Id), old.UniqueIds.GetValueOrDefault(o.Id)) ||
+                 (n.ProductId is Guid product && o.ProductId is Guid other && Local(product) != other))))
+                Block("Identity", stamp.Label);
+            var baseline = previous.GetValueOrDefault(match.Stamp.LocalKey) ?? match.Stamp;
             if (baseline.Active && baseline.Fingerprint == stamp.Fingerprint) Unchanged++;
             else
             {
-                changes.Add(new(ImportChange.Changed, key, $"{baseline.Label} → {stamp.Label}"));
+                changes.Add(new(ImportChange.Changed, stamp.LocalKey, $"{baseline.Label} → {stamp.Label}"));
             }
             if (row.Entity is ProjectItem or BuildingFunction && (Legacy || match.Stamp.Name != baseline.Name || match.Stamp.Parent != baseline.Parent))
                 if ((!Legacy || row.Entity is Device) && (match.Stamp.Name != stamp.Name || match.Stamp.Parent != stamp.Parent))
-                    changes.Add(new(ImportChange.Preserved, key, match.Stamp.Label));
+                    changes.Add(new(ImportChange.Preserved, stamp.LocalKey, match.Stamp.Label));
         }
         foreach (var (key, row) in old.Rows)
         {
             if (next.Rows.ContainsKey(key)) continue;
-            var baseline = previous.GetValueOrDefault(key) ?? row.Stamp;
-            accepted[key] = baseline with { Active = false };
+            var baseline = previous.GetValueOrDefault(row.Stamp.LocalKey) ?? row.Stamp;
+            accepted[baseline.LocalKey] = baseline with { Active = false, Label = row.Stamp.Label };
             if (!baseline.Active) continue;
-            changes.Add(new(ImportChange.Missing, key, baseline.Label));
+            changes.Add(new(ImportChange.Missing, baseline.LocalKey, baseline.Label));
         }
 
         // Retired rows keep their keys. Reusing an address for a different source needs review.
@@ -140,7 +168,7 @@ public sealed class KnxReimport
             if (Reservation(row.Entity, id => id) is { } reserved) reservations[reserved] = key;
         foreach (var (key, row) in next.Rows)
             if (Reservation(row.Entity, Local) is { } index && reservations.TryGetValue(index, out var owner) && owner != key)
-                Block("Address", $"{row.Stamp.Label} · {owner} → {key}");
+                Block("Address", row.Stamp.Label);
     }
 
     private static bool Different(string? a, string? b) => !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && a != b;
@@ -186,13 +214,12 @@ public sealed class KnxReimport
             {
                 if (current != null && entity is ProjectItem or BuildingFunction)
                 {
-                    var baseline = previous.GetValueOrDefault(key);
+                    var baseline = previous.GetValueOrDefault(current.Stamp.LocalKey);
                     var update = name switch
                     {
                         "Name" => baseline != null && baseline.Name == current.Stamp.Name,
                         "Kind" or "FunctionTypeId" when entity is BuildingFunction => true,
                         "ParentId" or "LocationId" => baseline != null && baseline.Parent == current.Stamp.Parent,
-                        "EtsSpaceKey" => true,
                         _ => false
                     };
                     if (!update) continue;
@@ -221,8 +248,22 @@ public sealed class KnxReimport
                 types.Add(dpt);
             }
         }
+        var mappings = existing.Mappings.ToList();
+        var indexed = mappings.Select(m => (m.EntityType, m.EntityId)).ToHashSet();
+        foreach (var m in incoming.Mappings)
+        {
+            var entity = Local(m.EntityId);
+            if (!indexed.Add((m.EntityType, entity))) continue;
+            var mapping = new EtsImportMapping
+            {
+                Id = m.Id, ProjectId = projectId, ParentId = Local(m.ParentId), EntityId = entity,
+                EntityType = m.EntityType, KeyKind = m.KeyKind, ExternalId = m.ExternalId
+            };
+            db.EtsImportMappings.Add(mapping);
+            mappings.Add(mapping);
+        }
         var summary = string.Join(", ", changes.GroupBy(c => c.Change).Select(g => $"{g.Key} {g.Count()}"));
-        db.KnxImportRuns.Add(KnxRevision.Run(projectId, file, Revision, accepted, summary));
+        db.KnxImportRuns.Add(KnxRevision.Run(projectId, file, Revision, accepted, mappings, summary));
         await db.SaveChangesAsync();
     }
 }
