@@ -11,7 +11,7 @@
 
     <Grid>
         <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-            <ListView MinWidth="440" ItemsSource="{Binding Devices}" x:Name="DeviceList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnDeviceClick">
+            <ListView MinWidth="584" ItemsSource="{Binding Devices}" x:Name="DeviceList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnDeviceClick">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -22,14 +22,16 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="64" />
                             <ColumnDefinition Width="144" />
+                            <ColumnDefinition Width="144" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="100" />
                         </Grid.ColumnDefinitions>
 
                         <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Bus" />
                         <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Location" Grid.Column="1" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="2" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="3" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="ItemInfo_Manufacturer" Grid.Column="2" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="3" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="4" />
                     </Grid>
                 </ListView.Header>
                 <ListView.ItemTemplate>
@@ -38,14 +40,16 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="64" />
                                 <ColumnDefinition Width="144" />
+                                <ColumnDefinition Width="144" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="100" />
                             </Grid.ColumnDefinitions>
 
                             <FontIcon FontFamily="{StaticResource SmarthomeIcons}" Glyph="{x:Bind Device.TypeIcon, Mode=OneWay}" HorizontalAlignment="Left" />
                             <TextBlock TextWrapping="Wrap" Grid.Column="1" Text="{x:Bind Location.Name, Mode=OneWay}" />
-                            <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Item.Name, Mode=OneWay}" />
-                            <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind local:ProjectItemDevicesComponent.GetDeviceTypeLabel(Device.Type), Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="2" Text="{x:Bind Device.Manufacturer.Name, Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="3" Text="{x:Bind Item.Name, Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Grid.Column="4" Text="{x:Bind local:ProjectItemDevicesComponent.GetDeviceTypeLabel(Device.Type), Mode=OneWay}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

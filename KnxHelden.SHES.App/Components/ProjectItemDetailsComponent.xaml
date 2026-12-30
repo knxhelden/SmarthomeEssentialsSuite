@@ -7,7 +7,7 @@
             <TextBlock Text="{Binding}" FontWeight="Normal" />
         </DataTemplate>
         <Style x:Key="InfoLabel" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontWeight" Value="Bold" />
         </Style>
     </UserControl.Resources>
     <TabView Style="{StaticResource StructureTabViewStyle}"
