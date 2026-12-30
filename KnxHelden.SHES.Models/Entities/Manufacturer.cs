@@ -6,6 +6,8 @@ namespace KnxHelden.SHES.Models.Entities
 {
     public class Manufacturer : EntityBase
     {
+        public List<string> Aliases { get; set; } = [];
+
         public string KnxRefId { get; set; }
 
         [Required]

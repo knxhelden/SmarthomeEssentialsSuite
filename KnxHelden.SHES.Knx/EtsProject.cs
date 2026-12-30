@@ -67,7 +67,7 @@ public enum EtsWarningCode
 {
     UnknownSpace, MissingDevice, MultipleLocations, MissingProduct, IncompleteAddress, InvalidAddress,
     MissingManufacturer, MissingApplication, MissingHardwareProgram, InvalidValue, UnknownMedium,
-    MissingObject, MissingGroupAddress, InvalidDatapointType
+    MissingObject, MissingGroupAddress, InvalidDatapointType, AmbiguousManufacturer
 }
 
 public sealed record EtsWarning(EtsWarningCode Code, string? Reference);

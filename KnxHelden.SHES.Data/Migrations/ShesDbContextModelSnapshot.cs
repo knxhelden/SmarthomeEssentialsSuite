@@ -976,6 +976,12 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("Aliases")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<string>("KnxRefId")
                         .HasColumnType("TEXT");
 
@@ -994,11 +1000,13 @@ namespace KnxHelden.SHES.Data.Migrations
                         new
                         {
                             Id = new Guid("9a644771-78cf-4088-aa18-29575d0d643c"),
+                            Aliases = "[]",
                             Name = "MDT"
                         },
                         new
                         {
                             Id = new Guid("0cf31014-48d7-4d3e-8596-ba88e7a90213"),
+                            Aliases = "[]",
                             Name = "Siemens"
                         });
                 });

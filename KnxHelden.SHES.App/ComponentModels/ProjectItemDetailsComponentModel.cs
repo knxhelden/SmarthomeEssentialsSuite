@@ -56,6 +56,16 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
                 (t == typeof(ProjectItem) ? "Container" : t.Name)), t)).ToArray();
     }
 
+    public bool ChangeManufacturer(string name)
+    {
+        if (Editor?.Item.entity is not Device device) return false;
+        var manufacturer = _repository.ChangeManufacturer(device.Id, name);
+        if (manufacturer == null) return false;
+        device.Manufacturer = manufacturer;
+        device.ManufacturerId = manufacturer.Id;
+        return true;
+    }
+
     public void ChangeType(ObservableProjectItem item, TypeOption option)
     {
         if (item.entity is Device device)

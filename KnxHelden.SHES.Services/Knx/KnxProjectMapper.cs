@@ -12,13 +12,14 @@ namespace KnxHelden.SHES.Services.Knx;
 
 internal static class KnxProjectMapper
 {
-    internal static Project Map(EtsProject source, IReadOnlyList<Manufacturer>? existing = null)
+    internal static Project Map(EtsProject source, IReadOnlyList<Manufacturer>? existing = null,
+        ICollection<EtsWarning>? warnings = null)
     {
         var project = new Project { Number = source.Id, Name = source.Name };
         var products = source.Products.ToDictionary(p => p.Id, p => new KnxProductInfo
         {
             ProjectId = project.Id, ExternalId = p.Id, Name = p.Name, OrderNumber = p.OrderNumber,
-            ManufacturerRefId = p.ManufacturerId, ManufacturerName = p.ManufacturerName,
+            ManufacturerRefId = p.ManufacturerId, ManufacturerName = ManufacturerDirectory.Normalize(p.ManufacturerName) is { Length: > 0 } name ? name : null,
             HardwareRefId = p.Hardware?.Id, HardwareName = p.Hardware?.Name,
             HardwareSerialNumber = p.Hardware?.SerialNumber, HardwareVersion = p.Hardware?.Version,
             BusCurrent = p.Hardware?.BusCurrent, IsRailMounted = p.IsRailMounted,
@@ -36,7 +37,7 @@ internal static class KnxProjectMapper
                 Version = app.Version, ProgramType = app.ProgramType, MaskVersion = app.MaskVersion
             });
 
-        var manufacturers = new ManufacturerLookup(existing ?? []);
+        var manufacturers = new ManufacturerDirectory(existing ?? []);
         foreach (var site in source.Installations)
         {
             var installation = new KnxInstallation
@@ -64,7 +65,18 @@ internal static class KnxProjectMapper
                     Comment = item.Comment, Description = item.Description,
                     OrderNumber = item.OrderNumber, IsRailMounted = product?.IsRailMounted == true
                 };
-                if (product != null) manufacturers.Assign(device, product);
+                if (product != null)
+                {
+                    var match = manufacturers.Resolve(product.ManufacturerName, out var manufacturer);
+                    device.ManufacturerId = manufacturer?.Id;
+                    // Only new rows may be attached through the imported project graph.
+                    if (match == ManufacturerMatch.Created) device.Manufacturer = manufacturer;
+                    if (match == ManufacturerMatch.Ambiguous)
+                        warnings?.Add(new(EtsWarningCode.AmbiguousManufacturer, product.ManufacturerName));
+                    if (match == ManufacturerMatch.Missing && !source.Warnings.Any(w =>
+                        w.Code == EtsWarningCode.MissingManufacturer && w.Reference == product.ManufacturerRefId))
+                        warnings?.Add(new(EtsWarningCode.MissingManufacturer, item.Name));
+                }
                 var participant = installation.AddParticipant(device, item.Area, item.Line, item.Number);
                 if (item.Number == null && item.SourceAddress != null) participant.AddressIssue = KnxAddressIssue.Invalid;
                 participant.ExternalId = item.Id;
@@ -188,34 +200,6 @@ internal static class KnxProjectMapper
                         MediumRefId = s.MediumId, Medium = s.Medium, DomainAddress = s.DomainAddress
                     });
             }
-        }
-    }
-
-    private sealed class ManufacturerLookup(IReadOnlyList<Manufacturer> existing)
-    {
-        private readonly Dictionary<string, Manufacturer> created = new();
-
-        public void Assign(Device device, KnxProductInfo product)
-        {
-            if (product.ManufacturerRefId is not string key) return;
-            var match = existing.FirstOrDefault(m => m.KnxRefId == key);
-            if (match == null && product.ManufacturerName != null)
-            {
-                var byName = existing.Where(m => m.KnxRefId == null && string.Equals(m.Name,
-                    product.ManufacturerName, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
-                if (byName.Count == 1) match = byName[0];
-            }
-            if (match != null)
-            {
-                // Existing rows must not be added again when EF attaches the new project.
-                device.ManufacturerId = match.Id;
-                return;
-            }
-            if (product.ManufacturerName == null) return;
-            if (!created.TryGetValue(key, out var manufacturer))
-                created[key] = manufacturer = new Manufacturer { Name = product.ManufacturerName, KnxRefId = key };
-            device.Manufacturer = manufacturer;
-            device.ManufacturerId = manufacturer.Id;
         }
     }
 

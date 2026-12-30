@@ -26,6 +26,7 @@ public sealed class KnxReimport
     private readonly Dictionary<string, SourceStamp> accepted;
     private readonly List<RevisionChange> changes = [];
     public IReadOnlyList<RevisionChange> Changes => changes;
+    public IReadOnlyList<EtsWarning> Warnings => file.Project.Warnings;
     public bool Legacy { get; }
     public bool Identical { get; }
     public int Revision { get; }
@@ -40,7 +41,9 @@ public sealed class KnxReimport
         var project = await db.Projects.AsNoTracking().SingleAsync(p => p.Id == projectId);
         var last = await db.KnxImportRuns.AsNoTracking().Where(r => r.ProjectId == projectId)
             .OrderByDescending(r => r.Revision).FirstOrDefaultAsync();
-        var mapped = KnxProjectMapper.Map(file.Project, await db.Manufacturers.AsNoTracking().ToListAsync());
+        var warnings = file.Project.Warnings.ToList();
+        var mapped = KnxProjectMapper.Map(file.Project, await db.Manufacturers.AsNoTracking().ToListAsync(), warnings);
+        file = file with { Project = file.Project with { Warnings = warnings } };
         var next = KnxRevision.Stage(db, mapped);
         var old = await KnxRevision.Existing(db, projectId, last == null ? next : null);
         return new KnxReimport(project, file, last, old, next, mapped.Id);

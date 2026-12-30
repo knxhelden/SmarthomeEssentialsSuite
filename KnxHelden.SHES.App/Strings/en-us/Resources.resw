@@ -883,4 +883,8 @@
   <data name="StructureView_ProjectTree_AddDialog_ActionHeader.Text" xml:space="preserve"><value>Action</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Insert.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add row</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Remove.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove row</value></data>
+  <data name="ManufacturerAliases.Header" xml:space="preserve"><value>Aliases (one per line)</value></data>
+  <data name="ManufacturerSave.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Could not save. Check for missing or ambiguous names and aliases.</value></data>
+  <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Ambiguous manufacturer names</value></data>
 </root>

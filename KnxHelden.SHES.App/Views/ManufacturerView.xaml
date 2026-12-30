@@ -39,7 +39,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock TextWrapping="Wrap" Text="{x:Bind Name}" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Bind Name, Mode=OneWay}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -56,9 +56,15 @@
                            Margin="0,0,0,24" />
                         <TextBox x:Uid="ManufacturerView_Manufacturer_Name"
                          IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
-                         Text="{x:Bind ViewModel.SelectedManufacturer.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         LostFocus="{x:Bind ViewModel.InputField_LostFocus}"
+                         Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          Margin="0,0,0,16" />
+                        <TextBox x:Uid="ManufacturerAliases" AcceptsReturn="True" MinHeight="90"
+                                 IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
+                                 Text="{x:Bind ViewModel.Aliases, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button x:Uid="ManufacturerSave" Margin="0,12,0,8" Click="{x:Bind ViewModel.Save}"
+                                IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}" />
+                        <InfoBar x:Uid="ManufacturerInvalid" Severity="Warning" IsClosable="False"
+                                 IsOpen="{x:Bind ViewModel.Invalid, Mode=OneWay}" />
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

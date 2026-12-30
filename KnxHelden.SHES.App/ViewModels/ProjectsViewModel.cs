@@ -314,11 +314,11 @@ namespace KnxHelden.SHES.App.ViewModels
                 if (plan.Legacy) Line(Text("Legacy"));
                 Line(plan.Identical ? Text("Identical") : plan.CanApply ? Text("Explain") : Text("Blocked"));
                 var counts = plan.Changes.GroupBy(c => c.Change).Select(g => $"{Text(g.Key.ToString())} {g.Count()}");
-                Line($"{Text("Unchanged")} {plan.Unchanged} · {Text("Warnings")} {source.Project.Warnings.Count}\n" +
+                Line($"{Text("Unchanged")} {plan.Unchanged} · {Text("Warnings")} {plan.Warnings.Count}\n" +
                     string.Join(" · ", counts));
                 var details = plan.Changes.OrderByDescending(c => c.Change == ImportChange.Conflict)
                     .Select(c => $"{Text(c.Change.ToString())} · {c.Description}\n{c.Key}")
-                    .Concat(source.Project.Warnings.GroupBy(w => w.Code)
+                    .Concat(plan.Warnings.GroupBy(w => w.Code)
                         .Select(g => $"{_resourceLoader.GetString("KnxImport_" + g.Key)} ({g.Count()})")).ToArray();
                 if (details.Length > 0) panel.Children.Add(new ScrollViewer
                 {

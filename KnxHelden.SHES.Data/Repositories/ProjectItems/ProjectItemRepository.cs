@@ -55,6 +55,20 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             }).Prepend(current).Distinct().ToArray();
         }
 
+        public Manufacturer ChangeManufacturer(Guid id, string name)
+        {
+            using var transaction = _dbContext.Database.BeginTransaction();
+            var directory = new ManufacturerDirectory(_dbContext.Manufacturers.AsNoTracking().ToList());
+            var match = directory.Resolve(name, out var manufacturer);
+            if (manufacturer == null) return null;
+            if (match == ManufacturerMatch.Created)
+                _dbContext.Database.ExecuteSql($"INSERT INTO Manufacturers (Id, Name) VALUES ({manufacturer.Id}, {manufacturer.Name})");
+            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET ManufacturerId = {manufacturer.Id} WHERE Id = {id}") != 1)
+                throw new DbUpdateConcurrencyException();
+            transaction.Commit();
+            return manufacturer;
+        }
+
         public void ChangeBusType(Guid id, BusType type)
         {
             if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));

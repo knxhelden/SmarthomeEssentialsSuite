@@ -26,12 +26,28 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
         RefreshTypes();
     }
 
+    private void SaveManufacturer(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            ManufacturerError.IsOpen = !ViewModel.ChangeManufacturer(ManufacturerInput.Text);
+            if (!ManufacturerError.IsOpen) ManufacturerInput.Text = ViewModel.Editor!.Manufacturer;
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            ManufacturerError.IsOpen = true;
+        }
+    }
+
     private bool refreshingTypes;
 
     private void RefreshTypes()
     {
         refreshingTypes = true;
         TypeError.IsOpen = false;
+        ManufacturerError.IsOpen = false;
+        ManufacturerInput.Text = ViewModel.Editor?.Manufacturer is { } name && name != "–" ? name : string.Empty;
         try
         {
             ItemType.ItemsSource = null;

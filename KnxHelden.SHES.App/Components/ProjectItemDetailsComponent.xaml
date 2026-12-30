@@ -61,7 +61,15 @@
                     </StackPanel>
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
                         <TextBlock x:Uid="ItemInfo_Manufacturer" Style="{StaticResource InfoLabel}" />
-                        <TextBlock Text="{x:Bind ViewModel.Editor.Manufacturer, Mode=OneWay}" TextWrapping="Wrap" />
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ManufacturerInput" />
+                            <Button Grid.Column="1" x:Uid="ManufacturerSave" Click="SaveManufacturer" />
+                        </Grid>
+                        <InfoBar x:Name="ManufacturerError" x:Uid="ManufacturerInvalid" Severity="Warning" />
                         <TextBlock x:Uid="ItemInfo_OrderNumber" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.OrderNumber, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBlock x:Uid="ItemInfo_Application" Style="{StaticResource InfoLabel}" />

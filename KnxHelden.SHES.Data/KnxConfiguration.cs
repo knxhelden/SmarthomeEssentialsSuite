@@ -10,6 +10,7 @@ internal static class KnxConfiguration
     internal static void ConfigureKnx(this ModelBuilder model)
     {
         model.Entity<Manufacturer>().HasIndex(x => x.KnxRefId).IsUnique();
+        model.Entity<Manufacturer>().PrimitiveCollection(x => x.Aliases).IsRequired().HasDefaultValueSql("'[]'");
         var installation = model.Entity<KnxInstallation>();
         installation.HasOne(x => x.Project).WithMany(x => x.KnxInstallations)
             .HasForeignKey(x => x.ProjectId);
