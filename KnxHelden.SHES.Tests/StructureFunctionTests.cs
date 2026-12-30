@@ -244,7 +244,7 @@ public sealed partial class EtsProjectReaderTests
         System.Guid? id = null;
         foreach (var (key, type) in cases)
         {
-            Assert.AreEqual(type, BuildingFunction.ResolveType(key, null));
+            Assert.AreEqual(type, KnxProjectMapper.ReadType(key));
             var description = $"Local\n{key}";
             await repository.SaveFunctionAsync(room.Id, site.Id, id, "Local", type, description);
             var saved = repository.GetFunctions(room.Id).Single(f => f.Name == "Local");
@@ -256,7 +256,7 @@ public sealed partial class EtsProjectReaderTests
             Assert.AreEqual(type, saved.StandardType);
             var entity = await db.BuildingFunctions.AsNoTracking().Include(f => f.FunctionType)
                 .SingleAsync(f => f.Id == saved.Id);
-            Assert.AreEqual(key, entity.FunctionType.ExternalId);
+            Assert.AreEqual(type, entity.FunctionType.StandardType);
             Assert.AreEqual(type.ToString(), entity.Kind);
         }
         await repository.SaveFunctionAsync(room.Id, site.Id, id, "Renamed", cases.Last().Item2, "");
@@ -272,7 +272,7 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         var original = await db.BuildingFunctions.AsTracking().Include(f => f.FunctionType)
             .SingleAsync(f => f.Name == "Ceiling");
-        original.Kind = original.FunctionType.ExternalId = "FT-999";
+        original.Kind = StandardFunctionType.Custom.ToString();
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
@@ -283,9 +283,8 @@ public sealed partial class EtsProjectReaderTests
         await repository.SaveFunctionAsync(room, original.InstallationId, loaded.Id, "Local", loaded.StandardType);
         var saved = await db.BuildingFunctions.Include(f => f.Bindings).SingleAsync(f => f.Id == original.Id);
         Assert.AreEqual("Local", saved.Name);
-        Assert.AreEqual("FT-999", saved.Kind);
+        Assert.AreEqual("Custom", saved.Kind);
         Assert.AreEqual(original.FunctionTypeId, saved.FunctionTypeId);
-        Assert.IsNull(saved.ExternalId);
         Assert.IsTrue(await db.EtsImportMappings.AnyAsync(m => m.EntityId == saved.Id && m.ExternalId == "F1"));
         Assert.AreEqual(2, saved.Bindings.Count);
     }

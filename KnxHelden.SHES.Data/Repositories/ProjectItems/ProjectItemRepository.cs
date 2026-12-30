@@ -122,19 +122,12 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             var participants = _dbContext.KnxParticipants.AsNoTrackingWithIdentityResolution()
                 .Include(p => p.Device).ThenInclude(d => d.Manufacturer).Include(p => p.Product)
                 .Where(p => ids.Contains(p.DeviceId)).ToList();
-            // Legacy imports can reference products by ETS ID alone.
-            var missing = participants.Where(p => p.ProductId == null && p.ProductRefId != null).ToArray();
-            var projects = missing.Select(p => p.ProjectId).Distinct().ToArray();
-            var references = missing.Select(p => p.ProductRefId).Distinct().ToArray();
-            var legacy = missing.Length == 0 ? null : _dbContext.KnxProducts.AsNoTracking()
-                .Where(p => projects.Contains(p.ProjectId) && references.Contains(p.ExternalId))
-                .ToDictionary(p => (p.ProjectId, p.ExternalId));
             foreach (var group in participants.GroupBy(p => p.DeviceId))
             {
                 var device = group.First().Device;
                 var keys = group.Select(p =>
                 {
-                    var product = p.ProductId != null ? p.Product : legacy?.GetValueOrDefault((p.ProjectId, p.ProductRefId));
+                    var product = p.Product;
                     if (product == null || product.ProjectId != p.ProjectId) return null;
                     var owner = device.Manufacturer ?? directory.Find(product.ManufacturerName);
                     return ProductKey.Create(owner?.Name, product.OrderNumber);
@@ -216,7 +209,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 .OrderBy(f => f.Name).ThenBy(f => f.Id)
                 .Select(f => new LocatedFunction(f.LocationId.Value, new StructureFunction(f.Name,
                     f.FunctionType == null ? null : f.FunctionType.Name ?? f.Kind,
-                    f.Id, BuildingFunction.ResolveType(f.Kind, f.FunctionType.ExternalId), f.InstallationId, f.Description)));
+                    f.Id, BuildingFunction.ResolveType(f.Kind), f.InstallationId, f.Description)));
 
         public IReadOnlyList<KnxInstallation> GetInstallations(Guid locationId) =>
             _dbContext.KnxInstallations.AsNoTracking().Where(i => _dbContext.ProjectItems
@@ -226,7 +219,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             StandardFunctionType type, string description = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            var externalId = BuildingFunction.EtsTypeId(type);
+            if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
             var installation = GetInstallations(locationId).Single(i => i.Id == installationId);
             var function = id.HasValue
                 ? await _dbContext.BuildingFunctions.AsTracking().Include(f => f.FunctionType)
@@ -235,14 +228,15 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 : new BuildingFunction { ProjectId = installation.ProjectId, InstallationId = installationId,
                     LocationId = locationId, Status = FunctionStatus.Draft };
 
-            // A rename must preserve unknown or deprecated ETS references.
-            if (!id.HasValue || BuildingFunction.ResolveType(function.Kind, function.FunctionType?.ExternalId) != type)
+            // A rename preserves the existing type definition.
+            if (!id.HasValue || BuildingFunction.ResolveType(function.Kind) != type)
             {
                 var definition = await _dbContext.Set<KnxFunctionType>().AsTracking()
-                    .SingleOrDefaultAsync(t => t.InstallationId == installationId && t.ExternalId == externalId);
+                    .Where(t => t.InstallationId == installationId && t.StandardType == type)
+                    .OrderBy(t => t.Id).FirstOrDefaultAsync();
                 if (definition == null)
                 {
-                    definition = new KnxFunctionType { InstallationId = installationId, ExternalId = externalId };
+                    definition = new KnxFunctionType { InstallationId = installationId, StandardType = type };
                     _dbContext.Add(definition);
                 }
                 function.AssignType(definition);
@@ -279,7 +273,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
 
             var applications = includeDevices
                 ? await _dbContext.KnxApplications.Where(a => a.ProjectId == projectId)
-                    .Select(a => new { a.ExternalId, a.Name }).ToDictionaryAsync(a => a.ExternalId, a => a.Name)
+                    .Select(a => new { a.Id, a.Name }).ToDictionaryAsync(a => a.Id, a => a.Name)
                 : null;
             var roots = await query.Where(item => item.ProjectId == projectId && item.ParentId == null)
                 .ToListAsync();
@@ -290,7 +284,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                 {
                     foreach (var device in level.OfType<Device>())
                     {
-                        var names = device.KnxParticipants.SelectMany(p => p.ApplicationRefIds)
+                        var names = device.KnxParticipants.SelectMany(p => p.ApplicationIds)
                             .Select(id => applications.GetValueOrDefault(id))
                             .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct();
                         device.ApplicationName = string.Join(", ", names);

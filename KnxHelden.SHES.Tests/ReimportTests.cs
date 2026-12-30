@@ -27,12 +27,19 @@ public sealed partial class EtsProjectReaderTests
     {
         var mappings = new System.Collections.Generic.List<EtsImportMapping>();
         var manufacturers = await db.Manufacturers.ToListAsync();
-        var project = historical ? KnxProjectMapper.ResolveSource(file.Project, manufacturers)
-            : KnxProjectMapper.Map(file.Project, manufacturers, mappings: mappings);
+        var project = KnxProjectMapper.Map(file.Project, manufacturers, mappings: mappings);
         if (historical)
-            project.KnxImports.Add(new KnxImportRun { ProjectId = project.Id, SourceId = file.Project.Id,
-                SourceName = file.Project.Name, Revision = 1, FileHash = file.Hash, Manifest = "{}", Summary = "legacy" });
-        else if (legacy) db.EtsImportMappings.AddRange(mappings);
+        {
+            project.Number = file.Project.Id;
+            var graph = KnxRevision.Stage(db, project, mappings);
+            var manifest = System.Text.Json.JsonSerializer.Serialize(graph.Rows.ToDictionary(r => r.Key, r => r.Value.Stamp));
+            project.KnxImports.Add(new KnxImportRun { ProjectId = project.Id, SourceName = file.Project.Name,
+                Revision = 1, FileHash = file.Hash, Manifest = manifest, Summary = "legacy", FullImport = true });
+            await using var old = new LegacyImportContext(db, file, mappings);
+            await new ProjectRepository(NullLogger<ProjectRepository>.Instance, old).CreateAsync(project);
+            return project.Id;
+        }
+        if (legacy) db.EtsImportMappings.AddRange(mappings);
         else KnxRevision.RecordInitial(db, project, file, true, mappings);
         await new ProjectRepository(NullLogger<ProjectRepository>.Instance, db).CreateAsync(project);
         return project.Id;

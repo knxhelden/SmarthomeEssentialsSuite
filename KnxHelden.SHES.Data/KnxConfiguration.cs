@@ -9,7 +9,6 @@ internal static class KnxConfiguration
 {
     internal static void ConfigureKnx(this ModelBuilder model)
     {
-        model.Entity<Manufacturer>().HasIndex(x => x.KnxRefId).IsUnique();
         model.Entity<Manufacturer>().PrimitiveCollection(x => x.Aliases).IsRequired().HasDefaultValueSql("'[]'");
         var installation = model.Entity<KnxInstallation>();
         installation.HasOne(x => x.Project).WithMany(x => x.KnxInstallations)
@@ -29,10 +28,8 @@ internal static class KnxConfiguration
 
         var type = model.Entity<KnxFunctionType>();
         type.HasOne<KnxInstallation>().WithMany(i => i.FunctionTypes).HasForeignKey(t => t.InstallationId);
-        type.HasIndex(t => new { t.InstallationId, t.ExternalId }).IsUnique();
 
         var function = model.Entity<BuildingFunction>();
-        function.HasIndex(f => new { f.InstallationId, f.ExternalId }).IsUnique();
         function.HasOne(f => f.FunctionType).WithMany()
             .HasForeignKey(f => new { f.InstallationId, f.FunctionTypeId })
             .HasPrincipalKey(t => new { t.InstallationId, t.Id }).OnDelete(DeleteBehavior.NoAction);
@@ -84,9 +81,6 @@ internal static class KnxConfiguration
         var segment = model.Entity<KnxSegment>();
         segment.HasIndex(x => new { x.LineId, x.Number }).IsUnique();
         segment.ToTable(t => t.HasCheckConstraint("CK_SegmentNumber", "Number BETWEEN 0 AND 127"));
-        var product = model.Entity<KnxProductInfo>();
-        product.HasIndex(x => new { x.ProjectId, x.ExternalId }).IsUnique();
-        model.Entity<KnxApplication>().HasIndex(x => new { x.ProjectId, x.ExternalId }).IsUnique();
         model.Entity<KnxAdditionalAddress>().ToTable(t =>
             t.HasCheckConstraint("CK_AdditionalAddress", "Number BETWEEN 0 AND 255"));
 
@@ -98,7 +92,7 @@ internal static class KnxConfiguration
             .HasForeignKey(x => new { x.LineId, x.SegmentId })
             .HasPrincipalKey(x => new { x.LineId, x.Id }).OnDelete(DeleteBehavior.NoAction);
         participant.ToTable(t => t.HasCheckConstraint("CK_ParticipantSegment", "SegmentId IS NULL OR LineId IS NOT NULL"));
-        participant.Property(x => x.ApplicationRefIds).HasDefaultValueSql("'[]'");
+        participant.Property(x => x.ApplicationIds).HasDefaultValueSql("'[]'");
         participant.HasOne(x => x.Installation).WithMany(x => x.Participants)
             .HasForeignKey(x => new { x.ProjectId, x.InstallationId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id });

@@ -194,7 +194,7 @@ public sealed class ProductSuggestionTests
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
-        var owner = new Manufacturer { Name = "Example   GmbH", Aliases = ["Example"], KnxRefId = "M-1234" };
+        var owner = new Manufacturer { Name = "Example   GmbH", Aliases = ["Example"] };
         db.Add(owner);
         await db.SaveChangesAsync();
         var catalog = new PersonalCatalog(db);

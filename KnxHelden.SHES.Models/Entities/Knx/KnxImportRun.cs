@@ -8,7 +8,6 @@ public class KnxImportRun : EntityBase
     public Guid ProjectId { get; set; }
     public int Revision { get; set; }
     public DateTime ImportedUtc { get; set; }
-    [Required] public string SourceId { get; set; }
     [Required] public string SourceName { get; set; }
     [Required] public string FileHash { get; set; }
     public int SchemaVersion { get; set; }

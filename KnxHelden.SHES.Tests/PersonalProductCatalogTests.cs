@@ -34,8 +34,6 @@ public sealed partial class EtsProjectReaderTests
                 await first.Database.MigrateAsync();
                 var project = await InsertRevision(first, file);
                 var id = (await first.Devices.SingleAsync()).Id;
-                if (details)
-                    await first.KnxParticipants.ExecuteUpdateAsync(s => s.SetProperty(p => p.ProductId, (Guid?)null));
                 var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, first);
                 if (details) repository.ChangeDeviceType(id, DeviceType.Switch);
                 else repository.ApplyDeviceTypes(project, [new(id, DeviceType.Unknown, null,
@@ -90,7 +88,7 @@ public sealed partial class EtsProjectReaderTests
     [TestMethod]
     public void PersonalKeysOnlyRequireManufacturerAndOrderNumber()
     {
-        var product = new KnxProductInfo { ManufacturerName = "M1", OrderNumber = "001", ExternalId = "P" };
+        var product = new KnxProductInfo { ManufacturerName = "M1", OrderNumber = "001" };
         var participant = new KnxParticipant();
         ProductKey? Key() => ProductKey.From(participant, product);
         var original = Key();
@@ -106,15 +104,14 @@ public sealed partial class EtsProjectReaderTests
         Assert.IsNull(Key());
         product.OrderNumber = " 001 ";
         product.ManufacturerName = " m1 ";
-        product.ExternalId = "DifferentProduct";
-        product.HardwareRefId = "H";
+        product.Id = System.Guid.NewGuid();
         product.HardwareVersion = "2";
         product.HardwareProgramsJson = """
             [{"Id":"HP1","ApplicationIds":["A"]},{"Id":"HP2","ApplicationIds":["B"]}]
             """;
         Assert.AreEqual(original, Key());
-        participant.HardwareProgramRefId = "HP2";
-        participant.ApplicationRefIds = ["A"];
+        participant.ProgramKey = "HP2";
+        participant.ApplicationIds = [System.Guid.NewGuid()];
         Assert.AreEqual(original, Key());
     }
 }

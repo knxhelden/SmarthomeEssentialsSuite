@@ -129,11 +129,10 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         var site = await db.KnxInstallations.SingleAsync();
         Assert.AreEqual(GroupAddressStyle.TwoLevel, site.AddressStyle);
-        Assert.AreEqual((await db.KnxLines.SingleAsync(l => l.Number == 1)).Id.ToString(), site.DefaultLineRefId);
+        Assert.AreEqual((await db.KnxLines.SingleAsync(l => l.Number == 1)).Id, site.DefaultLineId);
         Assert.AreEqual(2, site.Areas.Count);
         Assert.IsEmpty(site.Areas.Single(a => a.Number == 0).Lines);
         var area = site.Areas.Single(a => a.Number == 1);
-        Assert.IsNull(area.Puid);
         Assert.AreEqual("IP", area.Lines.Single(l => l.Number == 0).Medium);
         Assert.AreEqual(2, await db.KnxSegments.CountAsync());
         var participant = site.Participants.Single(p => p.Number == 0);
@@ -144,8 +143,8 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(true, participant.IndividualAddressLoaded);
         Assert.AreEqual(false, participant.ApplicationProgramLoaded);
         Assert.IsNull(participant.ParametersLoaded);
-        Assert.AreEqual($"{participant.ProductId}/1", participant.HardwareProgramRefId);
-        Assert.AreEqual((await db.KnxApplications.SingleAsync()).Id.ToString(), participant.ApplicationRefIds.Single());
+        Assert.AreEqual($"{participant.ProductId}/1", participant.ProgramKey);
+        Assert.AreEqual((await db.KnxApplications.SingleAsync()).Id, participant.ApplicationIds.Single());
         var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         var tree = await repository.GetProjectItemTreeAsync(project.Id, true);
         Assert.AreEqual("Switching", tree.OfType<Device>().Single(d => d.Id == participant.DeviceId).ApplicationName);
@@ -213,8 +212,7 @@ public sealed partial class EtsProjectReaderTests
         await db.Database.MigrateAsync();
         Assert.AreEqual(participant, (await db.KnxComObjects.SingleAsync()).ParticipantId);
         var migrated = await db.KnxParticipants.SingleAsync();
-        Assert.AreEqual("old", migrated.ApplicationRefId);
-        Assert.AreEqual("old", migrated.ApplicationRefIds.Single());
+        Assert.IsEmpty(migrated.ApplicationIds);
         var existing = await db.Devices.SingleAsync();
         Assert.AreEqual(DeviceType.DimmingActuator, existing.Type);
         Assert.IsNull(existing.TypeSource);

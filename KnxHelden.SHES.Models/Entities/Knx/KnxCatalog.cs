@@ -8,12 +8,9 @@ public class KnxSegment : EntityBase
     public Guid LineId { get; set; }
     public virtual KnxLine Line { get; set; }
     public int Number { get; set; }
-    public string ExternalId { get; set; }
-    public string Puid { get; set; }
     public string Name { get; set; }
     public string Description { get; set; }
     public string Comment { get; set; }
-    public string MediumRefId { get; set; }
     public string Medium { get; set; }
     public string DomainAddress { get; set; }
 }
@@ -33,12 +30,9 @@ public class KnxProductInfo : EntityBase
 {
     public Guid ProjectId { get; set; }
     public virtual Project Project { get; set; }
-    [Required] public string ExternalId { get; set; }
     public string Name { get; set; }
     public string OrderNumber { get; set; }
-    public string ManufacturerRefId { get; set; }
     public string ManufacturerName { get; set; }
-    public string HardwareRefId { get; set; }
     public string HardwareName { get; set; }
     public string HardwareSerialNumber { get; set; }
     public string HardwareVersion { get; set; }
@@ -58,10 +52,8 @@ public class KnxApplication : EntityBase
 {
     public Guid ProjectId { get; set; }
     public virtual Project Project { get; set; }
-    [Required] public string ExternalId { get; set; }
     public string Name { get; set; }
     public int? Number { get; set; }
     public int? Version { get; set; }
-    public string MaskVersion { get; set; }
     public string ProgramType { get; set; }
 }

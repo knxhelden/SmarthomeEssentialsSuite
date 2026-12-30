@@ -59,11 +59,22 @@ See the [acceptance checklist](phase-2-acceptance.md) for a manual test sequence
 | Area or line | Lines or segments respectively |
 | Participant | Channels and communication objects |
 
-The primary source key takes precedence. The participant can fall back to its unique ID and then its PUID. Topology objects may use a PUID if the external ID is absent. Key kinds distinguish these namespaces. Topology numbers, device-to-participant links, additional addresses, associations and function bindings already have local fields or relationships from which their revision keys can be derived. The migration does not copy composite manifest paths, names or fingerprints into extra mapping rows.
+The primary source key takes precedence. New participants use the device instance ID. An additional unique ID, when present, guards against device replacement. Topology objects may use a PUID if the external ID is absent. Key kinds distinguish these namespaces. Topology numbers, device-to-participant links, additional addresses, associations and function bindings already have local fields or relationships from which their revision keys can be derived. The migration does not copy composite manifest paths, names or fingerprints into extra mapping rows.
 
 The mapper resolves references in memory. Product variants and application links use local identifiers. The importer saves mappings, project changes and the revision together. Each new manifest uses local GUIDs and includes a checksum over the project mappings. Preview checks the source, mappings and manifest before comparing file hashes. Apply repeats the checks in a transaction. Missing or inconsistent mappings block the update, including on identical files.
 
-Retiring a record preserves its mapping. Deleting a project removes its mappings. Removing the mappings leaves the project intact. Older revisions and legacy columns remain until the cleanup migration.
+Retiring a record preserves its mapping. Deleting a project removes its mappings. Removing the mappings leaves the project intact. A project with missing mappings remains editable but cannot be reimported.
+
+### Identity boundary
+
+Only the ETS importer and reimport service read or write mapping records. Database configuration and migrations define their storage and deletion behavior. Project repositories, device type detection, catalogs, exports and UI queries operate on local data. Manual projects require no mappings.
+
+- Participants reference a local product GUID and a list of application GUIDs. Program keys select a variant within the local product snapshot.
+- Installations use the local line GUID. Functions use a local type definition and standard function kind. Group addresses, physical addresses and datapoint types retain their KNX values.
+- The upgrade resolves legacy references before dropping their columns and indexes. Older revision paths are replaced with local GUIDs. The migration keeps the set of mapping GUIDs for checking those revisions. New revisions use the mapping checksum.
+- Old catalog rules with ambiguous manufacturers remain pending under local review keys. The review dialog identifies an article by its order number. Old external backup files require explicit manufacturer resolution.
+
+The upgrade is one-way. Back up the database before upgrading. Restore the backup with the previous build if a downgrade is needed. See [integration tests](../KnxHelden.SHES.Tests/LocalProjectIdentityTests.cs) for the direct upgrade and restart checks.
 
 ### Standalone ETS reader
 

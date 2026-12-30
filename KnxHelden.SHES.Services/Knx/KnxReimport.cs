@@ -76,8 +76,7 @@ public sealed class KnxReimport
         void Block(string key, string reason) => changes.Add(new(ImportChange.Conflict, key, reason));
         var sources = old.Mappings.Where(m => m.EntityType == "Project").ToArray();
         MappingInvalid = sources.Length != 1 || sources[0].EntityId != projectId || sources[0].ParentId != projectId ||
-            sources[0].ExternalId != file.Project.Id || old.Ambiguous.Count != 0 || next.Ambiguous.Count != 0 ||
-            (last != null && last.SourceId != projectId.ToString() && last.SourceId != file.Project.Id);
+            sources[0].ExternalId != file.Project.Id || old.Ambiguous.Count != 0 || next.Ambiguous.Count != 0;
         if (MappingInvalid)
         {
             Identical = false;
@@ -110,9 +109,6 @@ public sealed class KnxReimport
 
         foreach (var (key, row) in next.Rows.ToArray())
         {
-            if (row.Entity is KnxFunctionType) row.Values["ExternalId"] = Local(row.Stamp.Id).ToString();
-            if (row.Entity is KnxInstallation && row.Values["DefaultLineRefId"] is string line &&
-                Guid.TryParse(line, out var lineId)) row.Values["DefaultLineRefId"] = Local(lineId).ToString();
             var stamp = row.Stamp with
             {
                 Fingerprint = RevisionGraph.Fingerprint(row.Entity, row.Values, row.Types, Local),

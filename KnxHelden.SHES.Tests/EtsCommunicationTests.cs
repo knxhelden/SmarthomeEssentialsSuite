@@ -127,7 +127,6 @@ public sealed partial class EtsProjectReaderTests
         var obj = await db.KnxComObjects.Include(o => o.Channel).Include(o => o.DatapointTypes)
             .Include(o => o.Associations).ThenInclude(a => a.GroupAddress).ThenInclude(g => g.DatapointTypes)
             .FirstAsync(o => o.Number == 0);
-        Assert.IsNull(obj.Channel.ExternalId);
         Assert.IsTrue(await db.EtsImportMappings.AnyAsync(m => m.EntityId == obj.ChannelId && m.ExternalId == "CH"));
         Assert.IsFalse(obj.Write);
         Assert.IsTrue(obj.Read);

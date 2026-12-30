@@ -85,9 +85,6 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<bool>("EtsInactive")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid?>("FunctionTypeId")
                         .HasColumnType("TEXT");
 
@@ -116,9 +113,6 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("InstallationId", "ExternalId")
-                        .IsUnique();
 
                     b.HasIndex("InstallationId", "FunctionTypeId");
 
@@ -205,13 +199,6 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MaskVersion")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
@@ -229,8 +216,7 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectId", "ExternalId")
-                        .IsUnique();
+                    b.HasIndex("ProjectId");
 
                     b.ToTable("KnxApplications");
                 });
@@ -247,9 +233,6 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
 
@@ -258,9 +241,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Puid")
-                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -309,9 +289,6 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
 
@@ -345,9 +322,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<bool?>("Communication")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("FunctionText")
                         .HasColumnType("TEXT");
@@ -482,20 +456,16 @@ namespace KnxHelden.SHES.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.Property<int>("StandardType")
+                        .HasColumnType("INTEGER");
 
-                    b.HasIndex("InstallationId", "ExternalId")
-                        .IsUnique();
+                    b.HasKey("Id");
 
                     b.ToTable("KnxFunctionType");
                 });
@@ -510,9 +480,6 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Description")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ExternalId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("InstallationId")
@@ -548,9 +515,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int?>("End")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
@@ -606,10 +570,6 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("SchemaVersion")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("SourceId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("SourceName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -638,10 +598,7 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("AddressStyle")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("DefaultLineRefId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ExternalId")
+                    b.Property<Guid?>("DefaultLineId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -677,16 +634,10 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("DomainAddress")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Medium")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MediumRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -694,9 +645,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Puid")
-                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -720,27 +668,18 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<int>("AddressIssue")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool?>("ApplicationProgramLoaded")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("ApplicationRefId")
-                        .HasColumnType("TEXT");
-
-                    b.PrimitiveCollection<string>("ApplicationRefIds")
+                    b.PrimitiveCollection<string>("ApplicationIds")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("'[]'");
+
+                    b.Property<bool?>("ApplicationProgramLoaded")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CompletionStatus")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("DeviceId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("HardwareProgramRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool?>("IndividualAddressLoaded")
@@ -770,22 +709,16 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ProductRefId")
+                    b.Property<string>("ProgramKey")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ProjectId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Puid")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("SegmentId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SerialNumber")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("UniqueId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -828,17 +761,10 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("DefaultLanguage")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("HardwareName")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("HardwareProgramsJson")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("HardwareRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("HardwareSerialNumber")
@@ -862,9 +788,6 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("ManufacturerName")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ManufacturerRefId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
@@ -881,9 +804,6 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("REAL");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ProjectId", "ExternalId")
-                        .IsUnique();
 
                     b.ToTable("KnxProducts");
                 });
@@ -903,16 +823,10 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.Property<string>("DomainAddress")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ExternalId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("LineId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Medium")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MediumRefId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -920,9 +834,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Puid")
-                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1023,17 +934,11 @@ namespace KnxHelden.SHES.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("'[]'");
 
-                    b.Property<string>("KnxRefId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("KnxRefId")
-                        .IsUnique();
 
                     b.ToTable("Manufacturers", (string)null);
 
@@ -1109,9 +1014,6 @@ namespace KnxHelden.SHES.Data.Migrations
 
                     b.Property<bool>("EtsInactive")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("EtsSpaceKey")
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()

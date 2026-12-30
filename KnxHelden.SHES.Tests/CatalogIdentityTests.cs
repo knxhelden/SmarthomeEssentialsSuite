@@ -58,7 +58,7 @@ public sealed class CatalogIdentityTests
         Assert.Throws<UnresolvedManufacturerException>(() => migration.Preview());
         Assert.IsNull(queue.Next(0));
         Assert.IsTrue(migration.Required);
-        var corrections = new Dictionary<string,string> { ["M-0002"] = "mdt" };
+        var corrections = new Dictionary<string,string> { ["Review-2"] = "mdt" };
         var plan = migration.Preview(corrections);
         Assert.HasCount(3, plan);
         Assert.IsNull(plan.Single(p => p.Entry.OrderNumber == "2").Entry.Type);

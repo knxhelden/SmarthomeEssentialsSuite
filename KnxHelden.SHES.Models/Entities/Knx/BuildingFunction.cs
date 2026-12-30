@@ -6,7 +6,7 @@ namespace KnxHelden.SHES.Models.Entities.Knx;
 
 public enum FunctionStatus { Suggested, Draft, Confirmed, Rejected }
 
-// ETS master data FunctionType numbers. 2–5 are deprecated.
+// Persisted SHES function kinds. Keep the assigned numeric values stable.
 public enum StandardFunctionType
 {
     Custom = 0,
@@ -21,31 +21,15 @@ public enum StandardFunctionType
 public class KnxFunctionType : EntityBase
 {
     public Guid InstallationId { get; set; }
-    [Required] public string ExternalId { get; set; }
+    public StandardFunctionType StandardType { get; set; }
     public string Name { get; set; }
 }
 
 public class BuildingFunction : EntityBase
 {
-    public static string EtsTypeId(StandardFunctionType type) =>
-        Enum.IsDefined(type) ? $"FT-{(int)type}" : throw new ArgumentOutOfRangeException(nameof(type));
-
-    public static StandardFunctionType ResolveType(string kind, string externalId)
-    {
-        foreach (var value in Enum.GetValues<StandardFunctionType>())
-            if (kind == value.ToString()) return value;
-
-        var id = externalId ?? kind;
-        return id switch
-        {
-            "FT-2" => StandardFunctionType.LightDimming,
-            "FT-3" => StandardFunctionType.SunProtection,
-            // Both legacy heating types specify a percentage (DPST-5-1).
-            "FT-4" or "FT-5" => StandardFunctionType.HeatingContinuous,
-            _ => Array.Find(Enum.GetValues<StandardFunctionType>(),
-                value => id == EtsTypeId(value) || id == value.ToString())
-        };
-    }
+    public static StandardFunctionType ResolveType(string kind) =>
+        Enum.TryParse<StandardFunctionType>(kind, out var type) && Enum.IsDefined(type)
+            ? type : StandardFunctionType.Custom;
 
     public void AssignType(KnxFunctionType type)
     {
@@ -53,7 +37,7 @@ public class BuildingFunction : EntityBase
             throw new ArgumentException("Function type belongs to another installation.", nameof(type));
         FunctionType = type;
         FunctionTypeId = type?.Id;
-        Kind = ResolveType(null, type?.ExternalId).ToString();
+        Kind = (type?.StandardType ?? StandardFunctionType.Custom).ToString();
     }
 
     public Guid ProjectId { get; set; }
@@ -62,7 +46,6 @@ public class BuildingFunction : EntityBase
     [Required] public string Name { get; set; }
     public string Description { get; set; }
     [Required] public string Kind { get; set; }
-    public string ExternalId { get; set; }
     public bool EtsInactive { get; set; }
     public Guid? FunctionTypeId { get; set; }
     public virtual KnxFunctionType FunctionType { get; set; }

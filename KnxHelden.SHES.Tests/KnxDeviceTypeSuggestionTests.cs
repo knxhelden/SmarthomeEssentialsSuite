@@ -58,7 +58,7 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
-    public async Task StoredSuggestionsAreScopedByProjectAndDeviceAndSupportLegacyReferences()
+    public async Task StoredSuggestionsAreScopedByProjectAndDeviceWithLocalLinks()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
@@ -71,9 +71,6 @@ public sealed partial class EtsProjectReaderTests
         var other = await db.KnxApplications.AsTracking().SingleAsync(a => a.ProjectId == second);
         other.Name = "Dimmaktor";
         var participant = await db.KnxParticipants.AsTracking().SingleAsync(p => p.ProjectId == first);
-        participant.ApplicationRefIds.Clear();
-        participant.ProductId = null;
-        participant.HardwareProgramRefId = null;
         var product = await db.KnxProducts.AsTracking().SingleAsync(p => p.ProjectId == first);
         product.CatalogItemsJson = "invalid";
         await db.SaveChangesAsync();
@@ -107,12 +104,11 @@ public sealed partial class EtsProjectReaderTests
         var id = await InsertRevision(db, file with { Project = project });
         db.ChangeTracker.Clear();
         var participant = await db.KnxParticipants.AsTracking().SingleAsync();
-        participant.ApplicationRefId = null;
-        participant.ApplicationRefIds.Clear();
+        participant.ApplicationIds.Clear();
         await db.SaveChangesAsync();
         var service = new KnxDeviceTypeSuggestionService(db);
         Assert.AreEqual(DeviceType.SmokeAlarm, (await service.SuggestAsync(id)).Single().Recommendation.Type);
-        participant.HardwareProgramRefId = null;
+        participant.ProgramKey = null;
         await db.SaveChangesAsync();
         var unresolved = (await service.SuggestAsync(id)).Single();
         Assert.AreEqual(DeviceTypeDataIssue.UnresolvedVariant, unresolved.Issues);
@@ -130,8 +126,7 @@ public sealed partial class EtsProjectReaderTests
         device.Name = "Dimmaktor";
         var participant = await db.KnxParticipants.AsTracking().SingleAsync();
         participant.ProductId = null;
-        participant.ProductRefId = null;
-        participant.ApplicationRefIds = ["missing"];
+        participant.ApplicationIds = [System.Guid.NewGuid()];
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var result = (await new KnxDeviceTypeSuggestionService(db).SuggestAsync(id)).Single();

@@ -69,7 +69,7 @@ namespace KnxHelden.SHES.App.ViewModels
 
             var updated = new ObservableManufacturer(new Manufacturer
             {
-                Id = current.Id, KnxRefId = current.entity.KnxRefId, Name = canonical, Aliases = alternatives
+                Id = current.Id, Name = canonical, Aliases = alternatives
             });
             var saved = await _manufacturerService.UpdateAsync(updated);
             if (saved)

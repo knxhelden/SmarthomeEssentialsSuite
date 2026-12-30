@@ -9,15 +9,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KnxHelden.SHES.Data;
 
-public sealed class UnresolvedManufacturerException(string reference) : Exception
+public sealed class UnresolvedManufacturerException(string reference, string orderNumber) : Exception
 {
     public string Reference { get; } = reference;
+    public string OrderNumber { get; } = orderNumber;
 }
 
 // The original rows stay intact until the complete conversion has been reviewed and committed.
 public sealed class CatalogMigration(ShesDbContext db)
 {
-    public record LegacyRule(string ManufacturerId, string OrderNumber, DeviceType? Type, bool Pending);
+    public record LegacyRule(string ManufacturerId, string OrderNumber, DeviceType? Type, bool Pending)
+    {
+        public string? SuggestedName { get; init; }
+    }
     public sealed record Proposal(CatalogEntry Entry, bool Pending);
 
     public bool Required => db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM LegacyProductRules").Any();
@@ -26,23 +30,15 @@ public sealed class CatalogMigration(ShesDbContext db)
     {
         var manufacturers = db.Manufacturers.AsNoTracking().ToList();
         var directory = new ManufacturerDirectory(manufacturers);
-        var candidates = manufacturers.Select(m => (Id: m.KnxRefId, m.Name))
-            .Concat(db.KnxProducts.Select(p => new { p.ManufacturerRefId, p.ManufacturerName })
-                .Distinct().AsEnumerable().Select(p => (p.ManufacturerRefId, p.ManufacturerName)))
-            .Where(p => !string.IsNullOrWhiteSpace(p.Item1))
-            .ToLookup(p => p.Item1.Trim(), p => p.Item2, StringComparer.OrdinalIgnoreCase);
         foreach (var r in rules)
         {
             if (string.IsNullOrWhiteSpace(r.ManufacturerId) || string.IsNullOrWhiteSpace(r.OrderNumber) ||
                 r.Type is DeviceType t && (t == DeviceType.Unknown || !Enum.IsDefined(t))) throw new JsonException();
             var id = r.ManufacturerId.Trim();
-            var names = candidates[id].Select(n => directory.Find(n)?.Name ?? ManufacturerDirectory.Normalize(n))
-                .Where(n => n.Length > 0 && !n.Equals(id, StringComparison.OrdinalIgnoreCase))
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            var value = corrections?.GetValueOrDefault(id) ?? (names.Length == 1 ? names[0] : null);
+            var value = corrections?.GetValueOrDefault(id) ?? r.SuggestedName;
             directory.Resolve(value, out var owner);
             if (owner == null || ProductKey.Create(owner.Name, r.OrderNumber) == null)
-                throw new UnresolvedManufacturerException(id);
+                throw new UnresolvedManufacturerException(id, r.OrderNumber);
             yield return new(owner.Name, r.OrderNumber.Trim(), r.Type);
         }
     }
@@ -50,7 +46,7 @@ public sealed class CatalogMigration(ShesDbContext db)
     public Proposal[] Preview(IReadOnlyDictionary<string,string>? corrections = null)
     {
         var old = db.Database.SqlQueryRaw<LegacyRule>("""
-            SELECT r.ManufacturerId, r.OrderNumber, r.Type, p.RequestId IS NOT NULL AS Pending
+            SELECT r.ManufacturerId, r.OrderNumber, r.Type, p.RequestId IS NOT NULL AS Pending, r.SuggestedName
             FROM LegacyProductRules r LEFT JOIN LegacySuggestions p USING (ManufacturerId, OrderNumber)
             ORDER BY r.ManufacturerId, r.OrderNumber
             """).ToList();

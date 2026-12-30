@@ -33,7 +33,6 @@ public sealed partial class EtsProjectReaderTests
         var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         var vendor = repo.ChangeManufacturer(device.Id, " Acme   GmbH ");
         Assert.AreEqual("Acme GmbH", vendor.Name);
-        Assert.IsNull(vendor.KnxRefId);
         vendor.Aliases.Add("A Company");
         db.Update(vendor);
         await db.SaveChangesAsync();
@@ -65,7 +64,7 @@ public sealed partial class EtsProjectReaderTests
         using var archive = FullArchive("Acme");
         var source = new EtsProjectReader().Read(archive);
         var warnings = new List<EtsWarning>();
-        Manufacturer[] owners = [new() { Name = " ACME ", KnxRefId = "M-0001" },
+        Manufacturer[] owners = [new() { Name = " ACME " },
             new() { Name = "Other", Aliases = ["Acme"] }];
         var mapped = KnxProjectMapper.Map(source with
         {
@@ -84,15 +83,14 @@ public sealed partial class EtsProjectReaderTests
         var id = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"INSERT INTO Manufacturers (Id, Name, KnxRefId) VALUES ({id}, 'Local', 'M-0001')");
         var project = new Project { Name = "Old", Number = "P" };
-        foreach (var name in new[] { "Old name", "Siemens", "M-0001" })
-            project.KnxProducts.Add(new KnxProductInfo { ExternalId = name, ManufacturerRefId = "M-0001", ManufacturerName = name });
         db.Add(project);
         await db.SaveChangesAsync();
+        foreach (var name in new[] { "Old name", "Siemens", "M-0001" })
+            await db.Database.ExecuteSqlAsync($"INSERT INTO KnxProducts (Id,ProjectId,ExternalId,ManufacturerRefId,ManufacturerName) VALUES ({Guid.NewGuid()},{project.Id},{name},'M-0001',{name})");
         db.ChangeTracker.Clear();
         await db.Database.MigrateAsync();
         var vendor = await db.Manufacturers.SingleAsync(m => m.Id == id);
         Assert.AreEqual("Local", vendor.Name);
-        Assert.AreEqual("M-0001", vendor.KnxRefId);
         Assert.AreEqual("Old name", vendor.Aliases.Single());
     }
 }

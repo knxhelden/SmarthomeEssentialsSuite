@@ -50,25 +50,19 @@ internal static class KnxRevision
         try
         {
             using var json = JsonDocument.Parse(run.Manifest);
-            if (json.RootElement.TryGetProperty("MappingHash", out _))
-            {
-                var saved = json.Deserialize<Manifest>()!;
-                if (saved.MappingHash != MappingHash(graph.Mappings) || saved.Rows == null ||
-                    saved.Rows.Count != graph.Rows.Count || graph.Rows.Values.Any(r => !saved.Rows.ContainsKey(r.Stamp.LocalKey)) ||
-                    saved.Rows.Any(x => x.Value == null || x.Key != x.Value.LocalKey))
-                    graph.Ambiguous.Add("Mapping");
-                else return saved.Rows;
-            }
-            else
-            {
-                // Older revisions used ETS paths. Validate against the migrated mappings,
-                // then retain only the local keys for the next accepted revision.
-                var legacy = json.Deserialize<Dictionary<string, SourceStamp>>()!;
-                if (legacy.Count != graph.Rows.Count || legacy.Count == 0 || legacy.Any(x => x.Value == null ||
-                    !graph.Rows.TryGetValue(x.Key, out var row) || row.Stamp.LocalKey != x.Value.LocalKey))
-                    graph.Ambiguous.Add("Mapping");
-                else return legacy.Values.ToDictionary(s => s.LocalKey);
-            }
+            var saved = json.Deserialize<Manifest>()!;
+            if (saved == null || saved.Rows == null ||
+                (saved.MappingHash != MappingHash(graph.Mappings) && !MigratedMappingsMatch()) ||
+                saved.Rows.Count != graph.Rows.Count || graph.Rows.Values.Any(r => !saved.Rows.ContainsKey(r.Stamp.LocalKey)) ||
+                saved.Rows.Any(x => x.Value == null || x.Key != x.Value.LocalKey))
+                graph.Ambiguous.Add("Mapping");
+            else return saved.Rows;
+
+            bool MigratedMappingsMatch() =>
+                json.RootElement.TryGetProperty("MigratedMappings", out var ids) &&
+                ids.Deserialize<Guid[]>() is { } previous &&
+                previous.Length == graph.Mappings.Count &&
+                previous.ToHashSet().SetEquals(graph.Mappings.Select(m => m.Id));
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException)
         {
@@ -83,7 +77,7 @@ internal static class KnxRevision
     internal static KnxImportRun Run(Guid project, EtsFile file, int revision,
         Dictionary<string, SourceStamp> manifest, IEnumerable<EtsImportMapping> mappings, string summary, bool full = true) => new()
     {
-        ProjectId = project, SourceId = project.ToString(), SourceName = file.Project.Name == file.Project.Id ? "KNX" : file.Project.Name,
+        ProjectId = project, SourceName = file.Project.Name == file.Project.Id ? "KNX" : file.Project.Name,
         SchemaVersion = file.Project.SchemaVersion, ImportedUtc = DateTime.UtcNow, Revision = revision,
         FileHash = file.Hash, FullImport = full, WarningCount = file.Project.Warnings.Count,
         Manifest = JsonSerializer.Serialize(new Manifest(MappingHash(mappings), manifest)), Summary = summary

@@ -8,7 +8,6 @@ namespace KnxHelden.SHES.Models.Entities
     {
         public List<string> Aliases { get; set; } = [];
 
-        public string KnxRefId { get; set; }
 
         [Required]
         public string Name { get; set; }

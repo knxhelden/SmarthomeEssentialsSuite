@@ -52,7 +52,6 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
 
         var products = await db.KnxProducts.AsNoTracking().Where(p => p.ProjectId == projectId)
             .ToDictionaryAsync(p => p.Id, p => ReadProduct(p), cancellation);
-        var byReference = products.Values.ToDictionary(p => p.Product.Id);
         var directory = new ManufacturerDirectory(await db.Manufacturers.AsNoTracking().ToListAsync(cancellation));
         var rules = new PersonalCatalog(db).Read()
             .Where(r => directory.Find(r.ManufacturerName) != null)
@@ -64,8 +63,8 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 ? g.First().Value : Models.Enumerations.DeviceType.Unknown);
         var resolver = new KnxDeviceTypeResolver(snapshot, official, new PersonalCatalogRule(rules));
         var applications = await db.KnxApplications.AsNoTracking().Where(a => a.ProjectId == projectId)
-            .ToDictionaryAsync(a => a.ExternalId, a => new EtsApplication(a.ExternalId, a.Name,
-                a.Number, a.Version, a.MaskVersion, a.ProgramType), cancellation);
+            .ToDictionaryAsync(a => a.Id.ToString(), a => new EtsApplication(a.Id.ToString(), a.Name,
+                a.Number, a.Version, null, a.ProgramType), cancellation);
 
         var objects = (await query.SelectMany(p => p.Objects)
             .Where(o => o.ChannelId != null && o.Communication != false && (o.Write == true || o.Transmit == true))
@@ -93,7 +92,7 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
         {
             var stored = participant.ProductId is Guid id
                 ? products.GetValueOrDefault(id)
-                : byReference.GetValueOrDefault(participant.ProductRefId ?? "");
+                : null;
             var product = stored?.Product;
             if (product != null)
             {
@@ -101,11 +100,8 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
                 product = product with { ManufacturerName = directory.Find(name)?.Name };
             }
             var issues = stored?.Issues ?? DeviceTypeDataIssue.MissingProduct;
-            var ids = participant.ApplicationRefIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToArray();
-            if (ids.Length == 0 && !string.IsNullOrWhiteSpace(participant.ApplicationRefId))
-                ids = [participant.ApplicationRefId];
-
-            var programId = participant.HardwareProgramRefId;
+            var ids = participant.ApplicationIds.Select(value => value.ToString()).ToArray();
+            var programId = participant.ProgramKey;
             var programs = product?.Hardware?.Programs ?? [];
             if (programId == null)
             {
@@ -159,11 +155,11 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             issues |= DeviceTypeDataIssue.InvalidPrograms;
             programs = [];
         }
-        var product = new EtsProduct(row.ExternalId, row.Name, row.OrderNumber)
+        var product = new EtsProduct(row.Id.ToString(), row.Name, row.OrderNumber)
         {
             ManufacturerName = row.ManufacturerName,
             CatalogItems = catalog,
-            Hardware = new(row.HardwareRefId, row.HardwareName, row.HardwareSerialNumber, row.HardwareVersion,
+            Hardware = new(null, row.HardwareName, row.HardwareSerialNumber, row.HardwareVersion,
                 row.BusCurrent, row.IsCoupler, row.IsPowerSupply, row.IsAccessory, programs)
         };
         return new(product, issues);

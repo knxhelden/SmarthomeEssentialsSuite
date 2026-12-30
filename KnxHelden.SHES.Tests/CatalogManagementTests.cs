@@ -121,7 +121,7 @@ public sealed partial class EtsProjectReaderTests
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
         var migration = new CatalogMigration(db);
-        var corrections = new System.Collections.Generic.Dictionary<string,string> { ["M1"] = "One", ["M2"] = "Two" };
+        var corrections = new System.Collections.Generic.Dictionary<string,string> { ["Review-1"] = "One", ["Review-2"] = "Two" };
         migration.Apply(migration.Preview(corrections), corrections);
         CollectionAssert.AreEqual(new CatalogEntry[] {
             new("One", "001", DeviceType.Switch), new("One", "1", null),
@@ -138,15 +138,15 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var catalog = new PersonalCatalog(db);
-        await db.Database.ExecuteSqlRawAsync("UPDATE Manufacturers SET KnxRefId='M1' WHERE Name='MDT'");
+        var corrections = new System.Collections.Generic.Dictionary<string,string> { ["M1"] = "MDT" };
         const string backup = """
             {"PersonalCatalogVersion":1,"Rules":[
               {"ManufacturerId":"M1","OrderNumber":"001","Variant":{"Product":"A"},"Type":"Switch"},
               {"ManufacturerId":"M1","OrderNumber":"001","Variant":{"Product":"B"},"Type":"Switch"}]}
             """;
         Assert.IsNull(catalog.Preview(backup.Replace(
-            "\"B\"},\"Type\":\"Switch\"", "\"B\"},\"Type\":\"BinaryInput\"")).Single().Incoming.Type);
-        catalog.Apply(catalog.Preview(backup));
+            "\"B\"},\"Type\":\"Switch\"", "\"B\"},\"Type\":\"BinaryInput\""), corrections).Single().Incoming.Type);
+        catalog.Apply(catalog.Preview(backup, corrections));
         Assert.AreEqual(new CatalogEntry("MDT", "001", DeviceType.Switch), catalog.Read().Single());
         Assert.DoesNotContain("Variant", catalog.Export());
     }

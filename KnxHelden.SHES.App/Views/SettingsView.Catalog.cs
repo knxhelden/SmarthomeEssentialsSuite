@@ -180,7 +180,7 @@ public sealed partial class SettingsView
             try { return preview(); }
             catch (UnresolvedManufacturerException ex)
             {
-                var input = new TextBox { Header = string.Format(Label("ResolveManufacturer"), ex.Reference) };
+                var input = new TextBox { Header = string.Format(Label("ResolveManufacturer"), ex.OrderNumber) };
                 if (await Dialog("Preview", "Apply", input).ShowAsync() != ContentDialogResult.Primary) return null;
                 corrections[ex.Reference] = input.Text;
             }

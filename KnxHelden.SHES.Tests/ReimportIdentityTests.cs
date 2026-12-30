@@ -20,11 +20,7 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         await db.Database.MigrateAsync();
         var mappings = await db.EtsImportMappings.AsNoTracking().ToListAsync();
-        var graph = await KnxRevision.Existing(db, id, mappings);
-        // Earlier manifests indexed the stamps by the resolved source path.
-        var legacy = System.Text.Json.JsonSerializer.Serialize(graph.Rows.ToDictionary(r => r.Key, r => r.Value.Stamp));
-        Assert.IsTrue(legacy.Contains("O-1_R-2"));
-        await db.KnxImportRuns.ExecuteUpdateAsync(s => s.SetProperty(r => r.Manifest, legacy));
+        Assert.DoesNotContain("O-1_R-2", (await db.KnxImportRuns.SingleAsync()).Manifest);
         var participant = await db.KnxParticipants.AsNoTracking().SingleAsync();
         var updated = ReadRevision(2400);
         var preview = await KnxReimport.PreviewAsync(db, id, updated);
@@ -92,15 +88,13 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual("New", after.Device.Name);
         Assert.AreEqual("Two", after.Device.Parent.Name);
         Assert.AreEqual(8, after.Number);
-        Assert.IsNull(after.ExternalId);
-        Assert.IsNull(after.UniqueId);
         var product = await db.KnxProducts.SingleAsync();
-        Assert.AreEqual(product.Id.ToString(), after.ProductRefId);
+        Assert.AreEqual(product.Id, after.ProductId);
         Assert.IsFalse(product.HardwareProgramsJson.Contains("HP2"));
         Assert.IsFalse(product.HardwareProgramsJson.Contains("A2"));
         foreach (var run in await db.KnxImportRuns.ToListAsync())
         {
-            Assert.AreEqual(id.ToString(), run.SourceId);
+            Assert.AreEqual(id, run.ProjectId);
             foreach (var key in new[] { "device-key", "unique-key", "room-key", "P-0001", "O-1_R-2", "GA-1" })
                 Assert.IsFalse(run.Manifest.Contains(key), key);
         }

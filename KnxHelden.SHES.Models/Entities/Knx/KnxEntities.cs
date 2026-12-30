@@ -11,8 +11,7 @@ public class KnxInstallation : EntityBase
     public Guid ProjectId { get; set; }
     public virtual Project Project { get; set; }
     [Required] public string Name { get; set; }
-    public string ExternalId { get; set; }
-    public string DefaultLineRefId { get; set; }
+    public Guid? DefaultLineId { get; set; }
     public GroupAddressStyle AddressStyle { get; set; }
     public virtual ICollection<BuildingFunction> Functions { get; set; } = [];
     public virtual ICollection<KnxFunctionType> FunctionTypes { get; set; } = [];
@@ -64,8 +63,6 @@ public class KnxInstallation : EntityBase
 
 public class KnxArea : EntityBase
 {
-    public string ExternalId { get; set; }
-    public string Puid { get; set; }
     public string Description { get; set; }
     public string Comment { get; set; }
     public Guid InstallationId { get; set; }
@@ -77,11 +74,8 @@ public class KnxArea : EntityBase
 
 public class KnxLine : EntityBase
 {
-    public string ExternalId { get; set; }
-    public string Puid { get; set; }
     public string Description { get; set; }
     public string Comment { get; set; }
-    public string MediumRefId { get; set; }
     public string DomainAddress { get; set; }
     public virtual ICollection<KnxSegment> Segments { get; set; } = [];
     public Guid InstallationId { get; set; }
@@ -105,17 +99,13 @@ public class KnxParticipant : EntityBase
     public virtual KnxLine Line { get; set; }
     public int? Number { get; set; }
     public KnxAddressIssue AddressIssue { get; set; }
-    public string ExternalId { get; set; }
-    public string ProductRefId { get; set; }
     public Guid? SegmentId { get; set; }
     public virtual KnxSegment Segment { get; set; }
     public Guid? ProductId { get; set; }
     public virtual KnxProductInfo Product { get; set; }
-    public string Puid { get; set; }
     public string SerialNumber { get; set; }
-    public string UniqueId { get; set; }
-    public string HardwareProgramRefId { get; set; }
-    public List<string> ApplicationRefIds { get; set; } = [];
+    public string ProgramKey { get; set; }
+    public List<Guid> ApplicationIds { get; set; } = [];
     public string InstallationHints { get; set; }
     public string CompletionStatus { get; set; }
     public string LastModified { get; set; }
@@ -124,7 +114,6 @@ public class KnxParticipant : EntityBase
     public bool? ApplicationProgramLoaded { get; set; }
     public bool? ParametersLoaded { get; set; }
     public virtual ICollection<KnxAdditionalAddress> AdditionalAddresses { get; set; } = [];
-    public string ApplicationRefId { get; set; }
     public virtual ICollection<KnxChannel> Channels { get; set; } = [];
     public virtual ICollection<KnxComObject> Objects { get; set; } = [];
 
@@ -139,7 +128,6 @@ public class KnxChannel : EntityBase
     public Guid InstallationId { get; set; }
     public Guid ParticipantId { get; set; }
     public virtual KnxParticipant Participant { get; set; }
-    public string ExternalId { get; set; }
     public string Name { get; set; }
 }
 
@@ -150,7 +138,6 @@ public class KnxComObject : EntityBase
     public virtual KnxParticipant Participant { get; set; }
     public Guid? ChannelId { get; set; }
     public virtual KnxChannel Channel { get; set; }
-    public string ExternalId { get; set; }
     public int Number { get; set; }
     public string Name { get; set; }
     public string FunctionText { get; set; }
@@ -174,7 +161,6 @@ public class KnxGroupRange : EntityBase
     public virtual ICollection<KnxGroupRange> Children { get; set; } = [];
     public string Name { get; set; }
     public string Description { get; set; }
-    public string ExternalId { get; set; }
     public int SortOrder { get; set; }
     public int? Start { get; set; }
     public int? End { get; set; }
@@ -187,7 +173,6 @@ public class KnxGroupAddress : EntityBase
     public Guid? RangeId { get; set; }
     public virtual KnxGroupRange Range { get; set; }
     public KnxGroupAddressValue Address { get; set; }
-    public string ExternalId { get; set; }
     public string Name { get; set; }
     public string Description { get; set; }
     public virtual ICollection<KnxDpt> DatapointTypes { get; set; } = [];

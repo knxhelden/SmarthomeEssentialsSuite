@@ -25,19 +25,20 @@ public sealed partial class EtsProjectReaderTests
         using var archive = FullArchive("Siemens");
         var topology = await InsertRevision(db, new EtsFile(new EtsProjectReader().Read(archive), "topology"), historical: true);
         var room = await db.Rooms.SingleAsync();
-        var function = await db.BuildingFunctions.SingleAsync(f => f.ExternalId == "F1");
+        var function = await db.BuildingFunctions.SingleAsync(f => f.Name == "Ceiling");
         var original = await db.KnxImportRuns.SingleAsync(r => r.ProjectId == id);
         await db.Database.MigrateAsync();
         var mappings = await db.EtsImportMappings.ToListAsync();
         Assert.AreEqual(file.Project.Id, mappings.Single(m => m.ProjectId == id && m.EntityType == "Project").ExternalId);
-        Assert.AreEqual(room.EtsSpaceKey, mappings.Single(m => m.EntityId == room.Id).ExternalId);
+        Assert.EndsWith("/R", mappings.Single(m => m.EntityId == room.Id).ExternalId);
         Assert.AreEqual("F1", mappings.Single(m => m.EntityId == function.Id).ExternalId);
         foreach (var type in new[] { "Site", "FunctionType", "Range", "Address" })
             Assert.IsTrue(mappings.Any(m => m.ProjectId == id && m.EntityType == type), type);
         foreach (var type in new[] { "Product", "Application", "Area", "Line", "Segment", "Participant", "Channel" })
             Assert.IsTrue(mappings.Any(m => m.ProjectId == topology && m.EntityType == type), type);
         Assert.AreEqual(room.Id, (await db.BuildingFunctions.SingleAsync(f => f.Id == function.Id)).LocationId);
-        Assert.AreEqual(original.Manifest, (await db.KnxImportRuns.SingleAsync(r => r.ProjectId == id)).Manifest);
+        Assert.Contains("/Function:F1", original.Manifest);
+        Assert.DoesNotContain("/Function:F1", (await db.KnxImportRuns.SingleAsync(r => r.ProjectId == id)).Manifest);
         await db.Database.MigrateAsync();
         CollectionAssert.AreEquivalent(mappings.Select(m => m.Id).ToArray(), await db.EtsImportMappings.Select(m => m.Id).ToArrayAsync());
     }
@@ -52,14 +53,14 @@ public sealed partial class EtsProjectReaderTests
         var duplicate = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO KnxComObjects (Id, InstallationId, ParticipantId, ExternalId, Number)
-            VALUES ({duplicate}, {obj.InstallationId}, {obj.ParticipantId}, {obj.ExternalId}, 44)
+            VALUES ({duplicate}, {obj.InstallationId}, {obj.ParticipantId}, 'O-1_R-2', 44)
             """);
         var error = await Assert.ThrowsAsync<SqliteException>(() => db.Database.MigrateAsync());
         Assert.Contains("Ambiguous ETS mapping: Object", error.Message);
         Assert.AreEqual(0, await db.Database.SqlQueryRaw<int>(
             "SELECT count(*) AS Value FROM sqlite_master WHERE name='EtsImportMapping'").SingleAsync());
         Assert.AreEqual(2, await db.KnxComObjects.CountAsync());
-        await db.KnxComObjects.Where(o => o.Id == duplicate).ExecuteUpdateAsync(s => s.SetProperty(o => o.ExternalId, "corrected"));
+        await db.Database.ExecuteSqlAsync($"UPDATE KnxComObjects SET ExternalId='corrected' WHERE Id={duplicate}");
         await db.Database.MigrateAsync();
         Assert.AreEqual(2, await db.EtsImportMappings.CountAsync(m => m.EntityType == "Object"));
     }
@@ -95,18 +96,17 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync("20261230133125_EtsImportMappings");
         await InsertRevision(db, ReadRevision(), historical: true);
-        var participant = await db.KnxParticipants.SingleAsync();
+        var participant = await db.KnxParticipants.Select(p => new { p.Id }).SingleAsync();
         var rows = db.EtsImportMappings.Where(m => m.EntityId == participant.Id);
         var original = await rows.SingleAsync();
-        await db.KnxParticipants.ExecuteUpdateAsync(s => s.SetProperty(p => p.ExternalId, (string?)null)
-            .SetProperty(p => p.UniqueId, "unique").SetProperty(p => p.Puid, "puid"));
+        await db.Database.ExecuteSqlRawAsync("UPDATE KnxParticipants SET ExternalId=NULL, UniqueId='unique', Puid='puid'");
         var fallback = await rows.SingleAsync();
         Assert.AreEqual(original.Id, fallback.Id);
         Assert.AreEqual("UniqueId", fallback.KeyKind);
         Assert.AreEqual("unique", fallback.ExternalId);
-        await db.KnxParticipants.ExecuteUpdateAsync(s => s.SetProperty(p => p.UniqueId, (string?)null));
+        await db.Database.ExecuteSqlRawAsync("UPDATE KnxParticipants SET UniqueId=NULL");
         Assert.AreEqual("Puid", (await rows.SingleAsync()).KeyKind);
-        await db.KnxParticipants.ExecuteUpdateAsync(s => s.SetProperty(p => p.Puid, (string?)null));
+        await db.Database.ExecuteSqlRawAsync("UPDATE KnxParticipants SET Puid=NULL");
         Assert.IsFalse(await rows.AnyAsync());
         await db.KnxComObjects.ExecuteDeleteAsync();
         Assert.IsFalse(await db.EtsImportMappings.AnyAsync(m => m.EntityType == "Object"));

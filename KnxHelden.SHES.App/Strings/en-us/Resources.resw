@@ -891,5 +891,5 @@
   <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Could not save. Check for missing or ambiguous names and aliases.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Ambiguous manufacturer names</value></data>
   <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Review your previous rules in Settings → Personal product mappings. Until confirmed, the old rules remain stored locally and inactive.</value></data>
-  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Enter the manufacturer for legacy reference {0}</value></data>
+  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Enter the manufacturer for order number {0}</value></data>
 </root>

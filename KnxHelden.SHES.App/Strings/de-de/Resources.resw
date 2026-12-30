@@ -891,5 +891,5 @@
   <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Speichern fehlgeschlagen. Bitte Namen und Aliasnamen auf fehlende oder mehrdeutige Angaben prüfen.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Mehrdeutige Herstellerangaben</value></data>
   <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Bitte unter Einstellungen → Persönliche Produktzuordnungen die bisherigen Regeln prüfen. Bis zur Bestätigung bleiben die alten Regeln lokal gespeichert und inaktiv.</value></data>
-  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Hersteller für die bisherige Kennung {0} angeben</value></data>
+  <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Hersteller für Artikelnummer {0} angeben</value></data>
 </root>
