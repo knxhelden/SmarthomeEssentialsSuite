@@ -48,6 +48,21 @@ For older projects without history, check the first association carefully. Locat
 
 See the [acceptance checklist](phase-2-acceptance.md) for a manual test sequence.
 
+### Local reimport mappings
+
+[EtsImportMapping](../KnxHelden.SHES.Data/EtsImportMapping.cs) links an imported object's SHES GUID to its source identity. The project row stores the source ID from the import history. A project without history receives that row on its first confirmed import. Project numbers alone never establish an ETS origin.
+
+| Scope | Identities |
+| --- | --- |
+| Project | Source project, installations, products, applications and installation-qualified space keys |
+| Installation | Areas, participants, group ranges, addresses, function types and functions |
+| Area or line | Lines or segments respectively |
+| Participant | Channels and communication objects |
+
+The primary source key takes precedence. The participant can fall back to its unique ID and then its PUID. Topology objects may use a PUID if the external ID is absent. Key kinds distinguish these namespaces. Topology numbers, device-to-participant links, additional addresses, associations and function bindings already have local fields or relationships from which their revision keys can be derived. The migration does not copy composite manifest paths, names or fingerprints into extra mapping rows.
+
+During the transition, SQLite triggers maintain the mappings from the existing fields in the same transaction. Conflicting identities abort the write. Retiring a record preserves its mapping. Deleting a project removes its mappings. Removing the mappings leaves the project intact. The reimport service continues to read the original fields until #82.
+
 ### Standalone ETS reader
 
 [KnxHelden.SHES.Knx](../KnxHelden.SHES.Knx/) targets .NET 10 and only references SharpZipLib. It has no project references. The same reader can process independent archives concurrently. Each read builds its own product and device indexes and returns an in-memory snapshot. No project data is written to disk by the reader.

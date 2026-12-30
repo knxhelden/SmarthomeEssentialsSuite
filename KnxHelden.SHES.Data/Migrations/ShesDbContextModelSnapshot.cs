@@ -32,6 +32,47 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.ToTable("KnxAddressDpts");
                 });
 
+            modelBuilder.Entity("KnxHelden.SHES.Data.EtsImportMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("KeyKind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityId", "EntityType", "ProjectId")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId", "EntityType", "ParentId", "KeyKind", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("EtsImportMapping", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EtsImportMapping_Identity", "length(trim(ExternalId)) > 0 AND (EntityType <> 'Project' OR (EntityId = ProjectId AND ParentId = ProjectId))");
+                        });
+                });
+
             modelBuilder.Entity("KnxHelden.SHES.Models.Entities.Knx.BuildingFunction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1292,6 +1333,15 @@ namespace KnxHelden.SHES.Data.Migrations
                     b.HasOne("KnxHelden.SHES.Models.Entities.Knx.KnxGroupAddress", null)
                         .WithMany()
                         .HasForeignKey("KnxGroupAddressId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KnxHelden.SHES.Data.EtsImportMapping", b =>
+                {
+                    b.HasOne("KnxHelden.SHES.Models.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

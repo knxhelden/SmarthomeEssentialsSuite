@@ -181,6 +181,8 @@ public sealed partial class EtsProjectReaderTests
         db.ChangeTracker.Clear();
         Assert.AreEqual(2, await db.KnxParticipants.CountAsync(p => p.Number == 0));
         Assert.AreEqual(2, await db.KnxInstallations.CountAsync());
+        var mappings = await db.EtsImportMappings.Where(m => m.EntityType == "Participant" && m.ExternalId == "D").ToListAsync();
+        Assert.AreEqual(2, mappings.Select(m => m.ParentId).Distinct().Count());
     }
 
     [TestMethod]

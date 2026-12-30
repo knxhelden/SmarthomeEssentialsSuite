@@ -16,6 +16,13 @@ internal static class KnxConfiguration
             .HasForeignKey(x => x.ProjectId);
         installation.ToTable(t => t.HasCheckConstraint("CK_AddressStyle", "AddressStyle BETWEEN 0 AND 2"));
 
+        var mapping = model.Entity<EtsImportMapping>();
+        mapping.ToTable("EtsImportMapping", t => t.HasCheckConstraint("CK_EtsImportMapping_Identity",
+            "length(trim(ExternalId)) > 0 AND (EntityType <> 'Project' OR (EntityId = ProjectId AND ParentId = ProjectId))"));
+        mapping.HasOne<Project>().WithMany().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        mapping.HasIndex(m => new { m.EntityId, m.EntityType, m.ProjectId }).IsUnique();
+        mapping.HasIndex(m => new { m.ProjectId, m.EntityType, m.ParentId, m.KeyKind, m.ExternalId }).IsUnique();
+
         var run = model.Entity<KnxImportRun>();
         run.HasOne<Project>().WithMany(x => x.KnxImports).HasForeignKey(x => x.ProjectId);
         run.HasIndex(x => new { x.ProjectId, x.Revision }).IsUnique();
