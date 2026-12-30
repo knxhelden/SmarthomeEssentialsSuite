@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 3,
+  "manufacturers": [
+    {
+      "id": "mdt",
+      "name": "MDT technologies GmbH",
+      "aliases": [
+        "MDT",
+        "MDT technologies"
+      ]
+    },
+    {
+      "id": "gira",
+      "name": "GIRA Giersiepen",
+      "aliases": [
+        "Gira"
+      ]
+    },
+    {
+      "id": "jung",
+      "name": "Albrecht Jung",
+      "aliases": [
+        "Jung"
+      ]
+    },
+    {
+      "id": "abb",
+      "name": "ABB AG - STOTZ-KONTAKT",
+      "aliases": [
+        "ABB"
+      ]
+    },
+    {
+      "id": "busch-jaeger",
+      "name": "ABB AG - BUSCH-JAEGER",
+      "aliases": [
+        "Busch-Jaeger"
+      ]
+    },
+    {
+      "id": "hager",
+      "name": "Hager Electro",
+      "aliases": [
+        "Hager"
+      ]
+    },
+    {
+      "id": "siemens",
+      "name": "Siemens",
+      "aliases": []
+    },
+    {
+      "id": "theben",
+      "name": "Theben AG",
+      "aliases": [
+        "Theben"
+      ]
+    },
+    {
+      "id": "merten",
+      "name": "Merten",
+      "aliases": []
+    },
+    {
+      "id": "elsner",
+      "name": "Elsner Elektronik GmbH",
+      "aliases": [
+        "Elsner",
+        "Elsner Elektronik"
+      ]
+    },
+    {
+      "id": "schneider",
+      "name": "Schneider Electric Industries SAS",
+      "aliases": [
+        "Schneider Electric"
+      ]
+    },
+    {
+      "id": "berker",
+      "name": "Berker",
+      "aliases": []
+    },
+    {
+      "id": "zennio",
+      "name": "Zennio",
+      "aliases": []
+    },
+    {
+      "id": "weinzierl",
+      "name": "Weinzierl Engineering GmbH",
+      "aliases": [
+        "Weinzierl"
+      ]
+    },
+    {
+      "id": "steinel",
+      "name": "STEINEL professional",
+      "aliases": [
+        "Steinel"
+      ]
+    }
+  ],
+  "catalogVersion": 7,
+  "publishedAt": "2026-12-30T19:18:30.897Z",
+  "files": {
+    "products.json": {
+      "schemaVersion": 4,
+      "count": 3832,
+      "url": "https://shes.knx-helden.de/catalog/v1/products.json",
+      "sha256": "633489a4f38200175ae66f9ba7a62884c534b3a76929b32413658303efa65be8"
+    },
+    "recognition-rules.json": {
+      "schemaVersion": 1,
+      "count": 23,
+      "url": "https://shes.knx-helden.de/catalog/v1/recognition-rules.json",
+      "sha256": "998eac2cb145adebfa2e2aa5ac8161706fa851efe5b9226ed42fd2f4e8480999"
+    }
+  }
+}

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using KnxHelden.SHES.Data;
 using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
@@ -14,11 +13,13 @@ public enum RuleSpecificity { Specific, General }
 public sealed record CatalogTextRule(string Id, DeviceType DeviceType, RuleSpecificity Specificity,
     IReadOnlyList<string> Keywords);
 
-/// <summary>Validates the two versioned documents independently, without activating either one.</summary>
+public sealed record CatalogManufacturer(string Id, string Name, IReadOnlyList<string> Aliases);
+public sealed record CatalogProduct(string ManufacturerId, string OrderNumber, DeviceType DeviceType);
+
 public static class OfficialCatalogFormat
 {
     private sealed record ProductFile(int SchemaVersion, Product[] Products);
-    private sealed record Product(string ManufacturerName, string OrderNumber, string DeviceType);
+    private sealed record Product(string ManufacturerId, string OrderNumber, string DeviceType);
     private sealed record RuleFile(int SchemaVersion, Rule[] Rules);
     private sealed record Rule(string Id, string DeviceType, string Specificity, string[] Keywords);
 
@@ -38,23 +39,25 @@ public static class OfficialCatalogFormat
         return Enum.Parse<DeviceType>(value);
     }
 
-    public static IReadOnlyDictionary<ProductKey, DeviceType> ReadProducts(string json)
-    {
-        if (JsonSerializer.Deserialize<ProductFile>(json, Options) is not { SchemaVersion: 2 } file)
-            throw new JsonException("products.json: expected schemaVersion 2.");
+    internal static bool ValidManufacturerId(string id) =>
+        Regex.IsMatch(id, @"\A[a-z][a-z0-9]*(-[a-z0-9]+)*\z", RegexOptions.NonBacktracking);
 
-        var products = new Dictionary<ProductKey, DeviceType>();
-        for (var i = 0; i < file.Products.Length; i++)
+    public static IReadOnlyList<CatalogProduct> ReadProducts(string json)
+    {
+        if (JsonSerializer.Deserialize<ProductFile>(json, Options) is not { SchemaVersion: 4 } file)
+            throw new JsonException("products.json: expected schemaVersion 4.");
+
+        var products = new List<CatalogProduct>();
+        var keys = new HashSet<(string, string)>();
+        foreach (var item in file.Products)
         {
-            var item = file.Products[i];
-            var key = item == null ? null : ProductKey.Create(item.ManufacturerName, item.OrderNumber);
-            if (item == null || key == null)
-                throw new JsonException($"products.json: missing product key at products[{i}].");
-            var location = $"products.json: {key.ManufacturerName} / {key.OrderNumber}";
-            if (!products.TryAdd(key, ParseType(item.DeviceType, location)))
-                throw new JsonException($"{location}: duplicate product key.");
+            if (item == null || !ValidManufacturerId(item.ManufacturerId) ||
+                string.IsNullOrWhiteSpace(item.OrderNumber) ||
+                !keys.Add((item.ManufacturerId, item.OrderNumber.Trim())))
+                throw new JsonException("Invalid or duplicate product.");
+            products.Add(new(item.ManufacturerId, item.OrderNumber.Trim(), ParseType(item.DeviceType, item.OrderNumber)));
         }
-        return products;
+        return products.AsReadOnly();
     }
 
     public static IReadOnlyList<CatalogTextRule> ReadRules(string json)

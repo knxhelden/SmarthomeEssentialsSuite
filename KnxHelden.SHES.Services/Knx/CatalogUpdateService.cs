@@ -108,13 +108,13 @@ public sealed class CatalogUpdateService
         CatalogUpdateResult result = CatalogUpdateResult.Interrupted;
         try
         {
-            var bytes = await Download("manifest.json", token).ConfigureAwait(false);
+            var bytes = await Download("manufacturers.json", token).ConfigureAwait(false);
             var manifest = OfficialCatalog.ParseManifest(bytes);
             result = CatalogUpdateResult.Current;
             if (manifest.CatalogVersion > store.Snapshot().Version)
             {
-                var products = await Download("v2/products.json", token).ConfigureAwait(false);
-                var rules = await Download("v1/recognition-rules.json", token).ConfigureAwait(false);
+                var products = await Download("products.json", token).ConfigureAwait(false);
+                var rules = await Download("recognition-rules.json", token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 if (store.Install(bytes, products, rules))
                 {

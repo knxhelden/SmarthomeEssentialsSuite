@@ -2,22 +2,260 @@
   "schemaVersion": 1,
   "rules": [
     {
-      "id": "knx.dimming",
-      "deviceType": "DimmingActuator",
+      "id": "builtin.specific.SwitchingActuator",
+      "deviceType": "SwitchingActuator",
       "specificity": "specific",
       "keywords": [
-        "Dimmaktor",
-        "Dimm-Aktor",
-        "dimming actuator"
+        "schaltaktor",
+        "schalt aktor",
+        "switching actuator",
+        "switch actuator"
       ]
     },
     {
-      "id": "knx.actuator",
+      "id": "builtin.specific.DimmingActuator",
+      "deviceType": "DimmingActuator",
+      "specificity": "specific",
+      "keywords": [
+        "dimmaktor",
+        "dimm aktor",
+        "dimming actuator",
+        "dimmer"
+      ]
+    },
+    {
+      "id": "builtin.specific.BlindActuator",
+      "deviceType": "BlindActuator",
+      "specificity": "specific",
+      "keywords": [
+        "jalousieaktor",
+        "jalousie aktor",
+        "rollladenaktor",
+        "rollladen aktor",
+        "rolladenaktor",
+        "shutter actuator",
+        "blind actuator"
+      ]
+    },
+    {
+      "id": "builtin.specific.HeatingActuator",
+      "deviceType": "HeatingActuator",
+      "specificity": "specific",
+      "keywords": [
+        "heizungsaktor",
+        "heizungs aktor",
+        "heizaktor",
+        "heating actuator"
+      ]
+    },
+    {
+      "id": "builtin.specific.AnalogActuator",
+      "deviceType": "AnalogActuator",
+      "specificity": "specific",
+      "keywords": [
+        "analogaktor",
+        "analog aktor",
+        "analogausgang",
+        "analog actuator",
+        "analog output"
+      ]
+    },
+    {
+      "id": "builtin.specific.BinaryInput",
+      "deviceType": "BinaryInput",
+      "specificity": "specific",
+      "keywords": [
+        "binäreingang",
+        "binär eingang",
+        "tasterschnittstelle",
+        "binary input"
+      ]
+    },
+    {
+      "id": "builtin.specific.Switch",
+      "deviceType": "Switch",
+      "specificity": "specific",
+      "keywords": [
+        "taster",
+        "schalter",
+        "tastsensor",
+        "glastaster",
+        "push button",
+        "pushbutton",
+        "wall switch"
+      ]
+    },
+    {
+      "id": "builtin.specific.MotionDetector",
+      "deviceType": "MotionDetector",
+      "specificity": "specific",
+      "keywords": [
+        "präsenzmelder",
+        "praesenzmelder",
+        "präsenz melder",
+        "bewegungsmelder",
+        "bewegungs melder",
+        "presence detector",
+        "motion detector",
+        "motion sensor"
+      ]
+    },
+    {
+      "id": "builtin.specific.LedController",
+      "deviceType": "LedController",
+      "specificity": "specific",
+      "keywords": [
+        "led controller",
+        "led controler",
+        "ledcontroller"
+      ]
+    },
+    {
+      "id": "builtin.specific.SmokeAlarm",
+      "deviceType": "SmokeAlarm",
+      "specificity": "specific",
+      "keywords": [
+        "rauchwarnmelder",
+        "rauchmelder",
+        "rauch warnmelder",
+        "smoke alarm",
+        "smoke detector"
+      ]
+    },
+    {
+      "id": "builtin.specific.Visualization",
+      "deviceType": "Visualization",
+      "specificity": "specific",
+      "keywords": [
+        "visualisierung",
+        "visualization",
+        "visualisation",
+        "touchpanel",
+        "touch panel"
+      ]
+    },
+    {
+      "id": "builtin.specific.PowerSupply",
+      "deviceType": "PowerSupply",
+      "specificity": "specific",
+      "keywords": [
+        "spannungsversorgung",
+        "spannungs versorgung",
+        "netzteil",
+        "power supply"
+      ]
+    },
+    {
+      "id": "builtin.specific.LineAreaCoupler",
+      "deviceType": "LineAreaCoupler",
+      "specificity": "specific",
+      "keywords": [
+        "linienkoppler",
+        "linien koppler",
+        "bereichskoppler",
+        "bereichs koppler",
+        "line coupler",
+        "area coupler"
+      ]
+    },
+    {
+      "id": "builtin.specific.IpRouter",
+      "deviceType": "IpRouter",
+      "specificity": "specific",
+      "keywords": [
+        "ip router",
+        "iprouter"
+      ]
+    },
+    {
+      "id": "builtin.specific.IpInterface",
+      "deviceType": "IpInterface",
+      "specificity": "specific",
+      "keywords": [
+        "ip schnittstelle",
+        "ip interface",
+        "ipinterface"
+      ]
+    },
+    {
+      "id": "builtin.specific.DaliGateway",
+      "deviceType": "DaliGateway",
+      "specificity": "specific",
+      "keywords": [
+        "dali gateway",
+        "daligateway",
+        "dali 2 gateway"
+      ]
+    },
+    {
+      "id": "builtin.specific.WeatherStation",
+      "deviceType": "WeatherStation",
+      "specificity": "specific",
+      "keywords": [
+        "wetterstation",
+        "wetter station",
+        "weather station"
+      ]
+    },
+    {
+      "id": "builtin.specific.RoomTemperatureController",
+      "deviceType": "RoomTemperatureController",
+      "specificity": "specific",
+      "keywords": [
+        "raumtemperaturregler",
+        "raumtemperatur regler",
+        "room temperature controller",
+        "room thermostat"
+      ]
+    },
+    {
+      "id": "builtin.specific.LogicModule",
+      "deviceType": "LogicModule",
+      "specificity": "specific",
+      "keywords": [
+        "logikmodul",
+        "logik modul",
+        "logic module"
+      ]
+    },
+    {
+      "id": "builtin.specific.MultifunctionActuator",
+      "deviceType": "MultifunctionActuator",
+      "specificity": "specific",
+      "keywords": [
+        "multifunktionsaktor",
+        "multifunktions aktor",
+        "kombiaktor",
+        "kombi aktor",
+        "multifunction actuator",
+        "multi function actuator"
+      ]
+    },
+    {
+      "id": "builtin.generic.OtherActor",
       "deviceType": "OtherActor",
       "specificity": "general",
       "keywords": [
-        "Aktor",
+        "aktor",
         "actuator"
+      ]
+    },
+    {
+      "id": "builtin.generic.OtherSensor",
+      "deviceType": "OtherSensor",
+      "specificity": "general",
+      "keywords": [
+        "sensor",
+        "temperatursensor",
+        "helligkeitssensor"
+      ]
+    },
+    {
+      "id": "builtin.generic.OtherGateway",
+      "deviceType": "OtherGateway",
+      "specificity": "general",
+      "keywords": [
+        "gateway"
       ]
     }
   ]

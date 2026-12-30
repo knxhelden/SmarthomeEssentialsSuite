@@ -21,9 +21,9 @@ internal sealed class CatalogServer(TemporaryCatalog source) : HttpMessageHandle
         if (Fault == "tls") throw new HttpRequestException(HttpRequestError.SecureConnectionError);
         var path = request.RequestUri!.AbsoluteUri switch
         {
-            OfficialCatalog.BaseUrl + "manifest.json" => source.Manifest,
-            OfficialCatalog.BaseUrl + "v2/products.json" => source.Products,
-            OfficialCatalog.BaseUrl + "v1/recognition-rules.json" => source.Rules,
+            OfficialCatalog.BaseUrl + "manufacturers.json" => source.Manifest,
+            OfficialCatalog.BaseUrl + "products.json" => source.Products,
+            OfficialCatalog.BaseUrl + "recognition-rules.json" => source.Rules,
             _ => throw new AssertFailedException(request.RequestUri.ToString())
         };
         if (path == source.Rules && Fault == "disconnect") throw new HttpRequestException();
@@ -63,7 +63,7 @@ public sealed class CatalogUpdateTests
         var server = new CatalogServer(remote) { Fault = "pause" };
         using var http = new HttpClient(server);
         var service = new CatalogUpdateService(local.Store, http, TimeProvider.System);
-        Publish(remote, 3);
+        Publish(remote, OfficialCatalog.Baseline.Version + 1);
         var check = service.CheckAsync(false, cancellation.Token);
         Assert.IsTrue(service.IsChecking);
         await service.CheckAsync(true);
@@ -109,7 +109,7 @@ public sealed class CatalogUpdateTests
         Restart().SetAutomatic(false);
         await Restart().CheckAsync(false);
         Assert.AreEqual(0, server.Requests);
-        Publish(remote, 3);
+        Publish(remote, OfficialCatalog.Baseline.Version + 1);
         await Restart().CheckAsync(true);
         Assert.AreEqual(3, server.Requests);
         Assert.AreEqual(CatalogUpdateResult.Updated, Restart().State.Result);
@@ -132,7 +132,7 @@ public sealed class CatalogUpdateTests
         Publish(remote, 1);
         await Restart().CheckAsync(true);
         Assert.AreEqual(6, server.Requests);
-        Assert.AreEqual(3, local.Store.Snapshot().Version);
+        Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, local.Store.Snapshot().Version);
     }
 
     [TestMethod]
@@ -153,18 +153,18 @@ public sealed class CatalogUpdateTests
         var server = new CatalogServer(remote);
         using var http = new HttpClient(server);
         var service = new CatalogUpdateService(local.Store, http, TimeProvider.System);
-        Publish(remote, 3);
+        Publish(remote, OfficialCatalog.Baseline.Version + 1);
         await service.CheckAsync(true);
         var before = local.Store.Snapshot();
-        Assert.AreEqual(3, before.Version);
-        Publish(remote, 4);
+        Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, before.Version);
+        Publish(remote, OfficialCatalog.Baseline.Version + 2);
         server.Fault = fault;
         switch (fault)
         {
             case "manifest": File.WriteAllText(remote.Manifest, "{"); break;
             case "missing": File.Delete(remote.Rules); break;
             case "checksum": File.AppendAllText(remote.Products, " "); break;
-            case "rules": remote.Publish(4, File.ReadAllText(remote.Products),
+            case "rules": remote.Publish(OfficialCatalog.Baseline.Version + 2, File.ReadAllText(remote.Products),
                 File.ReadAllText(remote.Rules).Replace("DimmingActuator", "Unknown")); break;
             case "disk": Directory.CreateDirectory(Path.Combine(local.Store.Root, "online-b", "v1", "recognition-rules.json")); break;
             case "url" or "count" or "schemaVersion":
@@ -178,7 +178,7 @@ public sealed class CatalogUpdateTests
         if (fault == "url") Assert.AreEqual(4, server.Requests);
         Assert.AreEqual(expected, service.State.Result);
         Assert.AreSame(before, local.Store.Snapshot());
-        Assert.AreEqual(3, new CatalogStore(local.Store.Root).Snapshot().Version);
+        Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, new CatalogStore(local.Store.Root).Snapshot().Version);
     }
 
     [TestMethod]
@@ -188,15 +188,15 @@ public sealed class CatalogUpdateTests
         using var local = new TemporaryCatalog();
         using var http = new HttpClient(new CatalogServer(remote));
         var service = new CatalogUpdateService(local.Store, http, TimeProvider.System);
-        foreach (var version in new[] { 3, 4, 5 })
+        foreach (var version in new[] { OfficialCatalog.Baseline.Version + 1, OfficialCatalog.Baseline.Version + 2, OfficialCatalog.Baseline.Version + 3 })
         {
             Publish(remote, version);
             await service.CheckAsync(true);
             Assert.AreEqual(version, new CatalogStore(local.Store.Root).Snapshot().Version);
         }
-        File.Delete(Path.Combine(local.Store.Root, "online-a", "v2", "products.json"));
-        Assert.AreEqual(4, new CatalogStore(local.Store.Root).Snapshot().Version);
-        File.Delete(Path.Combine(local.Store.Root, "online-b", "manifest.json"));
+        File.Delete(Path.Combine(local.Store.Root, "online-a", "v1", "products.json"));
+        Assert.AreEqual(OfficialCatalog.Baseline.Version + 2, new CatalogStore(local.Store.Root).Snapshot().Version);
+        File.Delete(Path.Combine(local.Store.Root, "online-b", "v1", "manufacturers.json"));
         Assert.AreSame(OfficialCatalog.Baseline, new CatalogStore(local.Store.Root).Snapshot());
     }
 }

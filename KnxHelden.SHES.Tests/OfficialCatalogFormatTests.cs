@@ -19,6 +19,13 @@ public sealed class OfficialCatalogFormatTests
     internal static string Read(string name) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Catalog", name + ".json"));
 
+    internal static OfficialCatalog Sample()
+    {
+        using var temp = new TemporaryCatalog();
+        temp.Publish(OfficialCatalog.Baseline.Version + 1, Read("products"), Read("recognition-rules"));
+        return temp.Store.Snapshot();
+    }
+
     [TestMethod]
     [DataRow("products", "products")]
     [DataRow("recognition-rules", "rules")]
@@ -26,7 +33,7 @@ public sealed class OfficialCatalogFormatTests
     {
         using var schema = JsonDocument.Parse(Read(name + ".schema"));
         var properties = schema.RootElement.GetProperty("properties");
-        Assert.AreEqual(name == "products" ? 2 : 1, properties.GetProperty("schemaVersion").GetProperty("const").GetInt32());
+        Assert.AreEqual(name == "products" ? 4 : 1, properties.GetProperty("schemaVersion").GetProperty("const").GetInt32());
         var types = properties.GetProperty(collection).GetProperty("items").GetProperty("properties")
             .GetProperty("deviceType").GetProperty("enum").EnumerateArray().Select(e => e.GetString()).ToArray();
         CollectionAssert.AreEquivalent(Enum.GetNames<DeviceType>().Except(["Unknown"]).ToArray(), types);
@@ -35,7 +42,7 @@ public sealed class OfficialCatalogFormatTests
     [TestMethod]
     public void ProductKeysAreLiteralAndManufacturerSpecific()
     {
-        var products = OfficialCatalogFormat.ReadProducts(Read("products"));
+        var products = Sample().Products;
         Assert.AreEqual(DeviceType.Switch, products[ProductKey.Create(" demo   gmbh ", " 001 ")!]);
         Assert.AreEqual(DeviceType.BinaryInput, products[new("Demo GmbH", "1")]);
         Assert.AreEqual(DeviceType.SmokeAlarm, products[new("Test AG", "001")]);
@@ -47,16 +54,18 @@ public sealed class OfficialCatalogFormatTests
     }
 
     [TestMethod]
+    [DataRow("""{"manufacturerId":"131","orderNumber":"1","deviceType":"Switch"}""", "numeric key")]
+    [DataRow("""{"manufacturerId":"demo","orderNumber":"1","productName":"Sample","deviceType":"Switch"}""", "old metadata")]
     [DataRow("{}", "missing fields")]
     [DataRow("null", "null entry")]
-    [DataRow("""{"manufacturerName":" ","orderNumber":"1","deviceType":"Switch"}""", "empty manufacturer")]
-    [DataRow("""{"manufacturerName":"M","orderNumber":"","deviceType":"Switch"}""", "empty article")]
-    [DataRow("""{"manufacturerName":"M","orderNumber":1,"deviceType":"Switch"}""", "numeric article")]
-    [DataRow("""{"manufacturerName":"M","orderNumber":"1","deviceType":"Switch","hardware":"H"}""", "variant")]
-    [DataRow("""{"manufacturerName":"M","orderNumber":"1","deviceType":"Switch"},{"manufacturerName":" m ","orderNumber":" 1 ","deviceType":"Switch"}""", "normalized duplicate")]
+    [DataRow("""{"manufacturerId":131,"orderNumber":"1","deviceType":"Switch"}""", "invalid manufacturer ID")]
+    [DataRow("""{"manufacturerId":"demo","orderNumber":"","deviceType":"Switch"}""", "empty article")]
+    [DataRow("""{"manufacturerId":"demo","orderNumber":1,"deviceType":"Switch"}""", "numeric article")]
+    [DataRow("""{"manufacturerId":"demo","orderNumber":"1","deviceType":"Switch","hardware":"H"}""", "variant")]
+    [DataRow("""{"manufacturerId":"demo","orderNumber":"1","deviceType":"Switch"},{"manufacturerId":"demo","orderNumber":" 1 ","deviceType":"Switch"}""", "normalized duplicate")]
     public void RejectsInvalidProducts(string entries, string reason) =>
         Assert.Throws<JsonException>(() => OfficialCatalogFormat.ReadProducts(
-            """{"schemaVersion":2,"products":[""" + entries + "]}"), reason);
+            """{"schemaVersion":4,"products":[""" + entries + "]}"), reason);
 
     [TestMethod]
     [DataRow("Unknown")]
@@ -138,7 +147,7 @@ public sealed partial class EtsProjectReaderTests
         var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
         repo.ChangeDeviceType((await db.Devices.SingleAsync()).Id, DeviceType.BinaryInput);
         var other = await Insert(2);
-        var products = OfficialCatalogFormat.ReadProducts(OfficialCatalogFormatTests.Read("products"));
+        var products = OfficialCatalogFormatTests.Sample().Products;
         var rows = await db.KnxProducts.ToListAsync();
         Assert.AreEqual(2, rows.Select(p => p.HardwareVersion).Distinct().Count());
         Assert.AreEqual(2, await db.KnxApplications.Select(a => a.Version).Distinct().CountAsync());

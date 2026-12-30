@@ -34,6 +34,6 @@ Bei Version 1 bleiben die LED-Anzeige, ein einzelnes Dimmobjekt und die widerspr
 
 ## Eigenen Katalog vor Veröffentlichung prüfen
 
-Die Umgebungsvariable `SHES_QUALITY_CATALOG` auf das Verzeichnis mit `manifest.json` und dem Unterordner `v1` setzen und denselben Befehl ausführen. SHES prüft eine Kopie des Katalogs. Die Version muss höher sein als die der eingebetteten Basis. Ein ungültiger Katalog, neue Fehlzuordnungen und verlorene Treffer lassen den Test scheitern. Die Variable anschließend mit `Remove-Item Env:SHES_QUALITY_CATALOG` entfernen.
+Die Umgebungsvariable `SHES_QUALITY_CATALOG` auf das Verzeichnis mit dem Unterordner `v1` und den drei Katalogdateien darin setzen und denselben Befehl ausführen. SHES prüft eine Kopie des Katalogs. Die Version muss höher sein als die der eingebetteten Basis. Ein ungültiger Katalog, neue Fehlzuordnungen und verlorene Treffer lassen den Test scheitern. Die Variable anschließend mit `Remove-Item Env:SHES_QUALITY_CATALOG` entfernen.
 
 Die Ergebnisse beschreiben nur die aufgeführten Testfälle. Es wurden keine realen ETS-Projekte gemessen. Messungen mit freigegebenen Projekten getrennt dokumentieren und keine privaten Projektdaten ins Repository aufnehmen.

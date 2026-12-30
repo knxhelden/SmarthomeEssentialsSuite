@@ -1,7 +1,0 @@
-<Project>
-  <ItemGroup>
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)manifest.json;$(MSBuildThisFileDirectory)v1/*.json;$(MSBuildThisFileDirectory)v2/*.json">
-      <LogicalName>SHES.Catalog.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-  </ItemGroup>
-</Project>

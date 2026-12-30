@@ -104,11 +104,11 @@ public sealed partial class EtsProjectReaderTests
             var changed = Encoding.UTF8.GetString(original)
                 .Replace("\"led controller\"", "\"led\"")
                 .Replace("\"rauchwarnmelder\"", "\"testmelder\"");
-            catalog.Publish(OfficialCatalog.Baseline.Version + 1, Encoding.UTF8.GetString(EmbeddedBytes("products.json")), changed);
+            catalog.Publish(OfficialCatalog.Baseline.Version + 1, Encoding.UTF8.GetString(EmbeddedBytes("products.json")), changed, useBaselineManufacturers: true);
         }
         else
         {
-            File.Copy(Path.Combine(directory, "manifest.json"), catalog.Manifest);
+            File.Copy(Path.Combine(directory, "v1", "manufacturers.json"), catalog.Manifest);
             File.Copy(Path.Combine(directory, "v1", "products.json"), catalog.Products);
             File.Copy(Path.Combine(directory, "v1", "recognition-rules.json"), catalog.Rules);
         }

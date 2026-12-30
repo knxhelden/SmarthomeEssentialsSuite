@@ -23,7 +23,7 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         using var temp = new TemporaryCatalog();
-        temp.Publish(3, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
+        temp.Publish(OfficialCatalog.Baseline.Version + 1, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
         var catalog = temp.Store.Snapshot();
         Assert.IsNotEmpty(catalog.Products);
         catalog.ImportManufacturers(db);
@@ -31,6 +31,8 @@ public sealed partial class EtsProjectReaderTests
         catalog.ImportManufacturers(db);
         Assert.AreEqual(count, await db.Manufacturers.CountAsync());
         var directory = new ManufacturerDirectory(await db.Manufacturers.ToListAsync());
+        Assert.IsNotNull(directory.Find("Standalone AG"));
+        Assert.AreSame(directory.Find("Demo GmbH"), directory.Find("Demo"));
         Assert.IsTrue(catalog.Products.Keys.All(k => directory.Find(k.ManufacturerName) != null));
     }
 

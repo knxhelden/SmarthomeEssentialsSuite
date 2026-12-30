@@ -18,30 +18,34 @@ internal sealed class TemporaryCatalog : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("shes-catalog-");
     public CatalogStore Store { get; }
-    public string Products => Path.Combine(root.FullName, "v2", "products.json");
+    public string Products => Path.Combine(root.FullName, "v1", "products.json");
     public string Rules => Path.Combine(root.FullName, "v1", "recognition-rules.json");
-    public string Manifest => Path.Combine(root.FullName, "manifest.json");
+    public string Manifest => Path.Combine(root.FullName, "v1", "manufacturers.json");
 
     public TemporaryCatalog()
     {
         root.CreateSubdirectory("v1");
-        root.CreateSubdirectory("v2");
         Store = new(root.FullName);
     }
 
-    public void Publish(int version, string products, string rules)
+    public void Publish(int version, string products, string rules, bool useBaselineManufacturers = false)
     {
         File.WriteAllText(Products, products);
         File.WriteAllText(Rules, rules);
         object Metadata(string path, string key) => new
         {
-            schemaVersion = key == "products" ? 2 : 1,
+            schemaVersion = key == "products" ? 4 : 1,
             count = JsonNode.Parse(File.ReadAllText(path))![key]!.AsArray().Count,
-            url = "https://shes.knx-helden.de/catalog/" + (key == "products" ? "v2/" : "v1/") + Path.GetFileName(path),
+            url = "https://shes.knx-helden.de/catalog/v1/" + Path.GetFileName(path),
             sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
         };
         File.WriteAllText(Manifest, JsonSerializer.Serialize(new
         {
+            schemaVersion = 3,
+            manufacturers = (useBaselineManufacturers ? OfficialCatalog.Baseline.Manufacturers : new CatalogManufacturer[]
+            {
+                new("demo", "Demo GmbH", ["Demo"]), new("test", "Test AG", []), new("standalone", "Standalone AG", [])
+            }).Select(m => new { id = m.Id, name = m.Name, aliases = m.Aliases }),
             catalogVersion = version,
             publishedAt = DateTimeOffset.UtcNow,
             files = new System.Collections.Generic.Dictionary<string, object>
@@ -64,40 +68,74 @@ public sealed class OfflineCatalogTests
         using var temp = new TemporaryCatalog();
         var catalog = temp.Store.Snapshot();
         Assert.AreSame(OfficialCatalog.Baseline, catalog);
-        Assert.AreEqual(2, catalog.Version);
+        Assert.AreEqual(7, catalog.Version);
         Assert.AreEqual(20, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.Specific));
         Assert.AreEqual(3, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.General));
         Assert.AreEqual(96, catalog.Rules.Sum(r => r.Keywords.Count));
-        Assert.AreEqual(649, catalog.Products.Count);
-        Assert.AreEqual(401, catalog.Products.Keys.Count(k => k.ManufacturerName == "MDT technologies GmbH"));
-        Assert.AreEqual(248, catalog.Products.Keys.Count(k => k.ManufacturerName == "GIRA Giersiepen"));
+        Assert.AreEqual(15, catalog.Manufacturers.Count);
+        Assert.AreEqual(3832, catalog.Products.Count);
+        Assert.AreEqual(DeviceType.MotionDetector, catalog.Products[new("Schneider Electric Industries SAS", "507Dx350")]);
+        Assert.AreEqual(DeviceType.PowerSupply, catalog.Products[new("Berker", "75010009")]);
+        Assert.AreEqual(DeviceType.HeatingActuator, catalog.Products[new("Zennio", "ZCL-4HT24")]);
+        Assert.AreEqual(DeviceType.PowerSupply, catalog.Products[new("Weinzierl Engineering GmbH", "5207")]);
+        Assert.AreEqual(DeviceType.MotionDetector, catalog.Products[new("STEINEL professional", "056339")]);
         Assert.AreEqual(DeviceType.SwitchingActuator, catalog.Products[new("MDT technologies GmbH", "AKS-0416.03")]);
+        Assert.AreEqual(DeviceType.MultifunctionActuator, catalog.Products[new("Hager Electro", "TYA604C")]);
+        Assert.AreEqual(DeviceType.SwitchingActuator, catalog.Products[new("Siemens", "5WG1 530-1DB31")]);
+        Assert.AreEqual(DeviceType.MultifunctionActuator, catalog.Products[new("Elsner Elektronik GmbH", "70550")]);
+        Assert.IsFalse(catalog.Products.ContainsKey(new("Theben AG", "9070918"))); // mounting frame
+        Assert.AreEqual(15, catalog.ProductDetails.Select(p => p.ManufacturerId).Distinct().Count());
+        Assert.AreEqual(DeviceType.SwitchingActuator, catalog.Products[new("MDT technologies GmbH", "AKS-0416.04S")]);
         Assert.AreEqual(DeviceType.MultifunctionActuator, catalog.Products[new("GIRA Giersiepen", "5023 00")]);
         Assert.IsFalse(catalog.Products.ContainsKey(new("GIRA Giersiepen", "502300")));
     }
 
     [TestMethod]
-    public void InvalidPairsNeverReplaceTheLastValidCatalog()
+    [DataRow("Test AG")]
+    [DataRow("Demo GmbH", "demo gmbh", "Test AG")]
+    public void RejectsMissingOrDuplicateManufacturer(params string[] names)
+    {
+        using var temp = new TemporaryCatalog();
+        temp.Publish(OfficialCatalog.Baseline.Version + 1, OfficialCatalogFormatTests.Read("products"),
+            OfficialCatalogFormatTests.Read("recognition-rules"));
+        var manifest = JsonNode.Parse(File.ReadAllText(temp.Manifest))!;
+        manifest["manufacturers"] = JsonSerializer.SerializeToNode(names.Select((name, i) => new { id = new[] { "demo", "test", "third" }[i], name, aliases = Array.Empty<string>() }));
+        File.WriteAllText(temp.Manifest, manifest.ToJsonString());
+        Assert.AreSame(OfficialCatalog.Baseline, temp.Store.Snapshot());
+    }
+
+    [TestMethod]
+    public void RenamingManufacturerKeepsProductReferences()
+    {
+        using var temp = new TemporaryCatalog();
+        temp.Publish(OfficialCatalog.Baseline.Version + 1, OfficialCatalogFormatTests.Read("products"),
+            OfficialCatalogFormatTests.Read("recognition-rules"));
+        File.WriteAllText(temp.Manifest, File.ReadAllText(temp.Manifest).Replace("Demo GmbH", "New GmbH"));
+        Assert.AreEqual(DeviceType.Switch, temp.Store.Snapshot().Products[new("New GmbH", "001")]);
+    }
+
+    [TestMethod]
+    public void InvalidFilesNeverReplaceTheLastValidCatalog()
     {
         using var temp = new TemporaryCatalog();
         var products = OfficialCatalogFormatTests.Read("products");
         var rules = OfficialCatalogFormatTests.Read("recognition-rules");
         File.WriteAllText(temp.Manifest, "{");
         Assert.AreSame(OfficialCatalog.Baseline, temp.Store.Snapshot());
-        temp.Publish(3, products, rules);
+        temp.Publish(OfficialCatalog.Baseline.Version + 1, products, rules);
         var good = temp.Store.Snapshot();
-        Assert.AreEqual(3, good.Version);
-        temp.Publish(4, products, rules);
+        Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, good.Version);
+        temp.Publish(OfficialCatalog.Baseline.Version + 2, products, rules);
         File.Delete(temp.Products);
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(4, products, rules);
+        temp.Publish(OfficialCatalog.Baseline.Version + 2, products, rules);
         File.AppendAllText(temp.Rules, " ");
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(4, products, rules.Replace("DimmingActuator", "Unknown"));
+        temp.Publish(OfficialCatalog.Baseline.Version + 2, products, rules.Replace("DimmingActuator", "Unknown"));
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(4, products.Replace("Switch", "Unknown"), rules);
+        temp.Publish(OfficialCatalog.Baseline.Version + 2, products.Replace("Switch", "Unknown"), rules);
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(4, products, rules);
+        temp.Publish(OfficialCatalog.Baseline.Version + 2, products, rules);
         File.WriteAllText(temp.Manifest, File.ReadAllText(temp.Manifest).Replace("\"count\":4", "\"count\":9"));
         Assert.AreSame(good, temp.Store.Snapshot());
         temp.Publish(1, products, rules);
@@ -138,7 +176,7 @@ public sealed partial class EtsProjectReaderTests
         async Task<DeviceTypeResolution> Suggest() => (await service.SuggestAsync(id)).Single().Recommendation;
         var products = OfficialCatalogFormatTests.Read("products");
         var rules = OfficialCatalogFormatTests.Read("recognition-rules");
-        remote.Publish(3, products, rules);
+        remote.Publish(OfficialCatalog.Baseline.Version + 1, products, rules);
         await updates.CheckAsync(true);
         var original = await Suggest();
         Assert.AreEqual(DeviceTypeSource.OfficialCatalog, original.Source);
@@ -151,15 +189,15 @@ public sealed partial class EtsProjectReaderTests
         personal.Apply([new(entry, entry with { Type = null })]);
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, (await Suggest()).Status);
         personal.Delete(personal.Read().Single());
-        const string empty = """{"schemaVersion":2,"products":[]}""";
-        remote.Publish(4, empty, rules);
+        const string empty = """{"schemaVersion":4,"products":[]}""";
+        remote.Publish(OfficialCatalog.Baseline.Version + 2, empty, rules);
         await updates.CheckAsync(true);
-        remote.Publish(5, empty, rules.Replace("Dimmaktor", "Testwippe"));
+        remote.Publish(OfficialCatalog.Baseline.Version + 3, empty, rules.Replace("Dimmaktor", "Testwippe"));
         var progress = new BeforeFirstDevice(() =>
         {
             // The fake HTTP handler returns completed tasks before the first device is evaluated.
             updates.CheckAsync(true).GetAwaiter().GetResult();
-            Assert.AreEqual(5, temp.Store.Snapshot().Version);
+            Assert.AreEqual(OfficialCatalog.Baseline.Version + 3, temp.Store.Snapshot().Version);
         });
         var pending = (await service.SuggestAsync(id, progress: progress)).Single().Recommendation;
         Assert.AreEqual(DeviceTypeStatus.NoMatch, pending.Status);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SHES products v2",
+  "title": "SHES products v4",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2
+      "const": 4
     },
     "products": {
       "type": "array",
@@ -18,15 +18,11 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "manufacturerName",
+          "manufacturerId",
           "orderNumber",
           "deviceType"
         ],
         "properties": {
-          "manufacturerName": {
-            "type": "string",
-            "pattern": "\\S"
-          },
           "orderNumber": {
             "type": "string",
             "pattern": "\\S"
@@ -58,6 +54,10 @@
               "LedController",
               "SmokeAlarm"
             ]
+          },
+          "manufacturerId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
           }
         }
       }

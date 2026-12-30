@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "knx.dimming",
+      "deviceType": "DimmingActuator",
+      "specificity": "specific",
+      "keywords": [
+        "Dimmaktor",
+        "Dimm-Aktor",
+        "dimming actuator"
+      ]
+    },
+    {
+      "id": "knx.actuator",
+      "deviceType": "OtherActor",
+      "specificity": "general",
+      "keywords": [
+        "Aktor",
+        "actuator"
+      ]
+    }
+  ]
+}

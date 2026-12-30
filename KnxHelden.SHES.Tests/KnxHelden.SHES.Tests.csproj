@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../KnxHelden.SHES.Services/Knx/Catalog/Baseline.props" />
+  <Import Project="../KnxHelden.SHES.Services/Knx/Baseline.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
@@ -34,7 +34,7 @@
     <Compile Include="../KnxHelden.SHES.Services/Knx/OfficialCatalog.cs" Link="Adapters/OfficialCatalog.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/CatalogUpdateService.cs" Link="Adapters/CatalogUpdateService.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/ProductSuggestionService.cs" Link="Adapters/ProductSuggestionService.cs" />
-    <None Include="../docs/catalog/v1/*.json;../docs/catalog/v2/*.json" Link="Catalog/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="CatalogFixtures/*.json" Link="Catalog/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxRevision.cs" Link="Adapters/KnxRevision.cs" />
     <Compile Include="../KnxHelden.SHES.Services/Knx/KnxReimport.cs" Link="Adapters/KnxReimport.cs" />
   </ItemGroup>

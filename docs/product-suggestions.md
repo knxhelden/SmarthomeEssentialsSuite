@@ -16,7 +16,7 @@ Idempotency-Key: 4ee14c198dc2f2962739849cae47315d
 {"manufacturerName":"Beispiel GmbH","orderNumber":"001.A /#-2","deviceType":"SwitchingActuator"}
 ```
 
-Der Server prüft die Struktur anhand von `properties.products.items` im [Produktschema v2](v2/products.schema.json). Alle drei Felder sind Pflichtfelder vom Typ String. Zusätzliche, doppelte, falsch geschriebene oder leere Felder sind ungültig. Auch `manufacturerId` und `schemaVersion` sind im Request unzulässig.
+Der Server prüft das separate Vorschlagsformat. Alle drei Felder sind Pflichtfelder vom Typ String. Zusätzliche, doppelte, falsch geschriebene oder leere Felder sind ungültig. Auch `manufacturerId` und `schemaVersion` sind im Request unzulässig.
 
 | Feld | Normalisierung und Prüfung |
 | --- | --- |

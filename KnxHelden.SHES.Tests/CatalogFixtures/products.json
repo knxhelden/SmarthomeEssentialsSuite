@@ -1,23 +1,23 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "products": [
     {
-      "manufacturerName": "Demo GmbH",
+      "manufacturerId": "demo",
       "orderNumber": "001",
       "deviceType": "Switch"
     },
     {
-      "manufacturerName": "Demo GmbH",
+      "manufacturerId": "demo",
       "orderNumber": "1",
       "deviceType": "BinaryInput"
     },
     {
-      "manufacturerName": "Demo GmbH",
+      "manufacturerId": "demo",
       "orderNumber": "2104 xx",
       "deviceType": "OtherSensor"
     },
     {
-      "manufacturerName": "Test AG",
+      "manufacturerId": "test",
       "orderNumber": "001",
       "deviceType": "SmokeAlarm"
     }
