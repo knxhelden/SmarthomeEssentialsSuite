@@ -9,13 +9,14 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data;
-using KnxHelden.SHES.Models.Enumerations;
 using Microsoft.EntityFrameworkCore;
 
 namespace KnxHelden.SHES.Services.Knx;
 
 public sealed class ProductSuggestionService
 {
+    internal const string EndpointPath = "/api/v2/product-suggestions.php";
+
     // Set the production HTTPS endpoint only once #63 is deployed and verified.
     private static readonly Uri? ProductionEndpoint = null;
     private static readonly HttpClient Client = new(new HttpClientHandler
@@ -36,8 +37,10 @@ public sealed class ProductSuggestionService
     internal ProductSuggestionService(DbContextOptions<ShesDbContext> options, Uri? endpoint,
         HttpClient http, TimeProvider clock)
     {
-        if (endpoint != null && (!endpoint.IsAbsoluteUri || endpoint.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("HTTPS required.", nameof(endpoint));
+        if (endpoint != null && (!endpoint.IsAbsoluteUri || endpoint.Scheme != Uri.UriSchemeHttps ||
+            endpoint.AbsolutePath != EndpointPath || endpoint.Query.Length != 0 ||
+            endpoint.Fragment.Length != 0 || endpoint.UserInfo.Length != 0))
+            throw new ArgumentException("Expected the HTTPS product suggestion v2 endpoint.", nameof(endpoint));
         this.options = options;
         this.endpoint = endpoint;
         this.http = http;
@@ -94,15 +97,8 @@ public sealed class ProductSuggestionService
         {
             if (active != null || queue.Next(clock.GetUtcNow().ToUnixTimeSeconds()) is not { } next) return false;
             item = next;
-            var key = ProductKey.Create(item.ManufacturerName, item.OrderNumber);
-            var type = (DeviceType)item.Type;
-            if (key == null || type == DeviceType.Unknown || !Enum.IsDefined(type))
-            {
-                queue.Complete(item.RequestId);
-                return true;
-            }
             active = cancellation;
-            send = PostAsync(key, type, item.RequestId, cancellation.Token);
+            send = PostAsync(item, cancellation.Token);
         }
 
         try
@@ -130,19 +126,19 @@ public sealed class ProductSuggestionService
         }
     }
 
-    private async Task<HttpStatusCode> PostAsync(ProductKey key, DeviceType type, string requestId, CancellationToken token)
+    private async Task<HttpStatusCode> PostAsync(ProductSuggestionQueue.Pending item, CancellationToken token)
     {
         var json = JsonSerializer.Serialize(new
         {
-            manufacturerName = key.ManufacturerName,
-            orderNumber = key.OrderNumber,
-            deviceType = type.ToString()
+            manufacturerName = item.ManufacturerName,
+            orderNumber = item.OrderNumber,
+            deviceType = item.DeviceType.ToString()
         });
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
-        request.Headers.Add("Idempotency-Key", requestId);
+        request.Headers.Add("Idempotency-Key", item.RequestId);
         using var response = await http.SendAsync(request, token).ConfigureAwait(false);
         return response.StatusCode;
     }

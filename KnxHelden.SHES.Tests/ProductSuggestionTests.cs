@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Models.Entities;
 using KnxHelden.SHES.Models.Enumerations;
 using KnxHelden.SHES.Services.Knx;
 using Microsoft.Data.Sqlite;
@@ -18,7 +19,7 @@ namespace KnxHelden.SHES.Tests;
 [TestClass]
 public sealed class ProductSuggestionTests
 {
-    private static readonly Uri Endpoint = new("https://example.invalid/suggestions");
+    private static readonly Uri Endpoint = new("https://example.invalid/api/v2/product-suggestions.php");
     private static readonly CatalogEntry Entry = new("Demo GmbH", "001", DeviceType.SwitchingActuator);
 
     private sealed class Clock : TimeProvider
@@ -38,7 +39,14 @@ public sealed class ProductSuggestionTests
             Assert.AreEqual(HttpMethod.Post, request.Method);
             Assert.AreEqual(Endpoint, request.RequestUri);
             Assert.AreEqual("application/json", request.Content!.Headers.ContentType!.MediaType);
-            Requests.Add((request.Headers.GetValues("Idempotency-Key").Single(), await request.Content.ReadAsStringAsync(token)));
+            Assert.AreEqual("utf-8", request.Content.Headers.ContentType.CharSet);
+            var key = request.Headers.GetValues("Idempotency-Key").Single();
+            Assert.MatchesRegex("^[a-f0-9]{32}$", key);
+            var json = await request.Content.ReadAsStringAsync(token);
+            using var doc = JsonDocument.Parse(json);
+            CollectionAssert.AreEquivalent(new[] { "manufacturerName", "orderNumber", "deviceType" },
+                doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray());
+            Requests.Add((key, json));
             if (Wait) await Task.Delay(Timeout.Infinite, token);
             return new HttpResponseMessage(Status ?? throw new HttpRequestException());
         }
@@ -82,7 +90,7 @@ public sealed class ProductSuggestionTests
         Assert.AreEqual("001", fields.GetProperty("orderNumber").GetString());
         Assert.AreEqual("DimmingActuator", fields.GetProperty("deviceType").GetString());
         Assert.ThrowsExactly<ArgumentException>(() => new ProductSuggestionService(options,
-            new Uri("http://example.invalid/"), http, TimeProvider.System));
+            new Uri("http://example.invalid/api/v2/product-suggestions.php"), http, TimeProvider.System));
     }
 
     [TestMethod]
@@ -156,6 +164,88 @@ public sealed class ProductSuggestionTests
             Assert.IsFalse(Restart().Enabled);
         }
         finally { folder.Delete(true); }
+    }
+
+    [TestMethod]
+    public async Task OnlyVerifiedV2PathIsAllowedAndMissingEndpointNeverFallsBack()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        new PersonalCatalog(db).Apply([new(null, Entry)]);
+        var server = new Server { Status = HttpStatusCode.NotFound };
+        using var http = new HttpClient(server);
+        var options = Options(db);
+        Assert.IsFalse(new ProductSuggestionService(options).Available);
+        foreach (var url in new[] { "https://example.invalid/api/v1/product-suggestions.php",
+            Endpoint + "?project=private", "https://user@example.invalid/api/v2/product-suggestions.php" })
+            Assert.ThrowsExactly<ArgumentException>(() => new ProductSuggestionService(options, new Uri(url), http, TimeProvider.System));
+        var clock = new Clock();
+        var service = new ProductSuggestionService(options, Endpoint, http, clock);
+        Assert.IsFalse(await service.SendNextAsync());
+        Assert.HasCount(1, server.Requests);
+        clock.Now = clock.Now.AddSeconds(30);
+        server.Status = HttpStatusCode.OK;
+        Assert.IsTrue(await service.SendNextAsync());
+        Assert.AreEqual(server.Requests[0], server.Requests[1]);
+    }
+
+    [TestMethod]
+    public async Task AmbiguousOwnerRemainsPendingAndTechnicalReferencesNeverLeaveTheQueue()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var owner = new Manufacturer { Name = "Example   GmbH", Aliases = ["Example"], KnxRefId = "M-1234" };
+        db.Add(owner);
+        await db.SaveChangesAsync();
+        var catalog = new PersonalCatalog(db);
+        catalog.Apply([new(null, Entry with { ManufacturerName = "example", OrderNumber = "001.A /#-2" }),
+            new(null, Entry with { OrderNumber = owner.Id.ToString() }),
+            new(null, Entry with { OrderNumber = "M-1234_H-1_P-001" }),
+            new(null, Entry with { OrderNumber = "P-0001-0_DI-1" }), new(null, Entry)]);
+        var other = new Manufacturer { Name = "Other", Aliases = ["example gmbh"] };
+        db.Add(other);
+        await db.SaveChangesAsync();
+        var server = new Server();
+        using var http = new HttpClient(server);
+        var service = new ProductSuggestionService(Options(db), Endpoint, http, TimeProvider.System);
+        Assert.IsTrue(await service.SendNextAsync());
+        Assert.IsFalse(await service.SendNextAsync());
+        Assert.Contains("Demo GmbH", server.Requests.Single().Json);
+        other.Aliases.Clear();
+        await db.SaveChangesAsync();
+        Assert.IsTrue(await service.SendNextAsync());
+        Assert.IsFalse(await service.SendNextAsync());
+        Assert.HasCount(2, server.Requests);
+        using var payload = JsonDocument.Parse(server.Requests.Last().Json);
+        Assert.AreEqual("Example GmbH", payload.RootElement.GetProperty("manufacturerName").GetString());
+        Assert.AreEqual("001.A /#-2", payload.RootElement.GetProperty("orderNumber").GetString());
+        Assert.DoesNotContain("M-1234", server.Requests.Last().Json);
+        Assert.DoesNotContain(owner.Id.ToString(), server.Requests.Last().Json);
+    }
+
+    [TestMethod]
+    public async Task UpgradeAndRenameRotatePendingKeysAndIgnoreLateAcknowledgements()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync("20261230103524_LocalProductOwners");
+        new PersonalCatalog(db).Apply([new(null, Entry)]);
+        var queue = new ProductSuggestionQueue(db);
+        var original = queue.Next(0)!;
+        await db.Database.MigrateAsync();
+        Assert.AreNotEqual(original.RequestId, queue.Next(0)!.RequestId);
+        var server = new Server { Status = HttpStatusCode.ServiceUnavailable };
+        using var http = new HttpClient(server);
+        var service = new ProductSuggestionService(Options(db), Endpoint, http, TimeProvider.System);
+        Assert.IsFalse(await service.SendNextAsync());
+        var previous = server.Requests.Single();
+        await db.Manufacturers.Where(m => m.Name == Entry.ManufacturerName)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Name, "Renamed"));
+        queue.Complete(previous.Key);
+        server.Status = HttpStatusCode.OK;
+        Assert.IsTrue(await service.SendNextAsync());
+        Assert.AreNotEqual(previous.Key, server.Requests.Last().Key);
+        Assert.Contains("Renamed", server.Requests.Last().Json);
+        Assert.IsFalse(await service.SendNextAsync());
     }
 
     [TestMethod]
