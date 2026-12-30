@@ -20,7 +20,8 @@ internal sealed class TemporaryCatalog : IDisposable
     public CatalogStore Store { get; }
     public string Products => Path.Combine(root.FullName, "v1", "products.json");
     public string Rules => Path.Combine(root.FullName, "v1", "recognition-rules.json");
-    public string Manifest => Path.Combine(root.FullName, "v1", "manufacturers.json");
+    public string Manifest => Path.Combine(root.FullName, "v1", "manifest.json");
+    public string Manufacturers => Path.Combine(root.FullName, "v1", "manufacturers.json");
 
     public TemporaryCatalog()
     {
@@ -39,21 +40,36 @@ internal sealed class TemporaryCatalog : IDisposable
             url = "https://shes.knx-helden.de/catalog/v1/" + Path.GetFileName(path),
             sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
         };
-        File.WriteAllText(Manifest, JsonSerializer.Serialize(new
+        File.WriteAllText(Manufacturers, JsonSerializer.Serialize(new
         {
-            schemaVersion = 3,
+            schemaVersion = 1,
             manufacturers = (useBaselineManufacturers ? OfficialCatalog.Baseline.Manufacturers : new CatalogManufacturer[]
             {
                 new("demo", "Demo GmbH", ["Demo"]), new("test", "Test AG", []), new("standalone", "Standalone AG", [])
-            }).Select(m => new { id = m.Id, name = m.Name, aliases = m.Aliases }),
+            }).Select(m => new { id = m.Id, name = m.Name, aliases = m.Aliases })
+        }));
+        File.WriteAllText(Manifest, JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
             catalogVersion = version,
             publishedAt = DateTimeOffset.UtcNow,
             files = new System.Collections.Generic.Dictionary<string, object>
             {
+                ["manufacturers.json"] = Metadata(Manufacturers, "manufacturers"),
                 ["products.json"] = Metadata(Products, "products"),
                 ["recognition-rules.json"] = Metadata(Rules, "rules")
             }
         }));
+    }
+
+    public void ReplaceManufacturers(string json)
+    {
+        File.WriteAllText(Manufacturers, json);
+        var manifest = JsonNode.Parse(File.ReadAllText(Manifest))!;
+        var file = manifest["files"]!["manufacturers.json"]!;
+        file["count"] = JsonNode.Parse(json)!["manufacturers"]!.AsArray().Count;
+        file["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Manufacturers)));
+        File.WriteAllText(Manifest, manifest.ToJsonString());
     }
 
     public void Dispose() => root.Delete(true);
@@ -68,7 +84,7 @@ public sealed class OfflineCatalogTests
         using var temp = new TemporaryCatalog();
         var catalog = temp.Store.Snapshot();
         Assert.AreSame(OfficialCatalog.Baseline, catalog);
-        Assert.AreEqual(7, catalog.Version);
+        Assert.AreEqual(8, catalog.Version);
         Assert.AreEqual(20, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.Specific));
         Assert.AreEqual(3, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.General));
         Assert.AreEqual(96, catalog.Rules.Sum(r => r.Keywords.Count));
@@ -98,9 +114,9 @@ public sealed class OfflineCatalogTests
         using var temp = new TemporaryCatalog();
         temp.Publish(OfficialCatalog.Baseline.Version + 1, OfficialCatalogFormatTests.Read("products"),
             OfficialCatalogFormatTests.Read("recognition-rules"));
-        var manifest = JsonNode.Parse(File.ReadAllText(temp.Manifest))!;
-        manifest["manufacturers"] = JsonSerializer.SerializeToNode(names.Select((name, i) => new { id = new[] { "demo", "test", "third" }[i], name, aliases = Array.Empty<string>() }));
-        File.WriteAllText(temp.Manifest, manifest.ToJsonString());
+        var data = JsonNode.Parse(File.ReadAllText(temp.Manufacturers))!;
+        data["manufacturers"] = JsonSerializer.SerializeToNode(names.Select((name, i) => new { id = new[] { "demo", "test", "third" }[i], name, aliases = Array.Empty<string>() }));
+        temp.ReplaceManufacturers(data.ToJsonString());
         Assert.AreSame(OfficialCatalog.Baseline, temp.Store.Snapshot());
     }
 
@@ -110,7 +126,7 @@ public sealed class OfflineCatalogTests
         using var temp = new TemporaryCatalog();
         temp.Publish(OfficialCatalog.Baseline.Version + 1, OfficialCatalogFormatTests.Read("products"),
             OfficialCatalogFormatTests.Read("recognition-rules"));
-        File.WriteAllText(temp.Manifest, File.ReadAllText(temp.Manifest).Replace("Demo GmbH", "New GmbH"));
+        temp.ReplaceManufacturers(File.ReadAllText(temp.Manufacturers).Replace("Demo GmbH", "New GmbH"));
         Assert.AreEqual(DeviceType.Switch, temp.Store.Snapshot().Products[new("New GmbH", "001")]);
     }
 

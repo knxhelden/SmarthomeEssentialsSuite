@@ -2,15 +2,16 @@
 
 Die App verwendet [catalog/v1](catalog/v1) als eingebettete Basis und lädt neuere Ausgaben unter https://shes.knx-helden.de/catalog/v1/ nach.
 
-- [manufacturers.json](catalog/v1/manufacturers.json) enthält je Hersteller ein eigenes, stabiles Kürzel (id), den Namen (name) und alternative Schreibweisen (aliases). Die Datei dient zugleich als Manifest mit Ausgabestand, Veröffentlichungszeit, Dateiadressen, Anzahlen und SHA-256-Prüfsummen.
+- [manifest.json](catalog/v1/manifest.json) ist der Einstiegspunkt für Updates. Sie enthält Katalogversion, Veröffentlichungszeit und je Datendatei die Schemaversion, URL, Anzahl und SHA-256-Prüfsumme.
+- [manufacturers.json](catalog/v1/manufacturers.json) enthält je Hersteller ein eigenes, stabiles Kürzel (id), den Namen (name) und alternative Schreibweisen (aliases).
 - [products.json](catalog/v1/products.json) verbindet manufacturerId mit dem Kürzel und ordnet jeder Bestellnummer (orderNumber) genau einen Gerätetyp (deviceType) zu. Leerzeichen im Inneren, führende Nullen und Punkte bleiben erhalten. Die Punkte in Merten-Sammelnummern werden wörtlich verglichen. Konkrete Varianten brauchen eigene Einträge.
 - [recognition-rules.json](catalog/v1/recognition-rules.json) enthält die 23 Textregeln.
 
-Die Schemaversionen sind 3 für Hersteller, 4 für Produkte und 1 für Regeln. Kürzel beginnen mit einem Kleinbuchstaben und enthalten nur ASCII-Kleinbuchstaben, Ziffern und einzelne Bindestriche zwischen Wortteilen. Bei Umbenennungen das Kürzel beibehalten und den vorherigen Namen als Alias ergänzen. Namen und Aliasse müssen unabhängig von Großschreibung eindeutig bleiben. Der Projektimport kann weiterhin herstellerinterne Referenzen aus der Projektdatei auflösen. Das Mapping verwendet den aufgelösten Namen und die Bestellnummer.
+Die Schemaversionen sind 1 für Manifest und Hersteller, 4 für Produkte und 1 für Regeln. Kürzel beginnen mit einem Kleinbuchstaben und enthalten nur ASCII-Kleinbuchstaben, Ziffern und einzelne Bindestriche zwischen Wortteilen. Bei Umbenennungen das Kürzel beibehalten und den vorherigen Namen als Alias ergänzen. Namen und Aliasse müssen unabhängig von Großschreibung eindeutig bleiben. Der Projektimport kann weiterhin herstellerinterne Referenzen aus der Projektdatei auflösen. Das Mapping verwendet den aufgelösten Namen und die Bestellnummer.
 
-## Katalogausgabe 7
+## Katalogausgabe 8
 
-Die 15 ausgewählten Hersteller sind mit 3.832 Schlüsseln für 23 Gerätetypen vertreten. Die 1.943 Zuordnungen aus Ausgabe 6 sind erhalten. Die Zählung umfasst Farbvarianten und Sammelnummern, die in ETS als eigene Bestellnummern vorkommen. Ein Schlüssel entspricht daher nicht zwingend einem eigenständigen Modell.
+Die 15 ausgewählten Hersteller sind mit 3.832 Schlüsseln für 23 Gerätetypen vertreten. Der Datenbestand entspricht Ausgabe 7. Ab Ausgabe 8 sind Manifest und Hersteller getrennt. Die Zählung umfasst Farbvarianten und Sammelnummern, die in ETS als eigene Bestellnummern vorkommen. Ein Schlüssel entspricht daher nicht zwingend einem eigenständigen Modell.
 
 | Hersteller | Schlüssel | Ausgewertete Herstellerquellen |
 | --- | ---: | --- |
@@ -38,9 +39,9 @@ Von 3.154 Schlüsseln der 15 Hersteller im lokalen ETS-Bestand sind 2.601 zugeor
 
 ## Ausgabe veröffentlichen
 
-1. Daten bearbeiten und mit LF-Zeilenenden ohne BOM speichern. Für geänderte Produkt- oder Regeldateien count und sha256 aktualisieren. Die Prüfsummen liefert PowerShell mit `Get-FileHash docs/catalog/v1/*.json -Algorithm SHA256`.
-2. Auch bei reinen Herstelleränderungen catalogVersion erhöhen und publishedAt mit Zeitzone aktualisieren. Die App lädt die beiden weiteren Dateien nur bei einer höheren Version.
+1. Daten bearbeiten und mit LF-Zeilenenden ohne BOM speichern. Für geänderte Datendateien im Manifest count und sha256 aktualisieren. Die Prüfsummen liefert PowerShell mit `Get-FileHash docs/catalog/v1/*.json -Algorithm SHA256`.
+2. Auch bei reinen Herstelleränderungen catalogVersion erhöhen und publishedAt mit Zeitzone aktualisieren. Die App lädt die drei Datendateien nur bei einer höheren Version.
 3. Mit `dotnet test KnxHelden.SHES.Tests -m:1` prüfen. Bei einer neuen eingebetteten Ausgabe die erwarteten Bestandszahlen und die erwartete Basisversion anpassen.
-4. Produkte und Regeln unverändert hochladen, danach manufacturers.json. Bei ungültigen Referenzen oder abweichenden Prüfsummen bleibt die vorige Ausgabe aktiv. Ältere App-Versionen verwenden weiterhin den bisherigen Endpunkt /catalog/manifest.json.
+4. Zuerst manufacturers.json, products.json und recognition-rules.json unverändert hochladen, zuletzt manifest.json. Bei ungültigen Referenzen oder abweichenden Prüfsummen bleibt die vorige Ausgabe aktiv. App-Versionen, die das Manifest in manufacturers.json erwarten, benötigen für weitere Online-Updates die neue App-Version.
 
 Die [Schnittstelle für Produktvorschläge](product-suggestions.md) ist separat dokumentiert.

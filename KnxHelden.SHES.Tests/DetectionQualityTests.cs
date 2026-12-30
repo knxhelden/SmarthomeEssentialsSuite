@@ -108,7 +108,8 @@ public sealed partial class EtsProjectReaderTests
         }
         else
         {
-            File.Copy(Path.Combine(directory, "v1", "manufacturers.json"), catalog.Manifest);
+            File.Copy(Path.Combine(directory, "v1", "manifest.json"), catalog.Manifest);
+            File.Copy(Path.Combine(directory, "v1", "manufacturers.json"), catalog.Manufacturers);
             File.Copy(Path.Combine(directory, "v1", "products.json"), catalog.Products);
             File.Copy(Path.Combine(directory, "v1", "recognition-rules.json"), catalog.Rules);
         }

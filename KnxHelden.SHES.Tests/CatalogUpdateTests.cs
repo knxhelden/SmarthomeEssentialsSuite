@@ -21,7 +21,8 @@ internal sealed class CatalogServer(TemporaryCatalog source) : HttpMessageHandle
         if (Fault == "tls") throw new HttpRequestException(HttpRequestError.SecureConnectionError);
         var path = request.RequestUri!.AbsoluteUri switch
         {
-            OfficialCatalog.BaseUrl + "manufacturers.json" => source.Manifest,
+            OfficialCatalog.BaseUrl + "manifest.json" => source.Manifest,
+            OfficialCatalog.BaseUrl + "manufacturers.json" => source.Manufacturers,
             OfficialCatalog.BaseUrl + "products.json" => source.Products,
             OfficialCatalog.BaseUrl + "recognition-rules.json" => source.Rules,
             _ => throw new AssertFailedException(request.RequestUri.ToString())
@@ -67,7 +68,7 @@ public sealed class CatalogUpdateTests
         var check = service.CheckAsync(false, cancellation.Token);
         Assert.IsTrue(service.IsChecking);
         await service.CheckAsync(true);
-        Assert.AreEqual(3, server.Requests);
+        Assert.AreEqual(4, server.Requests);
         service.SetAutomatic(false);
         cancellation.Cancel();
         await check;
@@ -111,27 +112,27 @@ public sealed class CatalogUpdateTests
         Assert.AreEqual(0, server.Requests);
         Publish(remote, OfficialCatalog.Baseline.Version + 1);
         await Restart().CheckAsync(true);
-        Assert.AreEqual(3, server.Requests);
+        Assert.AreEqual(4, server.Requests);
         Assert.AreEqual(CatalogUpdateResult.Updated, Restart().State.Result);
         Assert.IsFalse(Restart().State.Automatic);
         await Restart().CheckAsync(true);
-        Assert.AreEqual(4, server.Requests);
+        Assert.AreEqual(5, server.Requests);
         Assert.AreEqual(CatalogUpdateResult.Current, Restart().State.Result);
         Restart().SetAutomatic(true);
         clock.Now = clock.Now.AddHours(23);
         await Restart().CheckAsync(false);
-        Assert.AreEqual(4, server.Requests);
+        Assert.AreEqual(5, server.Requests);
         clock.Now = clock.Now.AddHours(1);
         server.Fault = "tls";
         await Restart().CheckAsync(false);
         await Restart().CheckAsync(false);
-        Assert.AreEqual(5, server.Requests);
+        Assert.AreEqual(6, server.Requests);
         Assert.AreEqual(clock.Now, Restart().State.LastCheck);
         Assert.AreEqual(CatalogUpdateResult.CertificateError, Restart().State.Result);
         server.Fault = null;
         Publish(remote, 1);
         await Restart().CheckAsync(true);
-        Assert.AreEqual(6, server.Requests);
+        Assert.AreEqual(7, server.Requests);
         Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, local.Store.Snapshot().Version);
     }
 
@@ -139,6 +140,7 @@ public sealed class CatalogUpdateTests
     [DataRow("disconnect", CatalogUpdateResult.NetworkError)]
     [DataRow("missing", CatalogUpdateResult.NetworkError)]
     [DataRow("tls", CatalogUpdateResult.CertificateError)]
+    [DataRow("manufacturerChecksum", CatalogUpdateResult.InvalidCatalog)]
     [DataRow("checksum", CatalogUpdateResult.InvalidCatalog)]
     [DataRow("count", CatalogUpdateResult.InvalidCatalog)]
     [DataRow("url", CatalogUpdateResult.InvalidCatalog)]
@@ -163,6 +165,7 @@ public sealed class CatalogUpdateTests
         {
             case "manifest": File.WriteAllText(remote.Manifest, "{"); break;
             case "missing": File.Delete(remote.Rules); break;
+            case "manufacturerChecksum": File.AppendAllText(remote.Manufacturers, " "); break;
             case "checksum": File.AppendAllText(remote.Products, " "); break;
             case "rules": remote.Publish(OfficialCatalog.Baseline.Version + 2, File.ReadAllText(remote.Products),
                 File.ReadAllText(remote.Rules).Replace("DimmingActuator", "Unknown")); break;
@@ -175,7 +178,7 @@ public sealed class CatalogUpdateTests
                 break;
         }
         await service.CheckAsync(true);
-        if (fault == "url") Assert.AreEqual(4, server.Requests);
+        if (fault == "url") Assert.AreEqual(5, server.Requests);
         Assert.AreEqual(expected, service.State.Result);
         Assert.AreSame(before, local.Store.Snapshot());
         Assert.AreEqual(OfficialCatalog.Baseline.Version + 1, new CatalogStore(local.Store.Root).Snapshot().Version);

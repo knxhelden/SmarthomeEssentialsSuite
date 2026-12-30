@@ -21,7 +21,8 @@ public sealed class OfficialCatalog
 {
     internal const string BaseUrl = "https://shes.knx-helden.de/catalog/v1/";
     internal sealed record FileInfo(int SchemaVersion, int Count, string Url, string Sha256);
-    internal sealed record Manifest(int SchemaVersion, CatalogManufacturer[] Manufacturers, int CatalogVersion, DateTimeOffset PublishedAt, Dictionary<string, FileInfo> Files);
+    internal sealed record ManufacturerFile(int SchemaVersion, CatalogManufacturer[] Manufacturers);
+    internal sealed record Manifest(int SchemaVersion, int CatalogVersion, DateTimeOffset PublishedAt, Dictionary<string, FileInfo> Files);
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -101,21 +102,9 @@ public sealed class OfficialCatalog
     internal static Manifest ParseManifest(byte[] bytes)
     {
         var manifest = JsonSerializer.Deserialize<Manifest>(bytes, Options);
-        if (manifest == null || manifest.SchemaVersion != 3 || manifest.CatalogVersion < 1 || manifest.Files.Count != 2 || manifest.PublishedAt == default)
+        if (manifest == null || manifest.SchemaVersion != 1 || manifest.CatalogVersion < 1 || manifest.PublishedAt == default)
             throw new JsonException("Invalid catalog manifest.");
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var manufacturer in manifest.Manufacturers)
-        {
-            if (manufacturer == null || !OfficialCatalogFormat.ValidManufacturerId(manufacturer.Id) || !ids.Add(manufacturer.Id))
-                throw new JsonException("Invalid or duplicate manufacturer ID.");
-            foreach (var name in manufacturer.Aliases.Prepend(manufacturer.Name))
-                if (string.IsNullOrWhiteSpace(name) || name != ManufacturerDirectory.Normalize(name)
-                    || Guid.TryParse(name, out _) || !names.Add(name))
-                    throw new JsonException("Invalid or duplicate manufacturer name or alias.");
-        }
-
-        foreach (var name in new[] { "products.json", "recognition-rules.json" })
+        foreach (var name in new[] { "manufacturers.json", "products.json", "recognition-rules.json" })
         {
             if (!manifest.Files.TryGetValue(name, out var file) || file == null || file.SchemaVersion != (name == "products.json" ? 4 : 1) ||
                 file.Url != BaseUrl + name || file.Count < 0 ||
@@ -125,11 +114,31 @@ public sealed class OfficialCatalog
         return manifest;
     }
 
+    private static CatalogManufacturer[] ReadManufacturers(string json, int count)
+    {
+        var data = JsonSerializer.Deserialize<ManufacturerFile>(json, Options);
+        if (data == null || data.SchemaVersion != 1 || data.Manufacturers.Length != count)
+            throw new JsonException("Invalid manufacturer file.");
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var manufacturer in data.Manufacturers)
+        {
+            if (manufacturer == null || !OfficialCatalogFormat.ValidManufacturerId(manufacturer.Id) || !ids.Add(manufacturer.Id))
+                throw new JsonException("Invalid or duplicate manufacturer ID.");
+            foreach (var name in manufacturer.Aliases.Prepend(manufacturer.Name))
+                if (string.IsNullOrWhiteSpace(name) || name != ManufacturerDirectory.Normalize(name)
+                    || Guid.TryParse(name, out _) || !names.Add(name))
+                    throw new JsonException("Invalid or duplicate manufacturer name or alias.");
+        }
+
+        return data.Manufacturers;
+    }
+
     internal static OfficialCatalog? TryLoad(Func<string, byte[]> read, int currentVersion)
     {
         try
         {
-            var manifest = ParseManifest(read("manufacturers.json"));
+            var manifest = ParseManifest(read("manifest.json"));
             if (manifest.CatalogVersion <= currentVersion) return null;
 
             string ReadFile(string name, out int count)
@@ -142,11 +151,12 @@ public sealed class OfficialCatalog
                 return new UTF8Encoding(false, true).GetString(bytes);
             }
 
+            var manufacturers = ReadManufacturers(ReadFile("manufacturers.json", out var manufacturerCount), manufacturerCount);
             var products = OfficialCatalogFormat.ReadProducts(ReadFile("products.json", out var productCount));
             var rules = OfficialCatalogFormat.ReadRules(ReadFile("recognition-rules.json", out var ruleCount));
             if (productCount != products.Count || ruleCount != rules.Count || ruleCount == 0)
                 throw new JsonException("Invalid catalog counts.");
-            return new OfficialCatalog(manifest.CatalogVersion, manifest.Manufacturers, products, rules);
+            return new OfficialCatalog(manifest.CatalogVersion, manufacturers, products, rules);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
             or DecoderFallbackException or InvalidDataException)
@@ -167,7 +177,7 @@ internal sealed class CatalogStore(string directory)
     private static OfficialCatalog? Read(string root, int currentVersion)
     {
         var data = Path.Combine(root, "v1");
-        return File.Exists(Path.Combine(data, "manufacturers.json"))
+        return File.Exists(Path.Combine(data, "manifest.json"))
             ? OfficialCatalog.TryLoad(name => File.ReadAllBytes(Path.Combine(data, name)), currentVersion) : null;
     }
 
@@ -188,11 +198,12 @@ internal sealed class CatalogStore(string directory)
     }
 
     // The manifest is the commit point. Never write into the active slot.
-    internal bool Install(byte[] manifest, byte[] products, byte[] rules)
+    internal bool Install(byte[] manifest, byte[] manufacturers, byte[] products, byte[] rules)
     {
         var candidate = OfficialCatalog.TryLoad(name => name switch
         {
-            "manufacturers.json" => manifest,
+            "manifest.json" => manifest,
+            "manufacturers.json" => manufacturers,
             "products.json" => products,
             "recognition-rules.json" => rules,
             _ => throw new InvalidDataException()
@@ -204,9 +215,10 @@ internal sealed class CatalogStore(string directory)
             var slot = activeSlot == "online-a" ? "online-b" : "online-a";
             var root = Path.Combine(directory, slot);
             var data = Directory.CreateDirectory(Path.Combine(root, "v1"));
+            File.WriteAllBytes(Path.Combine(data.FullName, "manufacturers.json"), manufacturers);
             File.WriteAllBytes(Path.Combine(data.FullName, "products.json"), products);
             File.WriteAllBytes(Path.Combine(data.FullName, "recognition-rules.json"), rules);
-            AtomicWrite(Path.Combine(data.FullName, "manufacturers.json"), manifest);
+            AtomicWrite(Path.Combine(data.FullName, "manifest.json"), manifest);
             activeSlot = slot;
             active = candidate;
             return true;
