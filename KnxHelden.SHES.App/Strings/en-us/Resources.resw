@@ -332,12 +332,12 @@
     <value>Add</value>
   </data>
   <data name="StructureView_ProjectTree_AddDialog.Title" xml:space="preserve">
-    <value>Add new project Item</value>
+    <value>Add items</value>
   </data>
-  <data name="StructureView_ProjectTree_AddDialog_Type.Header" xml:space="preserve">
+  <data name="StructureView_ProjectTree_AddDialog_TypeHeader.Text" xml:space="preserve">
     <value>Type</value>
   </data>
-  <data name="StructureView_ProjectTree_AddDialog_Name.Header" xml:space="preserve">
+  <data name="StructureView_ProjectTree_AddDialog_NameHeader.Text" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="StructureView_ProjectTree_AddDialog_Type.PlaceholderText" xml:space="preserve">
@@ -878,4 +878,9 @@
   <data name="Catalog_SharingHint.Text" xml:space="preserve"><value>When enabled, SHES automatically sends new and changed personal mappings to KNX Helden. Each suggestion contains only the manufacturer ID, order number and device type. KNX Helden reviews suggestions before adding them to the official catalog.</value></data>
   <data name="Catalog_SharingPending.Text" xml:space="preserve"><value>Submission is not available yet. If enabled, SHES queues suggestions locally and sends them automatically once the service is available. Turning this off clears pending suggestions.</value></data>
   <data name="Catalog_SharingError" xml:space="preserve"><value>Could not read or save this setting. Please reopen this section.</value></data>
+  <data name="StructureView_ProjectTree_AddDialog_Type.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Type</value></data>
+  <data name="StructureView_ProjectTree_AddDialog_Name.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="StructureView_ProjectTree_AddDialog_ActionHeader.Text" xml:space="preserve"><value>Action</value></data>
+  <data name="StructureView_ProjectTree_AddDialog_Insert.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add row</value></data>
+  <data name="StructureView_ProjectTree_AddDialog_Remove.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove row</value></data>
 </root>

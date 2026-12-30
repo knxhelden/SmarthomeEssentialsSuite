@@ -25,6 +25,32 @@ using System.Threading.Tasks;
 
 namespace KnxHelden.SHES.App.ComponentModels
 {
+    public sealed partial class ProjectItemRow : ObservableObject
+    {
+        public IReadOnlyList<ProjectItemTypeInfo> Types { get; }
+        public IReadOnlyList<KnxInstallation> Installations { get; }
+        private readonly ProjectItemTypeInfo functionOption;
+
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowInstallation))]
+        public partial ProjectItemTypeInfo? Type { get; set; }
+        [ObservableProperty]
+        public partial string Name { get; set; } = string.Empty;
+        [ObservableProperty]
+        public partial KnxInstallation? Installation { get; set; }
+        [ObservableProperty]
+        public partial bool CanRemove { get; set; }
+        public bool ShowInstallation => Type == functionOption && Installations.Count > 1;
+
+        public ProjectItemRow(IReadOnlyList<ProjectItemTypeInfo> types, IReadOnlyList<KnxInstallation> installations,
+            ProjectItemTypeInfo functionOption)
+        {
+            Types = types;
+            Installations = installations;
+            Installation = installations.FirstOrDefault();
+            this.functionOption = functionOption;
+        }
+    }
+
     public sealed class ProjectTreeComponentModel : ObservableRecipient
     {
         private readonly IProjectItemService _projectItemService;
@@ -71,36 +97,36 @@ namespace KnxHelden.SHES.App.ComponentModels
         }
 
         private readonly ProjectItemTypeInfo functionOption;
-        public IReadOnlyList<KnxInstallation> Installations { get; private set; } = [];
-        public KnxInstallation? Installation { get; set; }
-        public bool ShowInstallation => NewProjectItemType == functionOption && Installations.Count > 1;
+        private IReadOnlyList<KnxInstallation> installations = [];
+        public ObservableCollection<ProjectItemRow> Rows { get; } = [];
+        public bool CanRemove => Rows.Count > 1;
+        public bool CanAdd => Rows.Count > 0 && Rows.All(row => row.Type != null &&
+            !string.IsNullOrWhiteSpace(row.Name) && (row.Type != functionOption || row.Installation != null));
 
-        private ProjectItemTypeInfo? _newProjectItemType;
-        public ProjectItemTypeInfo? NewProjectItemType
+        private void InsertRow(int index)
         {
-            get => _newProjectItemType;
-            set
-            {
-                SetProperty(ref _newProjectItemType, value);
-                OnPropertyChanged(nameof(ShowInstallation));
-                OnPropertyChanged(nameof(this.NewProjectItemDialogHasErrors));
-            }
+            var row = new ProjectItemRow(RestrictedProjectItemInfos, installations, functionOption);
+            row.PropertyChanged += RowChanged;
+            Rows.Insert(index, row);
+            RowsChanged();
         }
 
-        private string _newProjectItemName = string.Empty;
-        public string NewProjectItemName
+        public void InsertAfter(ProjectItemRow row) => InsertRow(Rows.IndexOf(row) + 1);
+
+        public void RemoveRow(ProjectItemRow row)
         {
-            get => _newProjectItemName;
-            set
-            {
-                SetProperty(ref _newProjectItemName, value);
-                OnPropertyChanged(nameof(this.NewProjectItemDialogHasErrors));
-            }
+            row.PropertyChanged -= RowChanged;
+            Rows.Remove(row);
+            RowsChanged();
         }
 
-        public bool NewProjectItemDialogHasErrors
+        private void RowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) =>
+            OnPropertyChanged(nameof(CanAdd));
+
+        private void RowsChanged()
         {
-            get => this.NewProjectItemType == null || string.IsNullOrWhiteSpace(this.NewProjectItemName);
+            OnPropertyChanged(nameof(CanAdd));
+            foreach (var row in Rows) row.CanRemove = CanRemove;
         }
 
         private bool _isTreeLoading = true;
@@ -167,12 +193,9 @@ namespace KnxHelden.SHES.App.ComponentModels
         private async Task AddProjectItemDialog(ContentDialog? dialog)
         {
             if (dialog == null || SelectedProjectItem is not { } parent) return;
-            NewProjectItemType = null;
-            NewProjectItemName = string.Empty;
-            Installations = _repository.GetInstallations(parent.Id);
-            OnPropertyChanged(nameof(Installations));
-            Installation = Installations.FirstOrDefault();
-            OnPropertyChanged(nameof(Installation));
+            installations = _repository.GetInstallations(parent.Id);
+            Rows.Clear();
+            InsertRow(0);
             await dialog.ShowAsync();
         }
 
@@ -181,41 +204,40 @@ namespace KnxHelden.SHES.App.ComponentModels
             return this.RestrictedProjectItemInfos.Count > 0;
         }
 
-        /// <summary>
-        /// Adds a new project item as child of the selected project item.
-        /// </summary>
-        public async Task AddProjectItemAsync()
+        public async Task AddProjectItemsAsync()
         {
-            if (SelectedProjectItem is not { } parent || NewProjectItemType is null || NewProjectItemDialogHasErrors) return;
-            if (NewProjectItemType == functionOption)
+            if (SelectedProjectItem is not { } parent || !CanAdd) throw new InvalidOperationException();
+            var initialCount = Rows.Count;
+            try
             {
-                if (parent.entity is Device || Installation == null) throw new InvalidOperationException();
-                await _repository.SaveFunctionAsync(parent.Id, Installation.Id, null, NewProjectItemName, StandardFunctionType.Custom);
-                WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(SelectedProjectItem));
-                return;
+                // Remove committed rows so retrying a failed batch cannot insert them twice.
+                foreach (var row in Rows.ToArray())
+                {
+                    if (row.Type == functionOption)
+                    {
+                        if (parent.entity is Device || row.Installation == null) throw new InvalidOperationException();
+                        await _repository.SaveFunctionAsync(parent.Id, row.Installation.Id, null, row.Name.Trim(), StandardFunctionType.Custom);
+                        RemoveRow(row);
+                        continue;
+                    }
+
+                    var item = new ObservableProjectItem(ReflectionHelper.GetInstance<ProjectItem>(row.Type!.FullName));
+                    item.entity.ProjectId = parent.entity.ProjectId;
+                    item.entity.ParentId = parent.Id;
+                    item.Name = row.Name.Trim();
+                    if (!await _projectItemService.CreateAsync(item)) throw new InvalidOperationException();
+                    RemoveRow(row);
+                    parent.Children.Add(await _projectItemService.GetByIdAsync(item.Id) ?? item);
+                }
             }
-
-            ObservableProjectItem item = new ObservableProjectItem(ReflectionHelper.GetInstance<ProjectItem>(this.NewProjectItemType.FullName));
-            item.entity.ProjectId = parent.entity.ProjectId;
-            item.entity.ParentId = parent.Id;
-            item.Name = this.NewProjectItemName;
-
-            // Insert new project item
-            if (!await _projectItemService.CreateAsync(item)) return;
-
-            // Loads the item again from the database to ensure that all properties are filled correctly
-            item = await this._projectItemService.GetByIdAsync(item.Id);
-
-            // Add new project item to project tree
-            parent.Children.Add(item);
-            DeleteProjectItemCommand.NotifyCanExecuteChanged();
-
-            // Causes the DataGrid to be reloaded with the new item
-            WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(this.SelectedProjectItem));
-
-            // Clear form
-            this.NewProjectItemType = null;
-            this.NewProjectItemName = string.Empty;
+            finally
+            {
+                if (Rows.Count != initialCount)
+                {
+                    DeleteProjectItemCommand.NotifyCanExecuteChanged();
+                    WeakReferenceMessenger.Default.Send(new CurrentProjectItemSenderMessage(parent));
+                }
+            }
         }
 
         /// <summary>

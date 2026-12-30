@@ -39,6 +39,16 @@ namespace KnxHelden.SHES.App.Components
             }
         }
 
+        private void InsertRow(object sender, RoutedEventArgs args)
+        {
+            if (sender is Button { DataContext: ProjectItemRow row }) ViewModel.InsertAfter(row);
+        }
+
+        private void RemoveRow(object sender, RoutedEventArgs args)
+        {
+            if (ViewModel.CanRemove && sender is Button { DataContext: ProjectItemRow row }) ViewModel.RemoveRow(row);
+        }
+
         private void ResetAddError(ContentDialog sender, ContentDialogOpenedEventArgs args) =>
             AddError.Visibility = Visibility.Collapsed;
 
@@ -47,14 +57,19 @@ namespace KnxHelden.SHES.App.Components
             var deferral = args.GetDeferral();
             try
             {
-                await ViewModel.AddProjectItemAsync();
+                AddRows.IsEnabled = false;
+                await ViewModel.AddProjectItemsAsync();
             }
             catch (Exception)
             {
                 args.Cancel = true;
                 AddError.Visibility = Visibility.Visible;
             }
-            finally { deferral.Complete(); }
+            finally
+            {
+                AddRows.IsEnabled = true;
+                deferral.Complete();
+            }
         }
 
         public ProjectTreeCompoment()
