@@ -23,7 +23,7 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         using var temp = new TemporaryCatalog();
-        temp.Publish(2, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
+        temp.Publish(3, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
         var catalog = temp.Store.Snapshot();
         Assert.IsNotEmpty(catalog.Products);
         catalog.ImportManufacturers(db);

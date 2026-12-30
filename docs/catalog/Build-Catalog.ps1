@@ -63,7 +63,7 @@ foreach ($name in $documents.Keys) {
     $relative = "v$($doc.schemaVersion)/$name"
     $target = Join-Path $OutputDirectory $relative
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
-    [IO.File]::WriteAllText($target, ($doc | ConvertTo-Json -Depth 10))
+    [IO.File]::WriteAllText($target, ($doc | ConvertTo-Json -Depth 10).ReplaceLineEndings("`n") + "`n")
     $metadata[$name] = [ordered]@{
         schemaVersion = $doc.schemaVersion
         count = if ($name -eq 'products.json') { $products.Count } else { $rules.rules.Count }
@@ -72,4 +72,4 @@ foreach ($name in $documents.Keys) {
     }
 }
 $manifest = [ordered]@{catalogVersion=$CatalogVersion; publishedAt=[DateTimeOffset]::UtcNow.ToString('o'); files=$metadata}
-[IO.File]::WriteAllText((Join-Path $OutputDirectory 'manifest.json'), ($manifest | ConvertTo-Json -Depth 5))
+[IO.File]::WriteAllText((Join-Path $OutputDirectory 'manifest.json'), ($manifest | ConvertTo-Json -Depth 5).ReplaceLineEndings("`n") + "`n")

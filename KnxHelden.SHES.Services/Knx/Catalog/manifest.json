@@ -1,12 +1,12 @@
 {
-  "catalogVersion": 1,
-  "publishedAt": "2026-12-27T19:43:06.4365404+00:00",
+  "catalogVersion": 2,
+  "publishedAt": "2026-12-30T16:32:34.2696512+00:00",
   "files": {
     "products.json": {
       "schemaVersion": 2,
-      "count": 0,
+      "count": 649,
       "url": "https://shes.knx-helden.de/catalog/v2/products.json",
-      "sha256": "a7231f93d8e91cfe3088e361d1fdb14df504f3d44ec57e15498f29f58e6d04f9"
+      "sha256": "9b11f5c3f66e2e1e2d4a5df8ba09e27964d43b7afa9c059a1b13d950f00b43b7"
     },
     "recognition-rules.json": {
       "schemaVersion": 1,

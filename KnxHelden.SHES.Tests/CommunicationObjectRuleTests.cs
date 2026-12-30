@@ -98,7 +98,7 @@ public sealed partial class EtsProjectReaderTests
         var service = new KnxDeviceTypeSuggestionService(db) { Catalog = catalog.Store };
         async Task<DeviceTypeResolution> Detect() => (await service.SuggestAsync(id)).Single().Recommendation;
         Assert.AreEqual(DeviceType.SmokeAlarm, (await Detect()).Type);
-        catalog.Publish(2, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
+        catalog.Publish(3, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
         Assert.AreEqual(DeviceTypeSource.OfficialCatalog, (await Detect()).Source);
         var personal = new PersonalCatalog(db);
         var entry = new CatalogEntry("Demo GmbH", "001", DeviceType.BinaryInput);

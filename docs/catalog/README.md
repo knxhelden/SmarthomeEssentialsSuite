@@ -9,6 +9,25 @@ SHES verwendet zwei JSON-Dokumente in UTF-8. Die Beispiele enthalten fiktive Tes
 
 Beide Dokumente enthalten `schemaVersion` als Ganzzahl und jeweils eine Liste namens `products` oder `rules`. Die Formatversion ist unabhängig vom Veröffentlichungsstand des Katalogs. Unbekannte Versionen, zusätzliche Felder und doppelte JSON-Eigenschaften sind ungültig. Die Schreibweise der Feldnamen ist verbindlich.
 
+## Offline-Katalog 2 aus ETS6
+
+Die erste befüllte [Produktdatei](../../KnxHelden.SHES.Services/Knx/Catalog/v2/products.json) enthält 649 Zuordnungen für 21 Gerätetypen. Die 23 Textregeln aus Version 1 bleiben unverändert.
+
+| ETS-Hersteller | Lokaler Index | Indexversion | ETS-Einträge | Eindeutige Zuordnungen |
+| --- | --- | ---: | ---: | ---: |
+| MDT technologies GmbH | `IndexFiles/131.idx` | 50719 | 509 | 401 |
+| GIRA Giersiepen | `IndexFiles/8.idx` | 33402 | 725 | 248 |
+
+Die Hersteller und Bestellnummern stammen aus dem lokalen ETS6-Katalog. Das [Importscript](Import-EtsCatalog.ps1) leitet die SHES-Gerätetypen aus den deutschen Produktbezeichnungen ab. Es fasst gleiche Bestellnummern pro Hersteller zusammen und lässt die gesamte Gruppe aus, wenn eine Variante unbekannt ist oder die Zuordnungen voneinander abweichen. Platzhalter wie `xx` bleiben Teil der Bestellnummer. Die Quelldateien und Beschreibungstexte sind nicht im Repository enthalten.
+
+Für eine neue Ausgabe mit PowerShell 7.6 oder neuer den entpackten OC-Ordner oder die lokale Datei `OC.zip` angeben. Der Zielordner muss neu sein. Die Katalogversion bei jeder Veröffentlichung erhöhen.
+
+```powershell
+./docs/catalog/Import-EtsCatalog.ps1 -Source "$env:ProgramData/KNX/ETS6/OC" -OutputDirectory "$env:TEMP/shes-catalog-3" -CatalogVersion 3
+```
+
+Vor der Übernahme die Änderungen der Zuordnungen prüfen und die erwarteten Versionsnummern und Anzahlen in den Katalogtests aktualisieren.
+
 ## Produktzuordnungen
 
 Jeder Eintrag enthält genau drei Zeichenfolgen.

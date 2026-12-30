@@ -64,11 +64,16 @@ public sealed class OfflineCatalogTests
         using var temp = new TemporaryCatalog();
         var catalog = temp.Store.Snapshot();
         Assert.AreSame(OfficialCatalog.Baseline, catalog);
-        Assert.AreEqual(1, catalog.Version);
+        Assert.AreEqual(2, catalog.Version);
         Assert.AreEqual(20, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.Specific));
         Assert.AreEqual(3, catalog.Rules.Count(r => r.Specificity == RuleSpecificity.General));
         Assert.AreEqual(96, catalog.Rules.Sum(r => r.Keywords.Count));
-        Assert.IsEmpty(catalog.Products);
+        Assert.AreEqual(649, catalog.Products.Count);
+        Assert.AreEqual(401, catalog.Products.Keys.Count(k => k.ManufacturerName == "MDT technologies GmbH"));
+        Assert.AreEqual(248, catalog.Products.Keys.Count(k => k.ManufacturerName == "GIRA Giersiepen"));
+        Assert.AreEqual(DeviceType.SwitchingActuator, catalog.Products[new("MDT technologies GmbH", "AKS-0416.03")]);
+        Assert.AreEqual(DeviceType.MultifunctionActuator, catalog.Products[new("GIRA Giersiepen", "5023 00")]);
+        Assert.IsFalse(catalog.Products.ContainsKey(new("GIRA Giersiepen", "502300")));
     }
 
     [TestMethod]
@@ -79,20 +84,20 @@ public sealed class OfflineCatalogTests
         var rules = OfficialCatalogFormatTests.Read("recognition-rules");
         File.WriteAllText(temp.Manifest, "{");
         Assert.AreSame(OfficialCatalog.Baseline, temp.Store.Snapshot());
-        temp.Publish(2, products, rules);
-        var good = temp.Store.Snapshot();
-        Assert.AreEqual(2, good.Version);
         temp.Publish(3, products, rules);
+        var good = temp.Store.Snapshot();
+        Assert.AreEqual(3, good.Version);
+        temp.Publish(4, products, rules);
         File.Delete(temp.Products);
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(3, products, rules);
+        temp.Publish(4, products, rules);
         File.AppendAllText(temp.Rules, " ");
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(3, products, rules.Replace("DimmingActuator", "Unknown"));
+        temp.Publish(4, products, rules.Replace("DimmingActuator", "Unknown"));
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(3, products.Replace("Switch", "Unknown"), rules);
+        temp.Publish(4, products.Replace("Switch", "Unknown"), rules);
         Assert.AreSame(good, temp.Store.Snapshot());
-        temp.Publish(3, products, rules);
+        temp.Publish(4, products, rules);
         File.WriteAllText(temp.Manifest, File.ReadAllText(temp.Manifest).Replace("\"count\":4", "\"count\":9"));
         Assert.AreSame(good, temp.Store.Snapshot());
         temp.Publish(1, products, rules);
@@ -133,7 +138,7 @@ public sealed partial class EtsProjectReaderTests
         async Task<DeviceTypeResolution> Suggest() => (await service.SuggestAsync(id)).Single().Recommendation;
         var products = OfficialCatalogFormatTests.Read("products");
         var rules = OfficialCatalogFormatTests.Read("recognition-rules");
-        remote.Publish(2, products, rules);
+        remote.Publish(3, products, rules);
         await updates.CheckAsync(true);
         var original = await Suggest();
         Assert.AreEqual(DeviceTypeSource.OfficialCatalog, original.Source);
@@ -147,14 +152,14 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(DeviceTypeStatus.Ambiguous, (await Suggest()).Status);
         personal.Delete(personal.Read().Single());
         const string empty = """{"schemaVersion":2,"products":[]}""";
-        remote.Publish(3, empty, rules);
+        remote.Publish(4, empty, rules);
         await updates.CheckAsync(true);
-        remote.Publish(4, empty, rules.Replace("Dimmaktor", "Testwippe"));
+        remote.Publish(5, empty, rules.Replace("Dimmaktor", "Testwippe"));
         var progress = new BeforeFirstDevice(() =>
         {
             // The fake HTTP handler returns completed tasks before the first device is evaluated.
             updates.CheckAsync(true).GetAwaiter().GetResult();
-            Assert.AreEqual(4, temp.Store.Snapshot().Version);
+            Assert.AreEqual(5, temp.Store.Snapshot().Version);
         });
         var pending = (await service.SuggestAsync(id, progress: progress)).Single().Recommendation;
         Assert.AreEqual(DeviceTypeStatus.NoMatch, pending.Status);
