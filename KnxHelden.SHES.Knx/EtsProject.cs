@@ -11,6 +11,7 @@ public sealed record EtsProject(
     IReadOnlyList<EtsProduct> Products, IReadOnlyList<EtsWarning> Warnings)
 {
     public bool FullImport { get; init; } = true;
+    public string? ProjectNumber { get; init; }
     public string? GroupAddressStyle { get; init; }
     public IReadOnlyList<EtsInstallation> Installations { get; init; } = [];
     public IReadOnlyList<EtsApplication> Applications { get; init; } = [];

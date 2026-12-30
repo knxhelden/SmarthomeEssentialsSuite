@@ -68,6 +68,20 @@ public sealed partial class EtsProjectReaderTests
         ("P-0001/project.xml", Metadata(name)), ("knx_master.xml", Xml("")));
 
     [TestMethod]
+    [DataRow("", "")]
+    [DataRow("ProjectNumber='  '", "")]
+    [DataRow("ProjectNumber=' 0012-BV '", "0012-BV")]
+    public void ImportsOptionalProjectNumber(string attribute, string expected)
+    {
+        using var stream = Archive(null, ("P-0001/0.xml", Xml(Structure)),
+            ("M-0001/Hardware.xml", Xml(Hardware)),
+            ("P-0001/project.xml", Xml($"<Project Id='P-0001'><ProjectInformation Name='Haus' {attribute}/></Project>")),
+            ("knx_master.xml", Xml("")));
+        var project = KnxProjectMapper.Map(new EtsProjectReader().Read(stream));
+        Assert.AreEqual(expected, project.Number);
+    }
+
+    [TestMethod]
     public async Task MapsAndPersistsOneParticipantPerDevice()
     {
         using var stream = Fixture();

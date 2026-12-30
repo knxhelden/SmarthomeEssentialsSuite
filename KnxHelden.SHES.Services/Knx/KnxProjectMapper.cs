@@ -18,7 +18,7 @@ internal static class KnxProjectMapper
         IReadOnlyList<EtsImportMapping>? known = null)
     {
         var project = new Project { Name = source.Name == source.Id ? "KNX" : source.Name };
-        project.Number = project.Id.ToString("N");
+        project.Number = source.ProjectNumber ?? string.Empty;
         var previous = (known ?? []).Where(m => m.EntityType is "Application" or "Product")
             .GroupBy(m => (m.EntityType, m.ExternalId)).ToDictionary(g => g.Key, g => g.First().EntityId);
         void Add(string type, Guid id, Guid parent, string? external, string kind = "ExternalId")

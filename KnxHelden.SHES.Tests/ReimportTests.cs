@@ -46,6 +46,25 @@ public sealed partial class EtsProjectReaderTests
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("ETS-002")]
+    public async Task ReimportPreservesEditedProjectNumber(string? incoming)
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        var id = await InsertRevision(db, ReadRevision());
+        await db.Projects.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Number, "BV-001"));
+        db.ChangeTracker.Clear();
+
+        var next = ReadRevision(2400);
+        var plan = await KnxReimport.PreviewAsync(db, id,
+            new(next.Project with { ProjectNumber = incoming }, next.Hash));
+        await plan.ApplyAsync(db);
+        db.ChangeTracker.Clear();
+        Assert.AreEqual("BV-001", (await db.Projects.SingleAsync(p => p.Id == id)).Number);
+    }
+
+    [TestMethod]
     [DataRow(DeviceType.DimmingActuator, DeviceTypeSource.Text, DeviceTypeConfidence.High, DeviceTypeStatus.Matched)]
     [DataRow(DeviceType.Unknown, DeviceTypeSource.None, DeviceTypeConfidence.None, DeviceTypeStatus.NoMatch)]
     public async Task ReimportPreservesPreviousRecognitionAndLeavesNewParticipantUnreviewed(

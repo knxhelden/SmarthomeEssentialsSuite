@@ -40,7 +40,8 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
         if (projects is not { Length: 1 })
             throw new EtsImportException(projects?.Length > 1 ? EtsError.MultipleProjects : EtsError.InvalidProject);
         var id = Required(projects[0], "Id");
-        var name = Required(projects[0].Element(ns + "ProjectInformation"), "Name");
+        var information = projects[0].Element(ns + "ProjectInformation");
+        var name = Required(information, "Name");
         ResolveCatalog();
         var installations = new List<EtsInstallation>();
         var keys = new HashSet<string>();
@@ -92,7 +93,8 @@ internal sealed partial class EtsXmlParser(XNamespace ns, int version, EtsImport
             products.Values.ToList().AsReadOnly(), warnings.AsReadOnly())
         {
             FullImport = options.ImportStructure && options.ImportDevices,
-            GroupAddressStyle = Text(projects[0].Element(ns + "ProjectInformation"), "GroupAddressStyle"),
+            ProjectNumber = Text(information, "ProjectNumber"),
+            GroupAddressStyle = Text(information, "GroupAddressStyle"),
             Installations = installations.AsReadOnly(),
             Applications = applications.Values.ToList().AsReadOnly()
         };
