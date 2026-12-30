@@ -188,7 +188,6 @@ public sealed class KnxReimport
     private async Task MergeAsync(ShesDbContext db)
     {
         var catalog = await db.KnxDpts.AsTracking().ToDictionaryAsync(t => t.Code);
-        foreach (var m in incoming.Manufacturers) db.Manufacturers.Add(m);
         foreach (var (key, row) in existing.Rows)
         {
             if (row.Entity is BuildingFunction function) function.EtsInactive = !incoming.Rows.ContainsKey(key);

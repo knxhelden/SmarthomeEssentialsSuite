@@ -21,6 +21,7 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
     {
         try
         {
+            if (!KnxImportOptions.IsValidNumber(options.ProjectNumber)) return Error("Failed");
             var selection = new EtsImportOptions(options.ImportStructure, options.ImportDevices) { Progress = progress };
             var file = await EtsFile.ReadAsync(path, password, selection);
             var source = file.Project;
@@ -33,6 +34,7 @@ public sealed class KnxImportService(ResourceLoader resources, ILogger<KnxImport
             var warnings = source.Warnings.ToList();
             var mappings = new System.Collections.Generic.List<EtsImportMapping>();
             var project = await Task.Run(() => KnxProjectMapper.Map(source, existing, warnings, mappings));
+            project.Number = options.ProjectNumber.Trim();
             source = source with { Warnings = warnings };
             file = file with { Project = source };
             var data = new KnxImportData

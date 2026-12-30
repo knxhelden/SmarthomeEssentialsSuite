@@ -9,7 +9,6 @@
                         <Setter Target="Badge1.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                         <Setter Target="Number1.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                         <Setter Target="Label1.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Setter Target="Label1.FontWeight" Value="SemiBold" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Detection">
@@ -18,7 +17,6 @@
                         <Setter Target="Badge2.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                         <Setter Target="Number2.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                         <Setter Target="Label2.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Setter Target="Label2.FontWeight" Value="SemiBold" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Review">
@@ -28,7 +26,6 @@
                         <Setter Target="Badge3.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                         <Setter Target="Number3.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                         <Setter Target="Label3.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Setter Target="Label3.FontWeight" Value="SemiBold" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

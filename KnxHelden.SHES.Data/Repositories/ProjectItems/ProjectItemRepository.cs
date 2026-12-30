@@ -55,18 +55,21 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
             }).Prepend(current).Distinct().ToArray();
         }
 
-        public Manufacturer ChangeManufacturer(Guid id, string name)
+        public IReadOnlyList<Manufacturer> GetManufacturers() =>
+            _dbContext.Manufacturers.AsNoTracking().OrderBy(m => m.Name).ToList();
+
+        public void ChangeManufacturer(Guid id, Guid manufacturerId)
         {
-            using var transaction = _dbContext.Database.BeginTransaction();
-            var directory = new ManufacturerDirectory(_dbContext.Manufacturers.AsNoTracking().ToList());
-            var match = directory.Resolve(name, out var manufacturer);
-            if (manufacturer == null) return null;
-            if (match == ManufacturerMatch.Created)
-                _dbContext.Database.ExecuteSql($"INSERT INTO Manufacturers (Id, Name) VALUES ({manufacturer.Id}, {manufacturer.Name})");
-            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET ManufacturerId = {manufacturer.Id} WHERE Id = {id}") != 1)
+            if (_dbContext.Database.ExecuteSql($"""
+                UPDATE Devices SET ManufacturerId = {manufacturerId}
+                WHERE Id = {id} AND EXISTS (SELECT 1 FROM Manufacturers WHERE Id = {manufacturerId})
+                """) != 1) throw new DbUpdateConcurrencyException();
+        }
+
+        public void ChangeOrderNumber(Guid id, string orderNumber)
+        {
+            if (_dbContext.Database.ExecuteSql($"UPDATE Devices SET OrderNumber = {orderNumber} WHERE Id = {id}") != 1)
                 throw new DbUpdateConcurrencyException();
-            transaction.Commit();
-            return manufacturer;
         }
 
         public void ChangeBusType(Guid id, BusType type)
@@ -130,7 +133,7 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
                     var product = p.Product;
                     if (product == null || product.ProjectId != p.ProjectId) return null;
                     var owner = device.Manufacturer ?? directory.Find(product.ManufacturerName);
-                    return ProductKey.Create(owner?.Name, product.OrderNumber);
+                    return ProductKey.Create(owner?.Name, device.OrderNumber ?? product.OrderNumber);
                 }).Distinct().ToArray();
                 if (keys.Length != 1 || keys[0] is not { } key ||
                     directory.Find(key.ManufacturerName) is not { } manufacturer) continue;

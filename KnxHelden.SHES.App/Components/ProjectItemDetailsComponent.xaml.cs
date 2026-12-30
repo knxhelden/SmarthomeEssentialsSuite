@@ -1,6 +1,9 @@
 using KnxHelden.SHES.App.ComponentModels;
 using KnxHelden.SHES.Models.Enumerations;
 using System.Linq;
+using System;
+using System.Collections.Generic;
+using KnxHelden.SHES.Models.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -26,28 +29,91 @@ public sealed partial class ProjectItemDetailsComponent : UserControl
         RefreshTypes();
     }
 
-    private void SaveManufacturer(object sender, RoutedEventArgs args)
+    private IReadOnlyList<Manufacturer> manufacturers = [];
+    private bool refreshingTypes;
+
+    private string ManufacturerName => ViewModel.Editor?.Manufacturer is { } name && name != "–" ? name : string.Empty;
+
+    private void OpenManufacturers(object sender, RoutedEventArgs args)
+    {
+        if (refreshingTypes || ManufacturerInput.IsSuggestionListOpen) return;
+        manufacturers = [];
+        ManufacturerInput.ItemsSource = null;
+        try
+        {
+            manufacturers = ViewModel.GetManufacturers();
+            ManufacturerInput.ItemsSource = manufacturers;
+            ManufacturerInput.IsSuggestionListOpen = manufacturers.Count > 0;
+        }
+        catch (Exception ex) { ProductSaveFailed(ex); }
+    }
+
+    private void FilterManufacturers(AutoSuggestBox box, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (refreshingTypes || args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || !args.CheckCurrent()) return;
+        var query = box.Text.Trim();
+        bool Matches(string name) => name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        var matches = manufacturers.Where(m => Matches(m.Name) || m.Aliases.Any(Matches)).ToArray();
+        box.ItemsSource = matches;
+        box.IsSuggestionListOpen = matches.Length > 0;
+    }
+
+    // Arrow keys only preview a suggestion. Click or Enter confirms it.
+    private void SubmitManufacturer(AutoSuggestBox box, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        var manufacturer = args.ChosenSuggestion as Manufacturer ??
+            new ManufacturerDirectory(manufacturers).Find(args.QueryText);
+        if (manufacturer != null) AssignManufacturer(manufacturer);
+        else box.Text = ManufacturerName;
+    }
+
+    private void AssignManufacturer(Manufacturer manufacturer)
     {
         try
         {
-            ManufacturerError.IsOpen = !ViewModel.ChangeManufacturer(ManufacturerInput.Text);
-            if (!ManufacturerError.IsOpen) ManufacturerInput.Text = ViewModel.Editor!.Manufacturer;
+            ViewModel.ChangeManufacturer(manufacturer);
+            ManufacturerError.IsOpen = false;
         }
-        catch (System.Exception ex)
+        catch (Exception ex) { ProductSaveFailed(ex); }
+        ManufacturerInput.Text = ManufacturerName;
+    }
+
+    private void RestoreManufacturer(object sender, RoutedEventArgs args)
+    {
+        ManufacturerInput.Text = ManufacturerName;
+    }
+
+    private void OrderNumberChanging(TextBox box, TextBoxTextChangingEventArgs args)
+    {
+        if (refreshingTypes || ViewModel.Editor is not { } editor) return;
+        try
         {
-            System.Diagnostics.Debug.WriteLine(ex);
-            ManufacturerError.IsOpen = true;
+            ViewModel.ChangeOrderNumber(box.Text);
+            ManufacturerError.IsOpen = false;
+        }
+        catch (Exception ex)
+        {
+            ProductSaveFailed(ex);
+            refreshingTypes = true;
+            try { box.Text = editor.OrderNumber == "–" ? "" : editor.OrderNumber; }
+            finally { refreshingTypes = false; }
         }
     }
 
-    private bool refreshingTypes;
+    private void ProductSaveFailed(Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine(ex);
+        ManufacturerError.IsOpen = true;
+    }
 
     private void RefreshTypes()
     {
         refreshingTypes = true;
         TypeError.IsOpen = false;
         ManufacturerError.IsOpen = false;
-        ManufacturerInput.Text = ViewModel.Editor?.Manufacturer is { } name && name != "–" ? name : string.Empty;
+        ManufacturerInput.IsSuggestionListOpen = false;
+        ManufacturerInput.Text = ManufacturerName;
+        OrderNumberInput.Text = ViewModel.Editor?.OrderNumber is { } number && number != "–" ? number : string.Empty;
         try
         {
             ItemType.ItemsSource = null;

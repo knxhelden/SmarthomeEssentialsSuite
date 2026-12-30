@@ -79,11 +79,11 @@
             <TextBlock x:Name="Notice" TextWrapping="Wrap" />
             <Grid Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6" RowDefinitions="Auto,Auto">
                 <Grid Padding="12,10,24,10" ColumnDefinitions="90,*,*,1.4*,1.2*" ColumnSpacing="8">
-                    <TextBlock x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Grid.Column="1" x:Uid="ItemInfo_Manufacturer" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Grid.Column="2" x:Uid="ItemInfo_OrderNumber" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Grid.Column="4" x:Uid="DeviceMapping_Status" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyTextBlockStyle}" />
+                    <TextBlock Grid.Column="1" x:Uid="ItemInfo_Manufacturer" Style="{ThemeResource BodyTextBlockStyle}" />
+                    <TextBlock Grid.Column="2" x:Uid="ItemInfo_OrderNumber" Style="{ThemeResource BodyTextBlockStyle}" />
+                    <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyTextBlockStyle}" />
+                    <TextBlock Grid.Column="4" x:Uid="DeviceMapping_Status" Style="{ThemeResource BodyTextBlockStyle}" />
                 </Grid>
                 <ListView Grid.Row="1" x:Name="Rows" SelectionMode="None" MaxHeight="242">
                     <ListView.ItemContainerStyle>
@@ -107,14 +107,14 @@
             </Grid>
             </StackPanel>
             <StackPanel x:Name="ClearPanel" Visibility="Collapsed" Spacing="12">
-                <TextBlock x:Name="DetectionSummary" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                <TextBlock x:Name="DetectionSummary" Style="{ThemeResource SectionHeadingStyle}" TextWrapping="Wrap" />
                 <TextBlock x:Name="DetectionHint" TextWrapping="Wrap" />
                 <Grid x:Name="ClearTable" RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                     <Grid Padding="12,10,24,10" ColumnDefinitions="88,2*,*,232" ColumnSpacing="10">
-                        <TextBlock Grid.Column="0" x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="2" x:Uid="DeviceMapping_Current" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Proposal" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Grid.Column="0" x:Uid="DeviceMapping_Address" Style="{ThemeResource BodyTextBlockStyle}" />
+                        <TextBlock Grid.Column="1" x:Uid="DeviceMapping_Name" Style="{ThemeResource BodyTextBlockStyle}" />
+                        <TextBlock Grid.Column="2" x:Uid="DeviceMapping_Current" Style="{ThemeResource BodyTextBlockStyle}" />
+                        <TextBlock Grid.Column="3" x:Uid="DeviceMapping_Proposal" Style="{ThemeResource BodyTextBlockStyle}" />
                     </Grid>
                     <ListView Grid.Row="1" x:Name="ClearRows" SelectionMode="None" MaxHeight="370"
                               ItemContainerStyle="{Binding ItemContainerStyle, ElementName=Rows}">
@@ -134,7 +134,7 @@
                 </Grid>
             </StackPanel>
             <StackPanel x:Name="ReviewPanel" Visibility="Collapsed" Spacing="12">
-                <TextBlock x:Name="ReworkSummary" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                <TextBlock x:Name="ReworkSummary" Style="{ThemeResource SectionHeadingStyle}" TextWrapping="Wrap" />
                 <StackPanel x:Name="ReworkTable" Spacing="12">
                     <Grid RowDefinitions="Auto,Auto" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                         <Grid x:Name="SortHeaders" Padding="12,4,24,4" ColumnDefinitions="88,2*,*,232" ColumnSpacing="8">
@@ -142,7 +142,7 @@
                                 <Style x:Key="SortHeading" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
                                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                                     <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="FontWeight" Value="Normal" />
                                     <Setter Property="Padding" Value="2,6" />
                                 </Style>
                             </Grid.Resources>

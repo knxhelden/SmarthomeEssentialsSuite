@@ -52,7 +52,6 @@
                             <MenuFlyoutItem Icon="Import" x:Uid="ProjectView_NewButton_EtsImport"
                                             Command="{x:Bind ViewModel.ImportKnxProjectDialogCommand}"
                                             CommandParameter="{x:Bind ImportKnxProjectDialog}" />
-                            <MenuFlyoutItem Icon="Import" x:Uid="ProjectView_NewButton_OpenhabImport" />
                         </MenuFlyout>
                     </SplitButton.Flyout>
                 </SplitButton>
@@ -80,7 +79,7 @@
                                     <FontIcon Glyph="&#xE80F;"
                                               FontSize="48" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" />
                                     <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextAlignment="Center"
-                                               Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"
+                                               Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap"
                                                MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
                                     <TextBlock Text="{x:Bind Number, Mode=OneWay}" TextAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -110,7 +109,17 @@
             </ScrollViewer>
         </Grid>
 
-        <ContentDialog x:Name="DeleteDialog" x:Uid="ProjectDelete" DefaultButton="None" />
+        <ContentDialog x:Name="DeleteDialog" x:Uid="ProjectDelete" DefaultButton="None"
+                       PrimaryButtonStyle="{StaticResource AccentButtonStyle}">
+            <ContentDialog.Resources>
+                <SolidColorBrush x:Key="AccentButtonBackground" Color="#C42B1C" />
+                <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#AB2417" />
+                <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#901E13" />
+                <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+                <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+                <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="White" />
+            </ContentDialog.Resources>
+        </ContentDialog>
 
         <!-- ADD PROJECT DIALOG-->
         <ContentDialog x:Uid="ProjectView_AddProjectDialog"
@@ -119,10 +128,10 @@
                        IsPrimaryButtonEnabled="{x:Bind ViewModel.NewProject.HasErrors, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
                        DefaultButton="Primary">
             <StackPanel Spacing="12">
-                <TextBox x:Uid="ProjectView_AddProjectDialog_Name"
+                <TextBox HeaderTemplate="{StaticResource RequiredHeaderTemplate}" x:Uid="ProjectView_AddProjectDialog_Name"
                          Text="{x:Bind ViewModel.NewProject.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                <TextBox x:Uid="ProjectView_AddProjectDialog_Number"
+                <TextBox HeaderTemplate="{StaticResource RequiredHeaderTemplate}" x:Uid="ProjectView_AddProjectDialog_Number"
                          Text="{x:Bind ViewModel.NewProject.Number, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </ContentDialog>
@@ -133,6 +142,11 @@
                IsPrimaryButtonEnabled="{x:Bind ViewModel.ImportProjectDialogHasErrors, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
                DefaultButton="Primary">
             <StackPanel Spacing="12">
+
+                <TextBox x:Uid="ImportProjectNumber" MaxLength="12"
+                         HeaderTemplate="{StaticResource RequiredHeaderTemplate}"
+                         Visibility="{x:Bind ViewModel.IsNewImport, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                         Text="{x:Bind ViewModel.ImportNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                 <!-- PASSWORD PROTECTION-->
                 <StackPanel Visibility="{x:Bind ViewModel.IsKnxProjectProtected, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}">

@@ -10,7 +10,7 @@
   <Identity
     Name="d535a5b5-5211-444a-b8f3-4a0b2e8e54cf"
     Publisher="CN=tbremus"
-    Version="1.0.0.0" />
+    Version="0.1.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="d535a5b5-5211-444a-b8f3-4a0b2e8e54cf" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

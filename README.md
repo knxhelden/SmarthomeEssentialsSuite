@@ -8,7 +8,7 @@ Start with a room and see which devices are installed there. Review changes befo
 
 ## 🧩 Feature overview
 
-The suite is in active development. The current version includes the following features.
+The suite is in active development. See the [release versioning guide](docs/versioning.md).
 
 | Area | What you can do |
 | --- | --- |

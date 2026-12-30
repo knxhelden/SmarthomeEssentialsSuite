@@ -156,8 +156,10 @@ public sealed partial class EtsProjectReaderTests
         Assert.AreEqual(10d, participant.Product.BusCurrent);
         Assert.AreEqual("HW01", participant.Product.HardwareSerialNumber);
         Assert.IsTrue(participant.Device.IsRailMounted);
-        Assert.AreEqual(manufacturer, participant.Device.Manufacturer.Name);
-        Assert.AreEqual(1, await db.Manufacturers.CountAsync(m => m.Name == manufacturer));
+        Assert.AreEqual(manufacturer, participant.Product!.ManufacturerName);
+        if (manufacturer == "Siemens") Assert.AreEqual(manufacturer, participant.Device.Manufacturer.Name);
+        else Assert.IsNull(participant.Device.ManufacturerId);
+        Assert.AreEqual(2, await db.Manufacturers.CountAsync());
         var reserve = site.Participants.Single(p => p.Number == null);
         Assert.AreEqual("Switch", reserve.Device.Name);
         Assert.IsNull(reserve.Address);

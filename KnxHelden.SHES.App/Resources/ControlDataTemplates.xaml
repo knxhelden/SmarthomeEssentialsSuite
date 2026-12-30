@@ -8,9 +8,13 @@
         <TextBlock Text="{Binding}" TextAlignment="Center" TextWrapping="Wrap" />
     </DataTemplate>
 
+    <DataTemplate x:Key="FieldHeaderTemplate">
+        <TextBlock Text="{Binding}" FontWeight="Normal" TextWrapping="Wrap" />
+    </DataTemplate>
+
     <DataTemplate x:Key="RequiredHeaderTemplate">
         <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding}" FontWeight="Normal" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="*"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                        Style="{ThemeResource CaptionTextBlockStyle}"

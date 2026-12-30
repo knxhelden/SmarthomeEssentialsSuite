@@ -4,10 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <DataTemplate x:Key="PropertyHeader">
-            <TextBlock Text="{Binding}" FontWeight="Bold" />
+            <TextBlock Text="{Binding}" FontWeight="Normal" />
         </DataTemplate>
         <Style x:Key="InfoLabel" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontWeight" Value="Normal" />
         </Style>
     </UserControl.Resources>
     <TabView Style="{StaticResource StructureTabViewStyle}"
@@ -60,18 +60,14 @@
                         <TextBlock Text="{x:Bind ViewModel.Editor.DeviceCount, Mode=OneWay}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Editor.ShowPhysicalAddress, Mode=OneWay}">
-                        <TextBlock x:Uid="ItemInfo_Manufacturer" Style="{StaticResource InfoLabel}" />
-                        <Grid ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ManufacturerInput" />
-                            <Button Grid.Column="1" x:Uid="ManufacturerSave" Click="SaveManufacturer" />
-                        </Grid>
-                        <InfoBar x:Name="ManufacturerError" x:Uid="ManufacturerInvalid" Severity="Warning" />
-                        <TextBlock x:Uid="ItemInfo_OrderNumber" Style="{StaticResource InfoLabel}" />
-                        <TextBlock Text="{x:Bind ViewModel.Editor.OrderNumber, Mode=OneWay}" TextWrapping="Wrap" />
+                        <AutoSuggestBox x:Name="ManufacturerInput" x:Uid="DeviceManufacturer"
+                                        QueryIcon="Find" DisplayMemberPath="Name" TextMemberPath="Name"
+                                        GotFocus="OpenManufacturers" LostFocus="RestoreManufacturer"
+                                        TextChanged="FilterManufacturers"
+                                        QuerySubmitted="SubmitManufacturer" />
+                        <TextBox x:Name="OrderNumberInput" x:Uid="DeviceOrderNumber"
+                                 TextChanging="OrderNumberChanging" />
+                        <InfoBar x:Name="ManufacturerError" x:Uid="DeviceProductError" Severity="Warning" />
                         <TextBlock x:Uid="ItemInfo_Application" Style="{StaticResource InfoLabel}" />
                         <TextBlock Text="{x:Bind ViewModel.Editor.ApplicationName, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBlock x:Uid="ItemInfo_RailMounted" Style="{StaticResource InfoLabel}" />

@@ -56,14 +56,21 @@ public sealed partial class ProjectItemDetailsComponentModel : ObservableRecipie
                 (t == typeof(ProjectItem) ? "Container" : t.Name)), t)).ToArray();
     }
 
-    public bool ChangeManufacturer(string name)
+    public IReadOnlyList<Manufacturer> GetManufacturers() => _repository.GetManufacturers();
+
+    public void ChangeManufacturer(Manufacturer manufacturer)
     {
-        if (Editor?.Item.entity is not Device device) return false;
-        var manufacturer = _repository.ChangeManufacturer(device.Id, name);
-        if (manufacturer == null) return false;
-        device.Manufacturer = manufacturer;
+        if (Editor?.Item.entity is not Device device || device.ManufacturerId == manufacturer.Id) return;
+        _repository.ChangeManufacturer(device.Id, manufacturer.Id);
         device.ManufacturerId = manufacturer.Id;
-        return true;
+        Editor.Item.DeviceDetails.Manufacturer = new ObservableManufacturer(manufacturer);
+    }
+
+    public void ChangeOrderNumber(string number)
+    {
+        if (Editor?.Item.entity is not Device device || device.OrderNumber == number) return;
+        _repository.ChangeOrderNumber(device.Id, number);
+        Editor.Item.DeviceDetails.OrderNumber = number;
     }
 
     public void ChangeType(ObservableProjectItem item, TypeOption option)

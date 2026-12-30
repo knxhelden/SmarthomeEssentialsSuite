@@ -124,9 +124,32 @@ namespace KnxHelden.SHES.App.ViewModels
 
         public IAsyncRelayCommand ImportKnxProjectDialogCommand { get; }
 
+        private bool _isNewImport;
+        public bool IsNewImport
+        {
+            get => _isNewImport;
+            private set
+            {
+                SetProperty(ref _isNewImport, value);
+                OnPropertyChanged(nameof(ImportProjectDialogHasErrors));
+            }
+        }
+
+        private string _importNumber = string.Empty;
+        public string ImportNumber
+        {
+            get => _importNumber;
+            set
+            {
+                SetProperty(ref _importNumber, value);
+                OnPropertyChanged(nameof(ImportProjectDialogHasErrors));
+            }
+        }
+
         public bool ImportProjectDialogHasErrors
         {
-            get => IsKnxProjectProtected && string.IsNullOrEmpty(KnxProjectPassword);
+            get => (IsNewImport && !KnxImportOptions.IsValidNumber(ImportNumber))
+                || (IsKnxProjectProtected && string.IsNullOrEmpty(KnxProjectPassword));
         }
 
         #endregion
@@ -272,6 +295,8 @@ namespace KnxHelden.SHES.App.ViewModels
                 }
                 try
                 {
+                    IsNewImport = target == null;
+                    ImportNumber = string.Empty;
                     if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
                     if (target == null) await ImportKnxProject();
                     else await ReviewImportAsync(target, dialog.XamlRoot);
@@ -357,7 +382,7 @@ namespace KnxHelden.SHES.App.ViewModels
         private async Task ImportKnxProject()
         {
             if (KnxProject is null) return;
-            var options = new KnxImportOptions();
+            var options = new KnxImportOptions { ProjectNumber = ImportNumber.Trim() };
 
             if (App.MainWindow is not MainView window) return;
             using var scope = App.Services.CreateScope();

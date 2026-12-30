@@ -29,7 +29,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="ManufacturerView_List_Name" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="ManufacturerView_List_Name" />
                     </Grid>
                 </ListView.Header>
                 <ListView.ItemTemplate>
@@ -54,17 +54,12 @@
                         <TextBlock TextWrapping="Wrap" x:Uid="ManufacturerView_Manufacturer_Details"
                            Style="{ThemeResource SectionHeadingStyle}"
                            Margin="0,0,0,24" />
-                        <TextBox x:Uid="ManufacturerView_Manufacturer_Name"
-                         IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
-                         Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         Margin="0,0,0,16" />
-                        <TextBox x:Uid="ManufacturerAliases" AcceptsReturn="True" MinHeight="90"
-                                 IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}"
-                                 Text="{x:Bind ViewModel.Aliases, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button x:Uid="ManufacturerSave" Margin="0,12,0,8" Click="{x:Bind ViewModel.Save}"
-                                IsEnabled="{x:Bind ViewModel.IsManufacturerSelected, Mode=OneWay}" />
-                        <InfoBar x:Uid="ManufacturerInvalid" Severity="Warning" IsClosable="False"
-                                 IsOpen="{x:Bind ViewModel.Invalid, Mode=OneWay}" />
+                        <TextBlock x:Uid="ManufacturerView_Manufacturer_Name" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedManufacturer.Name, Mode=OneWay, FallbackValue=''}"
+                                   TextWrapping="Wrap" Margin="0,4,0,16" IsTextSelectionEnabled="True" />
+                        <TextBlock x:Uid="ManufacturerAliases" />
+                        <TextBlock Text="{x:Bind ViewModel.Aliases, Mode=OneWay}"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" IsTextSelectionEnabled="True" />
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

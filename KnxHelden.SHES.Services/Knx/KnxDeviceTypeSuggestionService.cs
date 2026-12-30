@@ -97,7 +97,11 @@ public sealed class KnxDeviceTypeSuggestionService(ShesDbContext db)
             if (product != null)
             {
                 var name = participant.Device.Manufacturer?.Name ?? product.ManufacturerName;
-                product = product with { ManufacturerName = directory.Find(name)?.Name };
+                product = product with
+                {
+                    ManufacturerName = directory.Find(name)?.Name,
+                    OrderNumber = participant.Device.OrderNumber ?? product.OrderNumber
+                };
             }
             var issues = stored?.Issues ?? DeviceTypeDataIssue.MissingProduct;
             var ids = participant.ApplicationIds.Select(value => value.ToString()).ToArray();

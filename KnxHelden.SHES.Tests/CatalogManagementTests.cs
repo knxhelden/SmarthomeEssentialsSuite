@@ -19,6 +19,8 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var file = ReadRevision();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Testfirma" });
+        await db.SaveChangesAsync();
         var product = file.Project.Products.Single() with { Name = "Testprodukt", ManufacturerName = "Testfirma" };
         await InsertRevision(db, file with { Project = file.Project with { Products = [product] } });
         var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
@@ -38,6 +40,8 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var file = ReadRevision();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Vendor" });
+        await db.SaveChangesAsync();
         var product = file.Project.Products.Single() with { ManufacturerName = "Vendor", Name = "Dimmaktor" };
         file = file with { Project = file.Project with { Products = [product] } };
         var project = await InsertRevision(db, file);

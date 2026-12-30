@@ -26,10 +26,10 @@
                             <ColumnDefinition Width="100" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Bus" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Location" Grid.Column="1" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="2" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="3" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Bus" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Location" Grid.Column="1" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Name" Grid.Column="2" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" x:Uid="StructureView_ProjectItemDevices_List_Type" Grid.Column="3" />
                     </Grid>
                 </ListView.Header>
                 <ListView.ItemTemplate>

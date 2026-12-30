@@ -92,6 +92,8 @@ public sealed partial class EtsProjectReaderTests
             await using (var setup = new ShesDbContext(options.Options))
             {
                 await setup.Database.MigrateAsync();
+                setup.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Vendor" });
+                await setup.SaveChangesAsync();
                 first = await InsertRevision(setup, file);
                 second = await InsertRevision(setup, other);
                 unchanged = KnxRevision.MappingHash(await setup.EtsImportMappings.Where(m => m.ProjectId == second).ToListAsync());

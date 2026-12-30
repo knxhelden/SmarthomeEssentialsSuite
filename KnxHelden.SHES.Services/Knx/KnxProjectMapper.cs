@@ -117,14 +117,12 @@ internal static class KnxProjectMapper
                     Type = DeviceType.Unknown,
                     ProjectId = project.Id, BusType = BusType.Knx, Name = item.Name == item.Id ? "KNX" : item.Name,
                     Comment = item.Comment, Description = item.Description,
-                    OrderNumber = item.OrderNumber, IsRailMounted = product?.IsRailMounted == true
+                    OrderNumber = product?.OrderNumber ?? item.OrderNumber, IsRailMounted = product?.IsRailMounted == true
                 };
                 if (product != null)
                 {
-                    var match = manufacturers.Resolve(product.ManufacturerName, out var manufacturer);
+                    var match = manufacturers.Lookup(product.ManufacturerName, out var manufacturer);
                     device.ManufacturerId = manufacturer?.Id;
-                    // Only new rows may be attached through the imported project graph.
-                    if (match == ManufacturerMatch.Created) device.Manufacturer = manufacturer;
                     if (match == ManufacturerMatch.Ambiguous)
                         warnings?.Add(new(EtsWarningCode.AmbiguousManufacturer, product.ManufacturerName));
                     if (match == ManufacturerMatch.Missing && !source.Warnings.Any(w =>

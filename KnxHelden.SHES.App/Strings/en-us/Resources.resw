@@ -126,8 +126,8 @@
   <data name="ProjectView_NewButton.Text" xml:space="preserve">
     <value>New</value>
   </data>
-  <data name="ProjectView_NewButton_OpenhabImport.Text" xml:space="preserve">
-    <value>Import openHAB project</value>
+  <data name="ImportProjectNumber.Header" xml:space="preserve">
+    <value>Project number (3–12 characters)</value>
   </data>
   <data name="ProjectView_OpenButton.Content" xml:space="preserve">
     <value>Open</value>
@@ -394,7 +394,7 @@
   <data name="ManufacturerView_Manufacturer_Details.Text" xml:space="preserve">
     <value>Details</value>
   </data>
-  <data name="ManufacturerView_Manufacturer_Name.Header" xml:space="preserve">
+  <data name="ManufacturerView_Manufacturer_Name.Text" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="ManufacturerView_Manufacturer_CreationDate.Text" xml:space="preserve">
@@ -886,9 +886,10 @@
   <data name="StructureView_ProjectTree_AddDialog_ActionHeader.Text" xml:space="preserve"><value>Action</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Insert.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add row</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Remove.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove row</value></data>
-  <data name="ManufacturerAliases.Header" xml:space="preserve"><value>Aliases (one per line)</value></data>
-  <data name="ManufacturerSave.Content" xml:space="preserve"><value>Save</value></data>
-  <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Could not save. Check for missing or ambiguous names and aliases.</value></data>
+  <data name="ManufacturerAliases.Text" xml:space="preserve"><value>Aliases</value></data>
+  <data name="DeviceManufacturer.Header" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="DeviceOrderNumber.Header" xml:space="preserve"><value>Order number</value></data>
+  <data name="DeviceProductError.Message" xml:space="preserve"><value>Could not load or save device details.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Ambiguous manufacturer names</value></data>
   <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Review your previous rules in Settings → Personal product mappings. Until confirmed, the old rules remain stored locally and inactive.</value></data>
   <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Enter the manufacturer for order number {0}</value></data>

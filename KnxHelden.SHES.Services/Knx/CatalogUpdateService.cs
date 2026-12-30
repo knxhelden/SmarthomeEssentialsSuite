@@ -30,6 +30,7 @@ public sealed class CatalogUpdateService
     public CatalogUpdateState State { get; private set; }
     public bool IsChecking { get; private set; }
     public event Action? Changed;
+    public event Action? Installed;
 
     public CatalogUpdateService() : this(OfficialCatalog.Local, Client, TimeProvider.System) { }
 
@@ -115,7 +116,11 @@ public sealed class CatalogUpdateService
                 var products = await Download("v2/products.json", token).ConfigureAwait(false);
                 var rules = await Download("v1/recognition-rules.json", token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
-                if (store.Install(bytes, products, rules)) result = CatalogUpdateResult.Updated;
+                if (store.Install(bytes, products, rules))
+                {
+                    Installed?.Invoke();
+                    result = CatalogUpdateResult.Updated;
+                }
             }
         }
         catch (HttpRequestException ex)
@@ -128,7 +133,7 @@ public sealed class CatalogUpdateService
             result = token.IsCancellationRequested ? CatalogUpdateResult.Interrupted : CatalogUpdateResult.NetworkError;
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException) { result = CatalogUpdateResult.InvalidCatalog; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { result = CatalogUpdateResult.StorageError; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException) { result = CatalogUpdateResult.StorageError; }
         finally
         {
             lock (gate)

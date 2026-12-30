@@ -65,7 +65,7 @@
                             <FontIcon Glyph="&#xE838;" FontSize="16"/>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="{x:Bind ViewModel.CurrentProject.Name, Mode=OneWay}"
-                                           Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+                                           Style="{ThemeResource BodyTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{x:Bind ViewModel.CurrentProject.Number, Mode=OneWay}"
                                            Style="{ThemeResource CaptionTextBlockStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -100,7 +100,7 @@
                     <TextBlock x:Name="Percent" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Style="{ThemeResource SectionHeadingStyle}"/>
                 </Grid>
-                <TextBlock x:Name="Phase" HorizontalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                <TextBlock x:Name="Phase" HorizontalAlignment="Center" Style="{ThemeResource BodyTextBlockStyle}"/>
             </StackPanel>
         </Border>
     </Grid>

@@ -121,6 +121,8 @@ public sealed partial class EtsProjectReaderTests
         var file = ReadRevision();
         var original = file.Project.Products.Single();
         var app = file.Project.Applications.Single();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Demo GmbH" });
+        await db.SaveChangesAsync();
         var product = original with { ManufacturerName = "Demo GmbH", OrderNumber = "001" };
         async Task<Guid> Insert(int version) => await InsertRevision(db, file with
         {

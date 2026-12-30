@@ -32,6 +32,8 @@ public sealed partial class EtsProjectReaderTests
             await using (var first = new ShesDbContext(options.Options))
             {
                 await first.Database.MigrateAsync();
+                first.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Vendor" });
+                await first.SaveChangesAsync();
                 var project = await InsertRevision(first, file);
                 var id = (await first.Devices.SingleAsync()).Id;
                 var repository = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, first);
@@ -68,6 +70,8 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         var file = ReadRevision();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Vendor" });
+        await db.SaveChangesAsync();
         var product = file.Project.Products.Single() with { ManufacturerName = "Vendor" };
         var project = await InsertRevision(db, file with { Project = file.Project with { Products = [product] } });
         var id = (await db.Devices.SingleAsync()).Id;

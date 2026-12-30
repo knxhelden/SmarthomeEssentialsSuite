@@ -14,7 +14,7 @@
         <local:SettingsOptionConverter x:Key="OptionLabel" />
         <Style
             x:Key="SettingsSectionHeaderTextBlockStyle"
-            BasedOn="{StaticResource BodyStrongTextBlockStyle}"
+            BasedOn="{StaticResource BodyTextBlockStyle}"
             TargetType="TextBlock">
             <Style.Setters>
                 <Setter Property="Margin" Value="1,30,0,6" />
@@ -97,7 +97,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap" />
                                         <TextBlock Text="{x:Bind Subtitle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
@@ -123,7 +123,7 @@
                     <ToggleSwitch x:Uid="Catalog_Auto" x:Name="CatalogAutomatic" Toggled="ChangeAutomatic" />
                     <Button x:Uid="Catalog_Update" x:Name="CatalogCheck" Click="CheckCatalog" />
                     <TextBlock x:Name="OfficialUpdateStatus" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="Catalog_Builtin" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Uid="Catalog_Builtin" Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap" />
                     <TextBox x:Name="TextSearch" x:Uid="Catalog_Search" TextChanged="FilterText" />
                     <ListView x:Name="OfficialProducts" SelectionMode="None" MaxHeight="220">
                         <ListView.ItemTemplate>
@@ -132,13 +132,13 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock x:Name="RuleCount" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="RuleCount" Style="{ThemeResource BodyTextBlockStyle}" />
                     <TextBlock x:Uid="Catalog_RuleHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <ListView x:Name="TextRules" SelectionMode="None" MaxHeight="300">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="local:TextRuleRow">
                                 <StackPanel Margin="0,6" Spacing="3">
-                                    <TextBlock Text="{x:Bind DeviceTypeName}" FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="{x:Bind DeviceTypeName}" FontWeight="Normal" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                     <TextBlock Text="{x:Bind Keywords}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                 </StackPanel>
                             </DataTemplate>

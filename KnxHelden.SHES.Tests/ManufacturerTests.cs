@@ -18,6 +18,23 @@ namespace KnxHelden.SHES.Tests;
 public sealed partial class EtsProjectReaderTests
 {
     [TestMethod]
+    public async Task OfficialCatalogImportsManufacturersOnce()
+    {
+        await using var db = await DatabaseTests.OpenDatabaseAsync();
+        await db.Database.MigrateAsync();
+        using var temp = new TemporaryCatalog();
+        temp.Publish(2, OfficialCatalogFormatTests.Read("products"), OfficialCatalogFormatTests.Read("recognition-rules"));
+        var catalog = temp.Store.Snapshot();
+        Assert.IsNotEmpty(catalog.Products);
+        catalog.ImportManufacturers(db);
+        var count = await db.Manufacturers.CountAsync();
+        catalog.ImportManufacturers(db);
+        Assert.AreEqual(count, await db.Manufacturers.CountAsync());
+        var directory = new ManufacturerDirectory(await db.Manufacturers.ToListAsync());
+        Assert.IsTrue(catalog.Products.Keys.All(k => directory.Find(k.ManufacturerName) != null));
+    }
+
+    [TestMethod]
     public async Task RepeatedImportsAndManualDevicesShareCanonicalManufacturer()
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
@@ -31,14 +48,14 @@ public sealed partial class EtsProjectReaderTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var repo = new ProjectItemRepository(NullLogger<ProjectItemRepository>.Instance, db);
-        var vendor = repo.ChangeManufacturer(device.Id, " Acme   GmbH ");
-        Assert.AreEqual("Acme GmbH", vendor.Name);
-        vendor.Aliases.Add("A Company");
-        db.Update(vendor);
+        var vendor = new Manufacturer { Name = "Acme GmbH", Aliases = ["A Company"] };
+        db.Add(vendor);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        Assert.AreEqual(vendor.Id, repo.ChangeManufacturer(device.Id, "a  COMPANY").Id);
-        Assert.IsNull(repo.ChangeManufacturer(device.Id, "  "));
+        repo.ChangeManufacturer(device.Id, vendor.Id);
+        repo.ChangeOrderNumber(device.Id, "001-A");
+        Assert.Throws<DbUpdateConcurrencyException>(() => repo.ChangeManufacturer(device.Id, Guid.NewGuid()));
+        Assert.AreEqual("001-A", (await db.Devices.SingleAsync()).OrderNumber);
         Assert.AreEqual(vendor.Id, (await db.Devices.SingleAsync()).ManufacturerId);
 
         using var archive = FullArchive("A company");

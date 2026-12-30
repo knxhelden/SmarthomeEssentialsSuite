@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -164,6 +165,7 @@ public sealed partial class SettingsView
             var plan = await ResolveLegacy(() => migration.Preview(corrections), corrections);
             if (plan != null)
             {
+                if (!catalog.HasManufacturers(plan.Select(p => p.Entry))) { CatalogStatus.Text = Label("NoManufacturer"); return; }
                 var details = string.Join("\n\n", plan.Select(p => Describe(p.Entry)));
                 var preview = new ScrollViewer { MaxHeight = 340, Content = Paragraph(details) };
                 if (await Dialog("Preview", "Apply", preview).ShowAsync() == ContentDialogResult.Primary)
@@ -175,14 +177,22 @@ public sealed partial class SettingsView
 
     private async Task<T[]?> ResolveLegacy<T>(Func<T[]> preview, Dictionary<string, string> corrections)
     {
+        using var scope = App.Services.CreateScope();
+        var manufacturers = scope.ServiceProvider.GetRequiredService<ShesDbContext>().Manufacturers
+            .AsNoTracking().OrderBy(m => m.Name).Select(m => m.Name).ToArray();
         while (true)
         {
             try { return preview(); }
             catch (UnresolvedManufacturerException ex)
             {
-                var input = new TextBox { Header = string.Format(Label("ResolveManufacturer"), ex.OrderNumber) };
+                var input = new ComboBox
+                {
+                    Header = string.Format(Label("ResolveManufacturer"), ex.OrderNumber),
+                    ItemsSource = manufacturers, HorizontalAlignment = HorizontalAlignment.Stretch
+                };
                 if (await Dialog("Preview", "Apply", input).ShowAsync() != ContentDialogResult.Primary) return null;
-                corrections[ex.Reference] = input.Text;
+                if (input.SelectedItem is not string selected) return null;
+                corrections[ex.Reference] = selected;
             }
         }
     }
@@ -280,6 +290,7 @@ public sealed partial class SettingsView
         var corrections = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var changes = await ResolveLegacy(() => catalog.Preview(json, corrections), corrections);
         if (changes == null) return;
+        if (!catalog.HasManufacturers(changes.Select(c => c.Incoming))) { CatalogStatus.Text = Label("NoManufacturer"); return; }
         if (changes.Length == 0) { CatalogStatus.Text = Label("Unchanged"); return; }
         var added = changes.Count(c => c.Before == null);
         var summary = string.Format(Label("Summary"), added, changes.Length - added);

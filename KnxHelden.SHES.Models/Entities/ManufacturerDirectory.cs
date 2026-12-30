@@ -32,6 +32,12 @@ public sealed class ManufacturerDirectory
         return Regex.IsMatch(name, @"^M-[0-9a-fA-F]{4}$", RegexOptions.IgnoreCase) ? "" : name;
     }
 
+    public ManufacturerMatch Lookup(string? value, out Manufacturer? manufacturer)
+    {
+        if (!names.TryGetValue(Normalize(value), out manufacturer)) return ManufacturerMatch.Missing;
+        return manufacturer == null ? ManufacturerMatch.Ambiguous : ManufacturerMatch.Existing;
+    }
+
     public ManufacturerMatch Resolve(string? value, out Manufacturer? manufacturer)
     {
         var name = Normalize(value);

@@ -10,6 +10,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KnxHelden.SHES.Data;
+using KnxHelden.SHES.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 using KnxHelden.SHES.Models.Enumerations;
 
 namespace KnxHelden.SHES.Services.Knx;
@@ -57,6 +59,18 @@ public sealed class OfficialCatalog
     internal static readonly CatalogStore Local = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SHES", "catalog"));
     public static OfficialCatalog Current => Local.Snapshot();
+
+    public void ImportManufacturers(ShesDbContext db)
+    {
+        using var transaction = db.Database.BeginTransaction();
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
+        foreach (var name in Products.Keys.Select(key => key.ManufacturerName).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (directory.Resolve(name, out var owner) == ManufacturerMatch.Created && owner != null)
+                db.Database.ExecuteSql($"INSERT OR IGNORE INTO Manufacturers (Id, Name) VALUES ({owner.Id}, {owner.Name})");
+        }
+        transaction.Commit();
+    }
 
     internal static Manifest ParseManifest(byte[] bytes)
     {

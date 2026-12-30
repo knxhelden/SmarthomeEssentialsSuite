@@ -78,13 +78,15 @@ namespace KnxHelden.SHES.App
                 using var scope = _provider.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<ShesDbContext>();
                 await db.Database.MigrateAsync();
+                OfficialCatalog.Current.ImportManufacturers(db);
                 var migration = new CatalogMigration(db);
                 if (migration.Required)
                 {
                     try
                     {
                         var preview = migration.Preview();
-                        if (preview.All(p => p.Entry.Type != null)) migration.Apply(preview);
+                        if (preview.All(p => p.Entry.Type != null) && new PersonalCatalog(db).HasManufacturers(preview.Select(p => p.Entry)))
+                            migration.Apply(preview);
                         else reviewCatalog = true;
                     }
                     catch (UnresolvedManufacturerException) { reviewCatalog = true; }
@@ -128,6 +130,11 @@ namespace KnxHelden.SHES.App
             MainWindow.Closed += OnWindowClosed;
 
             var updates = Services.GetRequiredService<CatalogUpdateService>();
+            updates.Installed += () =>
+            {
+                using var scope = Services.CreateScope();
+                OfficialCatalog.Current.ImportManufacturers(scope.ServiceProvider.GetRequiredService<ShesDbContext>());
+            };
             _ = Task.Run(() => updates.RunAsync(catalogLifetime.Token));
             var suggestions = Services.GetRequiredService<ProductSuggestionService>();
             _ = Task.Run(() => suggestions.RunAsync(catalogLifetime.Token));

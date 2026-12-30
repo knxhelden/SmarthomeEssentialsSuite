@@ -97,6 +97,10 @@ internal static class KnxRevision
         // EF fixes up parent, channel and installation keys before we take the detached snapshot.
         try
         {
+            // Reference existing manufacturers by ID only. EF fixup would otherwise
+            // attach tracked manufacturers to the project and reinsert them after staging.
+            foreach (var owner in db.ChangeTracker.Entries<Manufacturer>().ToArray())
+                owner.State = EntityState.Detached;
             db.Add(project);
             return new RevisionGraph(db, project.Id, mappings);
         }
@@ -132,7 +136,6 @@ internal sealed class RevisionGraph
     internal Dictionary<string, RevisionRow> Rows { get; } = new();
     internal List<string> Ambiguous { get; } = [];
     internal Dictionary<Guid, string> Keys { get; } = new();
-    internal List<Manufacturer> Manufacturers { get; } = [];
 
     internal List<EtsImportMapping> Mappings { get; }
     internal Dictionary<Guid, string> UniqueIds { get; } = new();
@@ -219,7 +222,7 @@ internal sealed class RevisionGraph
 
         foreach (var e in entries)
         {
-            if (e.Entity is Manufacturer m) { Manufacturers.Add(m); continue; }
+            if (e.Entity is Manufacturer) continue;
             if (e.Entity is not (ProjectItem or KnxInstallation or KnxProductInfo or KnxApplication or KnxArea or
                 KnxLine or KnxSegment or KnxParticipant or KnxAdditionalAddress or KnxChannel or KnxComObject or
                 KnxGroupAddress or KnxGroupRange or KnxAssociation or BuildingFunction or KnxFunctionType or KnxSignalBinding)) continue;

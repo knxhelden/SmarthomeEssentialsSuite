@@ -126,8 +126,8 @@
   <data name="ProjectView_NewButton.Text" xml:space="preserve">
     <value>Neu</value>
   </data>
-  <data name="ProjectView_NewButton_OpenhabImport.Text" xml:space="preserve">
-    <value>openHAB Projekt importieren</value>
+  <data name="ImportProjectNumber.Header" xml:space="preserve">
+    <value>Projektnummer (3–12 Zeichen)</value>
   </data>
   <data name="ProjectView_OpenButton.Content" xml:space="preserve">
     <value>Öffnen</value>
@@ -394,7 +394,7 @@
   <data name="ManufacturerView_Manufacturer_Details.Text" xml:space="preserve">
     <value>Details</value>
   </data>
-  <data name="ManufacturerView_Manufacturer_Name.Header" xml:space="preserve">
+  <data name="ManufacturerView_Manufacturer_Name.Text" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="ManufacturerView_Manufacturer_CreationDate.Text" xml:space="preserve">
@@ -886,9 +886,10 @@
   <data name="StructureView_ProjectTree_AddDialog_ActionHeader.Text" xml:space="preserve"><value>Aktion</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Insert.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zeile hinzufügen</value></data>
   <data name="StructureView_ProjectTree_AddDialog_Remove.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zeile entfernen</value></data>
-  <data name="ManufacturerAliases.Header" xml:space="preserve"><value>Aliasnamen (ein Name pro Zeile)</value></data>
-  <data name="ManufacturerSave.Content" xml:space="preserve"><value>Speichern</value></data>
-  <data name="ManufacturerInvalid.Message" xml:space="preserve"><value>Speichern fehlgeschlagen. Bitte Namen und Aliasnamen auf fehlende oder mehrdeutige Angaben prüfen.</value></data>
+  <data name="ManufacturerAliases.Text" xml:space="preserve"><value>Aliasnamen</value></data>
+  <data name="DeviceManufacturer.Header" xml:space="preserve"><value>Hersteller</value></data>
+  <data name="DeviceOrderNumber.Header" xml:space="preserve"><value>Bestellnummer</value></data>
+  <data name="DeviceProductError.Message" xml:space="preserve"><value>Gerätedaten konnten nicht geladen oder gespeichert werden.</value></data>
   <data name="KnxImport_AmbiguousManufacturer" xml:space="preserve"><value>Mehrdeutige Herstellerangaben</value></data>
   <data name="Catalog_ReviewRequired" xml:space="preserve"><value>Bitte unter Einstellungen → Persönliche Produktzuordnungen die bisherigen Regeln prüfen. Bis zur Bestätigung bleiben die alten Regeln lokal gespeichert und inaktiv.</value></data>
   <data name="Catalog_ResolveManufacturer" xml:space="preserve"><value>Hersteller für Artikelnummer {0} angeben</value></data>

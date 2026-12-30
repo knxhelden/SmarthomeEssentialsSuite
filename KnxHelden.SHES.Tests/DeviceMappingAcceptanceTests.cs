@@ -22,6 +22,8 @@ public sealed partial class EtsProjectReaderTests
     {
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Demo GmbH" });
+        await db.SaveChangesAsync();
         var file = ReadRevision();
         var source = file.Project;
         var site = source.Installations.Single();

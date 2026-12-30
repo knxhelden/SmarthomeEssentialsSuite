@@ -119,6 +119,12 @@ public sealed class PersonalCatalog(ShesDbContext db)
         return changes.ToArray();
     }
 
+    public bool HasManufacturers(IEnumerable<CatalogEntry> entries)
+    {
+        var directory = new ManufacturerDirectory(db.Manufacturers.AsNoTracking());
+        return entries.All(entry => directory.Find(entry.ManufacturerName) != null);
+    }
+
     public void Apply(IEnumerable<Change> changes)
     {
         using var transaction = db.Database.BeginTransaction();

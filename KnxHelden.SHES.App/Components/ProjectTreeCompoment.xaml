@@ -74,9 +74,9 @@
             </ContentDialog.Resources>
             <StackPanel Width="580" Spacing="8">
                 <Grid ColumnDefinitions="210,*,76" ColumnSpacing="12" Margin="0,0,16,0">
-                    <TextBlock x:Uid="StructureView_ProjectTree_AddDialog_TypeHeader" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1" x:Uid="StructureView_ProjectTree_AddDialog_NameHeader" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="2" x:Uid="StructureView_ProjectTree_AddDialog_ActionHeader" FontWeight="SemiBold" />
+                    <TextBlock x:Uid="StructureView_ProjectTree_AddDialog_TypeHeader" FontWeight="Normal" />
+                    <TextBlock Grid.Column="1" x:Uid="StructureView_ProjectTree_AddDialog_NameHeader" FontWeight="Normal" />
+                    <TextBlock Grid.Column="2" x:Uid="StructureView_ProjectTree_AddDialog_ActionHeader" FontWeight="Normal" />
                 </Grid>
                 <ScrollViewer MaxHeight="350" HorizontalScrollMode="Disabled">
                     <ItemsControl x:Name="AddRows" ItemsSource="{x:Bind ViewModel.Rows}" Margin="0,0,16,0">

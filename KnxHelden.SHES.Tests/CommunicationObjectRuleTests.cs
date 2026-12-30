@@ -92,6 +92,8 @@ public sealed partial class EtsProjectReaderTests
         await using var db = await DatabaseTests.OpenDatabaseAsync();
         await db.Database.MigrateAsync();
         using var catalog = new TemporaryCatalog();
+        db.Manufacturers.Add(new Models.Entities.Manufacturer { Name = "Demo GmbH" });
+        await db.SaveChangesAsync();
         var id = await InsertRevision(db, DetectionFixture("Rauchwarnmelder", Port(1, "Schalten"), Port(2, "Dimmen")));
         var service = new KnxDeviceTypeSuggestionService(db) { Catalog = catalog.Store };
         async Task<DeviceTypeResolution> Detect() => (await service.SuggestAsync(id)).Single().Recommendation;

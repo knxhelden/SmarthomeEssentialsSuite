@@ -14,7 +14,9 @@ namespace KnxHelden.SHES.Data.Repositories.ProjectItems
     public interface IProjectItemRepository : IRepository<ProjectItem>
     {
         IReadOnlyList<Type> GetContainerTypes(ProjectItem item);
-        Manufacturer ChangeManufacturer(Guid id, string name);
+        IReadOnlyList<Manufacturer> GetManufacturers();
+        void ChangeManufacturer(Guid id, Guid manufacturerId);
+        void ChangeOrderNumber(Guid id, string orderNumber);
         void ChangeBusType(Guid id, Models.Enumerations.BusType type);
         void ChangeDeviceType(Guid id, Models.Enumerations.DeviceType type);
         void ApplyDeviceTypes(Guid projectId, IReadOnlyList<DeviceTypeUpdate> updates);
